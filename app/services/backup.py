@@ -31,6 +31,7 @@ PREFIJOS = {
     "auto": "sermar_auto",
     "prerestore": "sermar_prerestore",      # red de seguridad antes de restaurar
     "premigracion": "sermar_premigracion",  # red de seguridad antes de migrar el esquema
+    "preimportacion": "sermar_preimportacion",  # red de seguridad antes de importar el Excel
 }
 _TIPO_POR_PREFIJO = {v: k for k, v in PREFIJOS.items()}
 _CHUNK = 1024 * 1024

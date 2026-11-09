@@ -10,7 +10,7 @@ from app.core.errores import ErrorAutenticacion
 from app.core.seguridad import tokens_iguales
 from app.core.web import obtener_csrf, templates
 from app.models import Usuario
-from app.services import auditoria, usuarios
+from app.services import auditoria, dashboard, usuarios
 from app.services.backup import estado_destino_externo, fecha_ultimo_backup
 
 router = APIRouter()
@@ -71,8 +71,8 @@ def logout(request: Request, csrf_token: str = Form(""), db: Session = Depends(g
 
 
 @router.get("/")
-def inicio(request: Request, usuario: Usuario = Depends(usuario_actual)):
-    externo = estado_destino_externo()
+def inicio(request: Request, usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     return templates.TemplateResponse(request, "inicio.html", {
-        "usuario": usuario, "ultimo_backup": fecha_ultimo_backup(), "externo": externo,
+        "usuario": usuario, "seccion": "inicio", "ind": dashboard.indicadores(db),
+        "ultimo_backup": fecha_ultimo_backup(), "externo": estado_destino_externo(),
     })

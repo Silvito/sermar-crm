@@ -1,0 +1,37 @@
+{% macro chapa(valor, tipo="", href=None) -%}
+{%- if valor -%}{%- if href -%}<a class="chapa {{ tipo }}" href="{{ href }}">{{ valor }}</a>{%- else -%}<span class="chapa {{ tipo }}">{{ valor }}</span>{%- endif -%}{%- else -%}<span class="vacio">—</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro estado(valor) -%}<span class="estado e-{{ valor }}">{{ valor|replace('_', ' ') }}</span>{%- endmacro %}
+
+{% macro campo(nombre, etiqueta, datos, tipo="text", requerido=false, ayuda="", extra="") -%}
+<label class="campo">{{ etiqueta }}{% if requerido %} *{% endif %}
+  <input type="{{ tipo }}" name="{{ nombre }}" value="{{ datos.get(nombre) or '' }}" {% if requerido %}required{% endif %} {{ extra|safe }}>
+  {% if ayuda %}<small>{{ ayuda }}</small>{% endif %}</label>
+{%- endmacro %}
+
+{% macro lista_desplegable(nombre, etiqueta, opciones, actual, vacio=None) -%}
+<label class="campo">{{ etiqueta }}
+  <select name="{{ nombre }}">
+    {% if vacio is not none %}<option value="">{{ vacio }}</option>{% endif %}
+    {% for o in opciones %}<option value="{{ o }}" {{ 'selected' if o == actual }}>{{ o|replace('_', ' ')|capitalize }}</option>{% endfor %}
+  </select></label>
+{%- endmacro %}
+
+{% macro area(nombre, etiqueta, datos) -%}
+<label class="campo">{{ etiqueta }}<textarea name="{{ nombre }}">{{ datos.get(nombre) or '' }}</textarea></label>
+{%- endmacro %}
+
+{% macro csrf(request) -%}<input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">{%- endmacro %}
+
+{% macro paginacion(p, request, destino="#tabla") -%}
+{% if p.paginas > 1 %}
+<nav class="paginacion" aria-label="Páginas">
+  {% if p.pagina > 1 %}{% set u = request.url.include_query_params(pagina=p.pagina - 1) %}<a class="boton sec chico" href="{{ u.path }}?{{ u.query }}" hx-get="{{ u.path }}?{{ u.query }}" hx-target="{{ destino }}" hx-push-url="true">Anterior</a>{% endif %}
+  <span>Página {{ p.pagina }} de {{ p.paginas }}</span>
+  {% if p.pagina < p.paginas %}{% set u = request.url.include_query_params(pagina=p.pagina + 1) %}<a class="boton sec chico" href="{{ u.path }}?{{ u.query }}" hx-get="{{ u.path }}?{{ u.query }}" hx-target="{{ destino }}" hx-push-url="true">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro origen(valor) -%}{% if valor == 'importado' %}<span class="etiqueta">importado</span>{% endif %}{%- endmacro %}

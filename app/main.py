@@ -4,13 +4,13 @@ import logging
 from contextlib import asynccontextmanager
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import auth, backups
+from app.api import auth, backups, buscar, clientes, equipos, importar, licencias, revision, vehiculos
 from app.api.deps import NoAutenticado
 from app.core.config import APP_NOMBRE, APP_VERSION, BASE_DIR, cargar_settings, obtener_secret_key
 from app.core.web import templates
@@ -72,4 +72,6 @@ def crear_app(iniciar_scheduler: bool = True) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
     app.include_router(auth.router)
     app.include_router(backups.router)
+    for modulo in (clientes, licencias, vehiculos, equipos, revision, buscar, importar):
+        app.include_router(modulo.router)
     return app

@@ -76,6 +76,9 @@ class Precinto(Base, Auditable):
         CheckConstraint("fecha_retiro IS NULL OR fecha_colocacion IS NULL OR fecha_retiro >= fecha_colocacion",
                         name="fechas_coherentes"),
         CheckConstraint(en_lista("origen", Origen.TODOS), name="origen_valido"),
+        # Un taxímetro lleva UN solo precinto a la vez. Cada cambio de tarifa o instalación
+        # nueva retira el anterior (fecha_retiro) y registra uno nuevo.
+        Index("uq_precintos_vigente", "equipo_id", unique=True, sqlite_where=text("fecha_retiro IS NULL")),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

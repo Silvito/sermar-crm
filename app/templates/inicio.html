@@ -1,26 +1,35 @@
-{% extends "base.html" %}
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
 {% block titulo %}Inicio{% endblock %}
-{% block cuerpo %}
-<header class="barra">
-  <strong>{{ APP_NOMBRE }}</strong> <span class="sub">{{ APP_SUBTITULO }}</span>
-  <form method="post" action="/logout" class="derecha">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
-    {{ usuario.nombre_completo }} ({{ usuario.rol }}) <button type="submit" class="chico">Salir</button>
-  </form>
-</header>
-<main class="contenido">
-  <h1>Sistema base operativo</h1>
-  <p>Versión {{ APP_VERSION }}. Los módulos de clientes, licencias, vehículos y equipos se incorporan en la Etapa 3.</p>
-  {% if usuario.es_admin %}
-  <section class="tarjeta">
-    <h2>Copias de seguridad</h2>
-    <p>Último backup: {{ ultimo_backup.strftime('%d/%m/%Y %H:%M') if ultimo_backup else 'todavía no se hizo ninguno' }}</p>
-    {% if externo.disponible %}
-      <p class="ok">Unidad externa disponible: {{ externo.ruta }}</p>
-    {% else %}
-      <p class="aviso">{{ externo.mensaje }}</p>
-    {% endif %}
-  </section>
-  {% endif %}
-</main>
+{% block contenido %}
+<div class="encabezado">
+  <div><h1>Hola, {{ usuario.nombre_completo.split()[0] }}</h1><p class="sub">Resumen del taller.</p></div>
+  <div class="acciones">
+    <a class="boton" href="/licencias/nueva">Nueva licencia</a>
+    <a class="boton sec" href="/clientes/nuevo">Nuevo cliente</a>
+    <a class="boton sec" href="/equipos/nuevo">Nuevo taxímetro</a>
+  </div>
+</div>
+<div class="rejilla">
+  <a class="dato" href="/clientes"><b>{{ ind.clientes }}</b><span>Clientes</span></a>
+  <a class="dato" href="/licencias"><b>{{ ind.licencias }}</b><span>Licencias</span></a>
+  <a class="dato" href="/vehiculos"><b>{{ ind.vehiculos }}</b><span>Vehículos</span></a>
+  <a class="dato" href="/equipos"><b>{{ ind.equipos }}</b><span>Taxímetros</span></a>
+</div>
+{% if ind.alertas or ind.licencias_sin_titular %}
+<h2>Para revisar</h2>
+<div class="rejilla">
+  {% if ind.alertas %}<a class="dato alerta" href="/revision"><b>{{ ind.alertas }}</b><span>Avisos abiertos</span></a>{% endif %}
+  {% if ind.equipos_a_revisar %}<a class="dato alerta" href="/equipos?revision=1"><b>{{ ind.equipos_a_revisar }}</b><span>Taxímetros a revisar</span></a>{% endif %}
+  {% if ind.licencias_sin_titular %}<div class="dato"><b>{{ ind.licencias_sin_titular }}</b><span>Licencias sin titular</span></div>{% endif %}
+  {% if ind.equipos_sin_propietario %}<div class="dato"><b>{{ ind.equipos_sin_propietario }}</b><span>Taxímetros sin propietario conocido</span></div>{% endif %}
+</div>
+{% endif %}
+{% if usuario.es_admin %}
+<section class="tarjeta">
+  <h2>Copias de seguridad</h2>
+  <p>Último backup: <strong>{{ ultimo_backup.strftime('%d/%m/%Y %H:%M') if ultimo_backup else 'todavía no se hizo ninguno' }}</strong></p>
+  {% if externo.disponible %}<p class="ok">Unidad externa conectada: {{ externo.ruta }}</p>{% else %}<p class="aviso">{{ externo.mensaje }}</p>{% endif %}
+</section>
+{% endif %}
 {% endblock %}

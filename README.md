@@ -3,8 +3,9 @@
 Aplicación web local para administrar el taller (clientes, licencias, vehículos, taxímetros,
 órdenes de trabajo, inventario, presupuestos, agenda y reportes). Funciona sin Internet.
 
-**Estado: Etapa 2 completa** — base de datos, modelos, migraciones, login y backup/restauración.
-Las pantallas de clientes, licencias, vehículos y equipos llegan en la Etapa 3.
+**Estado: Etapa 3 completa** — pantallas de clientes, licencias, vehículos y taxímetros, búsqueda global,
+avisos para revisar e importador de Excel (sobre la base de la Etapa 2: login, backup y restauración).
+Siguiente: Etapa 4 (asignaciones, propiedad, precintos y compraventa con sus pantallas).
 
 ## Instalación (Windows)
 
@@ -40,6 +41,20 @@ Todo vive en la carpeta `data\` (independiente del código):
 - Si no hay unidad externa conectada, el sistema avisa que el backup quedó **solo en la notebook**.
 - Restaurar con el sistema (`run.bat`) cerrado. También se puede restaurar un ZIP que esté en el pendrive.
 - Migración a otra PC: ver `docs\migracion_a_otra_pc.md`.
+
+## Uso diario
+
+- **Buscador global** (arriba): nombre, número de licencia, patente, ID_RELOJ o número de precinto.
+- **Chapas:** licencias y patentes se muestran como placas; los ID_RELOJ, como chapa oscura.
+- **Para revisar:** datos dudosos (ID_RELOJ repetido, titular con nombre repetido, marca dudosa…). Nada se borra
+  ni se corrige solo; cada aviso se cierra a mano como *Revisado* o *Descartar*.
+- **Historial:** «actual» = período abierto; «fecha desconocida» = dato que no se conoce y no se inventó.
+- Un taxímetro lleva **un solo precinto vigente**; cada cambio de tarifa o instalación nueva lo retira y registra otro.
+
+## Importar el Excel (solo administradores)
+
+`Importar Excel` → subir archivo → elegir hoja y columnas → *Revisar los datos* → *Importar ahora*.
+Detalle en `docs/importacion.md`.
 
 ## Usuarios y seguridad
 

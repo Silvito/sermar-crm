@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Importar: revisión{% endblock %}
+{% block contenido %}
+{% set r = lote.resumen or {} %}{% set pe = r.get('por_estado', {}) %}
+<div class="encabezado"><div><h1>3. Revisión antes de importar</h1><p class="sub">{{ lote.archivo_nombre }} · hoja «{{ lote.hoja }}»</p></div>
+  <form method="post" action="/importar/{{ lote.id }}/rehacer">{{ m.csrf(request) }}<button class="boton sec" type="submit">Cambiar columnas</button></form></div>
+<div class="rejilla">
+  <a class="dato" href="?estado=ok"><b>{{ pe.get('ok', 0) }}</b><span>Listas, sin observaciones</span></a>
+  <a class="dato" href="?estado=advertencia"><b>{{ pe.get('advertencia', 0) }}</b><span>Se importan con avisos a revisar</span></a>
+  <a class="dato {{ 'alerta' if pe.get('retenida') }}" href="?estado=retenida"><b>{{ pe.get('retenida', 0) }}</b><span>Retenidas: no se importan</span></a>
+  <a class="dato" href="?estado=existente"><b>{{ pe.get('existente', 0) }}</b><span>Ya existen en el sistema</span></a>
+  <div class="dato"><b>{{ pe.get('vacia', 0) }}</b><span>Filas vacías (se ignoran)</span></div>
+</div>
+{% if lote.estado == 'analizado' and (pe.get('ok', 0) + pe.get('advertencia', 0)) > 0 %}
+<section class="tarjeta"><h2>Confirmar importación</h2>
+  <p>Se importarán <strong>{{ pe.get('ok', 0) + pe.get('advertencia', 0) }}</strong> filas. Las retenidas quedan afuera para resolverlas aparte.
+     Antes se hace un backup automático y la importación es todo o nada.</p>
+  <form method="post" action="/importar/{{ lote.id }}/confirmar">{{ m.csrf(request) }}
+    <label><input type="checkbox" name="entiendo" value="1" required> Revisé el resumen y quiero importar estas filas.</label>
+    <p><button class="boton" type="submit">Importar ahora</button></p></form></section>
+{% endif %}
+<form class="barra-filtros" method="get"><select name="estado" aria-label="Filtrar" onchange="this.form.submit()"><option value="">Todas (menos vacías)</option>
+  {% for k, v in rotulos.items() %}<option value="{{ k }}" {{ 'selected' if k == estado }}>{{ v }}</option>{% endfor %}</select><noscript><button class="boton sec">Filtrar</button></noscript></form>
+<div class="tabla-caja"><table><thead><tr><th>Fila</th><th>Estado</th>{% for c in campos %}<th>{{ etiquetas[c] }}</th>{% endfor %}</tr></thead><tbody>
+{% for f in pagina.items %}<tr><td>{{ f.numero_fila }}</td><td><span class="estado e-{{ f.estado }}">{{ rotulos[f.estado] }}</span></td>{% for c in campos %}<td>{{ f.datos.get(c) or '' }}</td>{% endfor %}</tr>
+{% if f.mensajes %}<tr><td></td><td colspan="{{ campos|length + 1 }}" class="sub">{% for x in f.mensajes %}<div>{{ x.texto }}</div>{% endfor %}</td></tr>{% endif %}
+{% else %}<tr><td colspan="{{ campos|length + 2 }}" class="vacio">No hay filas en este estado.</td></tr>{% endfor %}</tbody></table></div>
+{{ m.paginacion(pagina, request, "body") }}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Buscar{% endblock %}
+{% block contenido %}
+<h1>Resultados para «{{ q }}»</h1>
+{% if r.total == 0 %}<p class="mensaje">No se encontró nada. Probá con parte del nombre, el número de licencia, la patente, el ID_RELOJ o el precinto.</p>{% endif %}
+{% if r.entidades %}<h2>Clientes</h2><div class="tabla-caja"><table><tbody>{% for e in r.entidades %}<tr><td><a href="/clientes/{{ e.id }}">{{ e.nombre_completo }}</a></td><td>{{ e.telefono or '' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if r.licencias %}<h2>Licencias</h2><div class="tabla-caja"><table><tbody>{% for l in r.licencias %}<tr><td>{{ m.chapa(l.numero, href='/licencias/' ~ l.id) }}</td><td>{{ m.estado(l.estado) }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if r.vehiculos %}<h2>Vehículos</h2><div class="tabla-caja"><table><tbody>{% for v in r.vehiculos %}<tr><td>{{ m.chapa(v.patente, href='/vehiculos/' ~ v.id) }}</td><td>{{ v.marca or '' }} {{ v.modelo or '' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if r.equipos %}<h2>Taxímetros</h2><div class="tabla-caja"><table><tbody>{% for e, porque in r.equipos %}<tr><td>{{ m.chapa(e.id_reloj, 'reloj', '/equipos/' ~ e.id) }}</td><td>{{ e.marca or '' }}</td><td class="sub">{{ 'Coincide con ' ~ porque if porque }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

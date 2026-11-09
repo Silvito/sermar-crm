@@ -1,0 +1,14 @@
+{% import "macros.html" as m with context %}
+<div class="tabla-caja">
+{% if pagina.items %}
+<table><thead><tr><th>ID_RELOJ</th><th>Marca y modelo</th><th>Estado</th><th>Licencia</th><th>Precinto</th><th>Propietario</th></tr></thead><tbody>
+{% for e, due, lic, pre in pagina.items %}
+<tr><td>{{ m.chapa(e.id_reloj or 'sin ID', 'reloj', '/equipos/' ~ e.id) }}{% if e.requiere_revision %} <span class="etiqueta ambar">revisar</span>{% endif %}</td>
+<td>{{ e.marca or '—' }} {{ e.modelo or '' }}</td><td>{{ m.estado(e.estado) }}</td>
+<td>{{ m.chapa(lic.numero, href='/licencias/' ~ lic.id) if lic else '—' }}</td><td>{{ m.chapa(pre.numero) if pre else '—' }}</td>
+<td>{% if due %}<a href="/clientes/{{ due.id }}">{{ due.nombre_completo }}</a>{% else %}<span class="vacio">no registrado</span>{% endif %}</td></tr>
+{% endfor %}</tbody></table>
+{% else %}<p class="vacia">No hay taxímetros que coincidan. <a href="/equipos/nuevo">Cargar un taxímetro nuevo</a>.</p>{% endif %}
+</div>
+<p class="sub">{{ pagina.total }} resultado{{ '' if pagina.total == 1 else 's' }}</p>
+{{ m.paginacion(pagina, request) }}

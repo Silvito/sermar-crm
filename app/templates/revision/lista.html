@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Para revisar{% endblock %}
+{% block contenido %}
+{% set rutas = {"equipo": "/equipos/", "entidad": "/clientes/", "licencia": "/licencias/", "vehiculo": "/vehiculos/"} %}
+<div class="encabezado"><div><h1>Para revisar</h1><p class="sub">Datos dudosos que conviene confirmar. Nada se borró ni se modificó automáticamente.</p></div></div>
+<form class="barra-filtros" method="get" action="/revision">
+  <select name="estado" aria-label="Estado" onchange="this.form.submit()"><option value="">Todos</option>
+    {% for e in estados %}<option value="{{ e }}" {{ 'selected' if e == estado }}>{{ e|capitalize }}</option>{% endfor %}</select>
+  <noscript><button class="boton">Filtrar</button></noscript>
+</form>
+<div class="tabla-caja">{% if pagina.items %}<table><thead><tr><th>Tipo</th><th>Detalle</th><th>Ver</th><th>Cerrar aviso</th></tr></thead><tbody>
+{% for a in pagina.items %}<tr><td>{{ rotulos.get(a.tipo, a.tipo) }}<br>{{ m.estado(a.estado) }}</td><td>{{ a.descripcion }}{% if a.nota_resolucion %}<br><span class="sub">Nota: {{ a.nota_resolucion }}</span>{% endif %}</td>
+<td>{% if a.entidad_id and a.entidad_tipo in rutas %}<a href="{{ rutas[a.entidad_tipo] }}{{ a.entidad_id }}">Abrir</a>{% endif %}</td>
+<td>{% if a.estado == 'abierta' %}<form method="post" action="/revision/{{ a.id }}">{{ m.csrf(request) }}
+  <input name="nota" placeholder="Nota (opcional)" aria-label="Nota"> <button class="boton chico" name="estado" value="resuelta">Revisado</button>
+  <button class="boton sec chico" name="estado" value="descartada">Descartar</button></form>{% endif %}</td></tr>
+{% endfor %}</tbody></table>{% else %}<p class="vacia">No hay avisos en este estado.</p>{% endif %}</div>
+{{ m.paginacion(pagina, request, "body") }}
+{% endblock %}

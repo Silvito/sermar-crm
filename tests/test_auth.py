@@ -62,7 +62,7 @@ def test_api_sin_sesion_da_401(client):
 
 def test_login_logout_y_auditoria(client, admin, db):
     assert hacer_login(client).status_code == 303
-    assert "Sistema base operativo" in client.get("/").text
+    assert "Resumen del taller" in client.get("/").text
     token = token_csrf(client)
     client.post("/logout", data={"csrf_token": token}, follow_redirects=False)
     assert client.get("/", follow_redirects=False).status_code == 303

@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Vehículo {{ vehiculo.patente }}{% endblock %}
+{% block contenido %}
+{% set actual = asignaciones|selectattr('fecha_fin', 'none')|first %}
+<div class="encabezado"><div><h1>{{ m.chapa(vehiculo.patente or 'sin patente') }} {{ m.estado(vehiculo.estado) }}</h1>
+  <p class="sub">{{ vehiculo.marca or '' }} {{ vehiculo.modelo or '' }} {{ vehiculo.anio or '' }} {{ m.origen(vehiculo.origen) }}</p></div>
+  <a class="boton sec" href="/vehiculos/{{ vehiculo.id }}/editar">Editar</a></div>
+<section class="tarjeta"><dl class="ficha">
+  <div><dt>Licencia actual</dt><dd>{% if actual %}{{ m.chapa(actual.licencia.numero, href='/licencias/' ~ actual.licencia_id) }}{% else %}—{% endif %}</dd></div>
+  <div><dt>Taxímetro instalado</dt><dd>{% if actual and actual.equipo %}{{ m.chapa(actual.equipo.id_reloj, 'reloj', '/equipos/' ~ actual.equipo_id) }}{% else %}—{% endif %}</dd></div>
+</dl>{% if vehiculo.observaciones %}<p style="margin-bottom:0">{{ vehiculo.observaciones }}</p>{% endif %}</section>
+<h2>Historial de asignaciones</h2>
+<div class="tabla-caja"><table><thead><tr><th>Licencia</th><th>Taxímetro</th><th>Desde</th><th>Hasta</th></tr></thead><tbody>
+{% for a in asignaciones %}<tr><td>{{ m.chapa(a.licencia.numero, href='/licencias/' ~ a.licencia_id) }}</td>
+<td>{% if a.equipo %}{{ m.chapa(a.equipo.id_reloj, 'reloj', '/equipos/' ~ a.equipo_id) }}{% else %}—{% endif %}</td>
+<td>{{ a.fecha_inicio|fecha }}</td><td>{{ 'actual' if a.fecha_fin is none else (a.fecha_fin|fecha) }} {{ m.origen(a.origen) }}</td></tr>
+{% else %}<tr><td colspan="4" class="vacio">Este vehículo no tiene asignaciones.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

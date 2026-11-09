@@ -14,3 +14,6 @@
 | 10 | Vehículo en dos licencias solo con autorización | `asignacion_excepciones` (motivo, autorizó, cuándo); regla en el servicio (Etapa 4) |
 | 11 | Backup local + externo configurable | `app/services/backup.py` |
 | 12 | Excel: original intacto, copia de trabajo | Etapa 3 |
+
+## Aclaraciones posteriores
+- **Precintos:** un taxímetro lleva un solo precinto a la vez; cada cambio de tarifa o instalación nueva retira el anterior y registra otro (`uq_precintos_vigente`).

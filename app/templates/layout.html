@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block cuerpo %}
+{% import "macros.html" as m with context %}
+{% set items = [("inicio", "/", "Inicio"), ("clientes", "/clientes", "Clientes"), ("licencias", "/licencias", "Licencias"),
+                ("vehiculos", "/vehiculos", "Vehículos"), ("equipos", "/equipos", "Taxímetros"), ("revision", "/revision", "Para revisar")] %}
+<div class="app" hx-headers='{"X-CSRF-Token": "{{ csrf_token(request) }}"}'>
+  <aside class="lateral" id="lateral">
+    <a class="marca" href="/"><strong>{{ APP_NOMBRE }}</strong><span>{{ APP_SUBTITULO }}</span></a>
+    <nav aria-label="Secciones">
+      {% for clave, url, texto in items %}<a href="{{ url }}" {% if seccion == clave %}aria-current="page"{% endif %}>{{ texto }}</a>{% endfor %}
+      {% if usuario.es_admin %}<hr><a href="/importar" {% if seccion == 'importar' %}aria-current="page"{% endif %}>Importar Excel</a>{% endif %}
+    </nav>
+  </aside>
+  <div class="principal">
+    <header class="superior">
+      <button type="button" class="boton sec chico menu" id="menu" aria-label="Abrir menú">Menú</button>
+      <form class="buscador" action="/buscar" method="get" role="search">
+        <input type="search" name="q" placeholder="Buscar nombre, licencia, patente, ID_RELOJ o precinto" autocomplete="off"
+               aria-label="Búsqueda global" hx-get="/buscar/rapida" hx-trigger="input changed delay:250ms" hx-target="#rapida" hx-swap="innerHTML">
+        <div id="rapida" class="rapida" aria-live="polite"></div>
+      </form>
+      <form class="usuario" method="post" action="/logout">
+        {{ m.csrf(request) }}<span>{{ usuario.nombre_completo }}</span>
+        <button type="submit" class="boton sec chico">Salir</button>
+      </form>
+    </header>
+    <main class="contenido">
+      {% for nivel, texto in pop_flash(request) %}<p class="mensaje {{ nivel }}" role="status">{{ texto }}</p>{% endfor %}
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="/static/js/htmx.min.js"></script>
+<script src="/static/js/app.js"></script>
+{% endblock %}

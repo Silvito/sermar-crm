@@ -29,7 +29,13 @@ def requiere_admin(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
     return usuario
 
 
-def verificar_csrf(request: Request) -> None:
-    """Para llamadas de la API (HTMX/fetch): el token viaja en el encabezado X-CSRF-Token."""
-    if not tokens_iguales(request.session.get("csrf"), request.headers.get("X-CSRF-Token")):
+async def verificar_csrf(request: Request) -> None:
+    """Token CSRF: encabezado X-CSRF-Token (HTMX/fetch) o campo oculto csrf_token (formularios)."""
+    token = request.headers.get("X-CSRF-Token")
+    if not token:
+        try:
+            token = (await request.form()).get("csrf_token")
+        except Exception:
+            token = None
+    if not tokens_iguales(request.session.get("csrf"), token):
         raise HTTPException(403, "Token CSRF inválido")

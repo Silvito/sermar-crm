@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Informe de importación{% endblock %}
+{% block contenido %}
+{% set r = lote.resumen or {} %}{% set creado = r.get('importado', {}) %}
+<div class="encabezado"><div><h1>Informe de importación</h1><p class="sub">{{ lote.archivo_nombre }} · {{ lote.importado_en|fechahora if lote.importado_en else 'sin importar' }}</p></div>
+  <a class="boton" href="/importar/{{ lote.id }}/informe.csv">Descargar informe (CSV)</a></div>
+{% if lote.estado == 'importado' %}
+<p class="mensaje ok">Importación terminada. Backup previo: {{ lote.backup_previo }}</p>
+<div class="rejilla">{% for k, t in [('licencias','Licencias'),('titulares','Titulares'),('vehiculos','Vehículos'),('equipos','Taxímetros'),('precintos','Precintos'),('asignaciones','Asignaciones')] %}
+  <div class="dato"><b>{{ creado.get(k, 0) }}</b><span>{{ t }} creados</span></div>{% endfor %}</div>
+<p>Los datos dudosos quedaron en <a href="/revision">Para revisar</a>. Los precintos se cargaron como «último conocido», con fecha desconocida.</p>
+{% endif %}
+<h2>Filas retenidas ({{ retenidas|length }})</h2>
+<p class="sub">No se importaron: están duplicadas o en conflicto. Corregí la planilla (o cargalas a mano) y volvé a importar: lo que ya existe se omite.</p>
+<div class="tabla-caja">{% if retenidas %}<table><thead><tr><th>Fila</th>{% for c in campos %}<th>{{ etiquetas[c] }}</th>{% endfor %}<th>Motivo</th></tr></thead><tbody>
+{% for f in retenidas %}<tr><td>{{ f.numero_fila }}</td>{% for c in campos %}<td>{{ f.datos.get(c) or '' }}</td>{% endfor %}<td>{% for x in f.mensajes or [] %}<div>{{ x.texto }}</div>{% endfor %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">No quedaron filas retenidas.</p>{% endif %}</div>
+{% endblock %}

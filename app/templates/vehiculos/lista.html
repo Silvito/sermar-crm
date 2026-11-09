@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Vehículos{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Vehículos</h1><p class="sub">Buscá por patente, marca o número de licencia.</p></div>
+  <a class="boton" href="/vehiculos/nuevo">Nuevo vehículo</a></div>
+<form class="barra-filtros" method="get" action="/vehiculos" hx-get="/vehiculos" hx-target="#tabla" hx-push-url="true" hx-trigger="input delay:300ms, change">
+  <input type="search" name="q" value="{{ q }}" placeholder="Patente, marca, modelo o licencia" aria-label="Buscar">
+  <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>
+    {% for e in estados %}<option value="{{ e }}" {{ 'selected' if e == estado }}>{{ e|capitalize }}</option>{% endfor %}</select>
+  <noscript><button class="boton">Buscar</button></noscript>
+</form>
+<div id="tabla">{% include "vehiculos/_tabla.html" %}</div>
+{% endblock %}
