@@ -1,0 +1,15 @@
+from app.models.base import Base
+from app.models.usuario import RegistroActividad, Usuario
+from app.models.entidad import Entidad
+from app.models.licencia import Licencia, LicenciaTitular
+from app.models.vehiculo import Vehiculo
+from app.models.equipo import Equipo, Precinto, PropiedadEquipo
+from app.models.asignacion import Asignacion, AsignacionExcepcion
+from app.models.sistema import Adjunto, AlertaRevision, Secuencia
+from app.models import normalizacion  # noqa: F401  (registra los eventos)
+
+__all__ = [
+    "Base", "Usuario", "RegistroActividad", "Entidad", "Licencia", "LicenciaTitular",
+    "Vehiculo", "Equipo", "Precinto", "PropiedadEquipo", "Asignacion", "AsignacionExcepcion",
+    "Adjunto", "AlertaRevision", "Secuencia",
+]

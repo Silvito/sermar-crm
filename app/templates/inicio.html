@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block cuerpo %}
+<header class="barra">
+  <strong>{{ APP_NOMBRE }}</strong> <span class="sub">{{ APP_SUBTITULO }}</span>
+  <form method="post" action="/logout" class="derecha">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    {{ usuario.nombre_completo }} ({{ usuario.rol }}) <button type="submit" class="chico">Salir</button>
+  </form>
+</header>
+<main class="contenido">
+  <h1>Sistema base operativo</h1>
+  <p>Versión {{ APP_VERSION }}. Los módulos de clientes, licencias, vehículos y equipos se incorporan en la Etapa 3.</p>
+  {% if usuario.es_admin %}
+  <section class="tarjeta">
+    <h2>Copias de seguridad</h2>
+    <p>Último backup: {{ ultimo_backup.strftime('%d/%m/%Y %H:%M') if ultimo_backup else 'todavía no se hizo ninguno' }}</p>
+    {% if externo.disponible %}
+      <p class="ok">Unidad externa disponible: {{ externo.ruta }}</p>
+    {% else %}
+      <p class="aviso">{{ externo.mensaje }}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
