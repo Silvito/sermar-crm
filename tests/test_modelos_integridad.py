@@ -128,13 +128,16 @@ def test_equipo_no_puede_estar_instalado_en_dos_licencias(db):
         db.flush()
 
 
-def test_licencia_una_sola_asignacion_vigente(db):
+def test_licencia_puede_tener_varias_unidades_vigentes(db):
+    """Una licencia puede tener varios vehículos y taxímetros en servicio a la vez."""
     l1, q1, q2 = lic(db, "1"), equipo(db, "1"), equipo(db, "2")
-    db.add(Asignacion(licencia_id=l1.id, equipo_id=q1.id))
+    db.add_all([Asignacion(licencia_id=l1.id, equipo_id=q1.id), Asignacion(licencia_id=l1.id, equipo_id=q2.id)])
     db.flush()
-    db.add(Asignacion(licencia_id=l1.id, equipo_id=q2.id))
+    # lo que sigue prohibido: el mismo taxímetro en dos unidades
+    db.add(Asignacion(licencia_id=l1.id, equipo_id=q1.id))
     with pytest.raises(IntegrityError):
         db.flush()
+    db.rollback()
 
 
 def test_cambio_de_taximetro_en_una_licencia_conserva_historial(db):

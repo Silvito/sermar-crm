@@ -10,7 +10,8 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 | Un taxímetro tiene un solo propietario vigente; el historial se conserva | BD (`uq_propiedad_equipo_vigente`) |
 | El dueño de un taxímetro instalado es el titular de la licencia; al instalarlo sin dueño se le asigna; al cambiar el titular lo acompaña | `propiedad`, `asignaciones`, `licencias` |
 | Dueño distinto al titular → se respeta y se crea el aviso `propietario_distinto` | Servicio |
-| Una licencia tiene una sola asignación vigente | BD |
+| Una licencia puede tener **varias unidades** vigentes a la vez (cada una: vehículo y/o taxímetro). Se agregan, modifican o retiran una por una; sin indicar cuál y con varias, el sistema pide elegir | Servicio (`asignaciones.cambiar`) |
+| El mismo vehículo o taxímetro no puede repetirse en dos unidades de la misma licencia (ni con excepción) | BD (taxímetro) + Servicio |
 | Un taxímetro no puede estar en dos licencias a la vez | BD + Servicio (mensaje claro) |
 | Un vehículo no puede estar en dos licencias, salvo excepción de un administrador con motivo (se registra quién, cuándo y a qué asignación) | Servicio + `asignacion_excepciones` |
 | Los períodos no se superponen (fechas validadas contra asignaciones anteriores); no hay fechas futuras | Servicio |
@@ -45,5 +46,6 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 - **Administrador:** todo. **Operador:** operación diaria; no cambia tarifas, no anula pagos, no autoriza excepciones, no reabre órdenes, no importa ni hace backups.
 
 ## Migraciones
+- `0004` reemplaza el índice único «una asignación vigente por licencia» por uno común (sin tocar datos).
 - `0003` convierte los vínculos `orden_id` / `transaccion_id` en claves foráneas y completa la propiedad de los equipos instalados según la regla del titular.
   Al arrancar, si hay migraciones pendientes, se hace antes un backup `sermar_premigracion_*`.

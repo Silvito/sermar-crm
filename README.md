@@ -63,6 +63,8 @@ Todo vive en la carpeta `data\` (independiente del código):
   Se cargan desde la propia orden, que queda vinculada.
 - **Dueño del taxímetro = titular de la licencia** donde está instalado. Si el titular cambia, el equipo lo acompaña.
   Si el dueño es otro (p. ej. una venta pendiente de registrar) se respeta y aparece un aviso en *Para revisar*.
+- **Varios vehículos y taxímetros por licencia:** cada licencia tiene «unidades» (vehículo y/o taxímetro) en servicio a la vez. Se agregan,
+  modifican o retiran una por una desde la ficha de la licencia. El titular ve todo lo suyo en su ficha.
 - **Vehículo en dos licencias:** solo con excepción de un administrador, con motivo. Queda registrado quién, cuándo y a qué asignaciones.
 - **Compraventas** (venta de SERMAR, compra de SERMAR, entre taxistas, intermediación con comisión): al concretarse cambian
   la propiedad; no tocan precintos ni instalaciones. Una operación concretada no se anula: se corrige con una nueva.

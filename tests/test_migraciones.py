@@ -24,5 +24,5 @@ def test_indices_parciales_existen(sistema):
     with dbmod.get_engine().connect() as con:
         sql = {r[0]: r[1] for r in con.execute(text("SELECT name, sql FROM sqlite_master WHERE type='index' AND sql IS NOT NULL"))}
     for nombre in ("uq_licencia_titulares_vigente", "uq_propiedad_equipo_vigente",
-                   "uq_asignaciones_licencia_vigente", "uq_asignaciones_equipo_vigente"):
+                   "uq_precintos_vigente", "uq_asignaciones_equipo_vigente"):
         assert "WHERE" in sql[nombre].upper(), nombre

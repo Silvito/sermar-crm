@@ -177,8 +177,8 @@ def test_busqueda_global_por_los_cinco_criterios(db):
 def test_listado_de_licencias_con_vehiculo_y_equipo(db):
     c, lic, v, e = armar_caso(db)
     pagina = licencias.listar(db, "zz401")
-    (l, tit, veh, eq), = pagina.items
-    assert (l, tit, veh, eq) == (lic, c, v, e)
+    (l, tit, veh, eq, n), = pagina.items
+    assert (l, tit, veh, eq, n) == (lic, c, v, e, 1)
     assert licencias.listar(db, "90001").total == 1 and licencias.listar(db, "ficticio").total == 1
 
 
