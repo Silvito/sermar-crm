@@ -1,0 +1,13 @@
+{% import "macros.html" as m with context %}
+<div class="tabla-caja">
+{% if pagina.items %}
+<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>WhatsApp</th><th>Dirección</th><th>Estado</th></tr></thead><tbody>
+{% for e in pagina.items %}
+<tr><td><a href="/clientes/{{ e.id }}">{{ e.nombre_completo }}</a>
+  {% if e.es_propia %}<span class="etiqueta ambar">Taller</span>{% endif %}{% if e.tipo == 'organizacion' and not e.es_propia %}<span class="etiqueta">empresa</span>{% endif %}</td>
+<td>{{ e.telefono or '—' }}</td><td>{{ e.whatsapp or '—' }}</td><td>{{ e.direccion or '—' }}</td><td>{{ m.estado(e.estado) }}</td></tr>
+{% endfor %}</tbody></table>
+{% else %}<p class="vacia">No hay clientes que coincidan. <a href="/clientes/nuevo">Cargar un cliente nuevo</a>.</p>{% endif %}
+</div>
+<p class="sub">{{ pagina.total }} resultado{{ '' if pagina.total == 1 else 's' }}</p>
+{{ m.paginacion(pagina, request) }}

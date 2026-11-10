@@ -1,0 +1,49 @@
+# Reglas de negocio implementadas (Bloque 1)
+
+Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos, **Servicio** = capa de servicios (con pruebas).
+
+## Titularidad, propiedad e instalación (tres conceptos separados)
+| Regla | Dónde |
+|---|---|
+| Una licencia tiene un solo titular vigente; el historial se conserva | BD + `licencias.cambiar_titular` |
+| SERMAR no puede ser titular de una licencia | Servicio |
+| Un taxímetro tiene un solo propietario vigente; el historial se conserva | BD (`uq_propiedad_equipo_vigente`) |
+| El dueño de un taxímetro instalado es el titular de la licencia; al instalarlo sin dueño se le asigna; al cambiar el titular lo acompaña | `propiedad`, `asignaciones`, `licencias` |
+| Dueño distinto al titular → se respeta y se crea el aviso `propietario_distinto` | Servicio |
+| Una licencia tiene una sola asignación vigente | BD |
+| Un taxímetro no puede estar en dos licencias a la vez | BD + Servicio (mensaje claro) |
+| Un vehículo no puede estar en dos licencias, salvo excepción de un administrador con motivo (se registra quién, cuándo y a qué asignación) | Servicio + `asignacion_excepciones` |
+| Los períodos no se superponen (fechas validadas contra asignaciones anteriores); no hay fechas futuras | Servicio |
+| La ubicación física del equipo (taller / en vehículo…) es independiente | `equipos.ubicacion` |
+
+## Precintos
+- Un solo precinto vigente por taxímetro (BD). Cada número se usa una sola vez (Servicio).
+- Cambio de tarifa e instalación nueva exigen precinto nuevo; el anterior se retira (`fecha_retiro`), nunca se sobrescribe.
+- Al retirar un taxímetro de una licencia, su precinto se cierra con motivo «Desinstalación».
+- Los precintos importados del Excel son «último conocido», con fecha desconocida.
+
+## Compraventa
+- Tipos: `venta_sermar`, `compra_sermar`, `entre_taxistas`, `intermediacion` (única con comisión de SERMAR).
+- Solo el propietario actual puede vender. Concretar cambia la propiedad y nada más. Estados: pendiente → concretada / anulada (solo pendientes).
+
+## Órdenes de trabajo
+- Numeración `OT-AAAA-0001` por año, transaccional (probada con concurrencia).
+- Renglones con **precio y costo congelados** al cargarse. Orden entregada/cancelada = bloqueada; solo un administrador reabre.
+- Entregar exige los registros técnicos del tipo de trabajo (ver README). Cancelar exige que no haya pagos vigentes.
+- Repuestos: descuentan stock al cargarse; se devuelven al quitarse. El presupuesto no consume stock.
+
+## Dinero
+- Centavos enteros en toda la aplicación (`app/core/dinero.py`). IVA en puntos básicos (21 % = 2100), redondeo mitad hacia arriba.
+- Presupuesto: `final` | `final_discriminado` | `neto_mas_iva`. Descuento y bonificación antes del IVA; se validan al enviar/aprobar.
+- **Revisar el criterio fiscal con el contador.** No hay facturación electrónica.
+- Pagos: monto > 0, no supera el saldo, «saldo» debe cancelarlo exacto, anulación con motivo (solo administrador).
+
+## Inventario
+- `stock = suma de movimientos` (hay control visible). UPDATE condicional: el stock no queda negativo ni con consumo simultáneo (prueba con hilos).
+
+## Permisos
+- **Administrador:** todo. **Operador:** operación diaria; no cambia tarifas, no anula pagos, no autoriza excepciones, no reabre órdenes, no importa ni hace backups.
+
+## Migraciones
+- `0003` convierte los vínculos `orden_id` / `transaccion_id` en claves foráneas y completa la propiedad de los equipos instalados según la regla del titular.
+  Al arrancar, si hay migraciones pendientes, se hace antes un backup `sermar_premigracion_*`.

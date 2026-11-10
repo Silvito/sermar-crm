@@ -1,0 +1,7 @@
+{% set rutas = {} %}
+{% if r.total == 0 and q|length >= 2 %}<a href="/buscar?q={{ q|urlencode }}"><span class="sub">Sin resultados para «{{ q }}»</span></a>{% endif %}
+{% if r.entidades %}<h3>Clientes</h3>{% for e in r.entidades %}<a href="/clientes/{{ e.id }}">{{ e.nombre_completo }}</a>{% endfor %}{% endif %}
+{% if r.licencias %}<h3>Licencias</h3>{% for l in r.licencias %}<a href="/licencias/{{ l.id }}"><span class="chapa">{{ l.numero }}</span></a>{% endfor %}{% endif %}
+{% if r.vehiculos %}<h3>Vehículos</h3>{% for v in r.vehiculos %}<a href="/vehiculos/{{ v.id }}"><span class="chapa">{{ v.patente }}</span> {{ v.marca or '' }}</a>{% endfor %}{% endif %}
+{% if r.equipos %}<h3>Taxímetros</h3>{% for e, porque in r.equipos %}<a href="/equipos/{{ e.id }}"><span class="chapa reloj">{{ e.id_reloj }}</span> {{ e.marca or '' }} <span class="sub">{{ porque or '' }}</span></a>{% endfor %}{% endif %}
+{% if r.total %}<a href="/buscar?q={{ q|urlencode }}"><strong>Ver todos los resultados</strong></a>{% endif %}

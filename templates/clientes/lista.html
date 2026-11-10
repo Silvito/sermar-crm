@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Clientes</h1><p class="sub">Personas y empresas con las que trabaja el taller.</p></div>
+  <a class="boton" href="/clientes/nuevo">Nuevo cliente</a></div>
+<form class="barra-filtros" method="get" action="/clientes" hx-get="/clientes" hx-target="#tabla" hx-push-url="true" hx-trigger="input delay:300ms, change">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o apellido" aria-label="Buscar">
+  <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>
+    {% for e in estados %}<option value="{{ e }}" {{ 'selected' if e == estado }}>{{ e|capitalize }}</option>{% endfor %}</select>
+  <noscript><button class="boton">Buscar</button></noscript>
+</form>
+<div id="tabla">{% include "clientes/_tabla.html" %}</div>
+{% endblock %}

@@ -3,9 +3,10 @@
 Aplicación web local para administrar el taller (clientes, licencias, vehículos, taxímetros,
 órdenes de trabajo, inventario, presupuestos, agenda y reportes). Funciona sin Internet.
 
-**Estado: Etapa 3 completa** — pantallas de clientes, licencias, vehículos y taxímetros, búsqueda global,
-avisos para revisar e importador de Excel (sobre la base de la Etapa 2: login, backup y restauración).
-Siguiente: Etapa 4 (asignaciones, propiedad, precintos y compraventa con sus pantallas).
+**Estado: Bloque 1 completo (Etapas 1 a 5).** Clientes, licencias, vehículos, taxímetros, importador de Excel,
+operaciones sobre equipos (cambios de vehículo/taxímetro, precintos, propiedad, compraventa), órdenes de trabajo,
+servicios y tarifario, inventario con movimientos, presupuestos con IVA, pagos y saldos pendientes.
+Siguiente: Bloque 2 (agenda, seguimiento comercial, reportes, usuarios y backups desde la web).
 
 ## Instalación (Windows)
 
@@ -50,6 +51,29 @@ Todo vive en la carpeta `data\` (independiente del código):
   ni se corrige solo; cada aviso se cierra a mano como *Revisado* o *Descartar*.
 - **Historial:** «actual» = período abierto; «fecha desconocida» = dato que no se conoce y no se inventó.
 - Un taxímetro lleva **un solo precinto vigente**; cada cambio de tarifa o instalación nueva lo retira y registra otro.
+- Dinero siempre en centavos enteros; los importes se escriben en pesos con formato argentino (`1.234,56`).
+
+## Operaciones del taller (Bloque 1)
+
+- **Órdenes de trabajo** `OT-AAAA-0001`: renglones (servicio, repuesto, mano de obra), diagnóstico, trabajo realizado,
+  fotos, pagos y vista imprimible. Los repuestos descuentan stock al cargarse (y lo devuelven si se quitan).
+  Una orden **entregada o cancelada queda bloqueada** y conserva sus importes; solo un administrador la reabre.
+- **Al entregar** se exigen los registros técnicos del tipo de trabajo: cambio de tarifa e instalación → precinto nuevo;
+  instalación, cambio de taxímetro o de vehículo → cambio registrado en la licencia; desinstalación → retiro registrado.
+  Se cargan desde la propia orden, que queda vinculada.
+- **Dueño del taxímetro = titular de la licencia** donde está instalado. Si el titular cambia, el equipo lo acompaña.
+  Si el dueño es otro (p. ej. una venta pendiente de registrar) se respeta y aparece un aviso en *Para revisar*.
+- **Vehículo en dos licencias:** solo con excepción de un administrador, con motivo. Queda registrado quién, cuándo y a qué asignaciones.
+- **Compraventas** (venta de SERMAR, compra de SERMAR, entre taxistas, intermediación con comisión): al concretarse cambian
+  la propiedad; no tocan precintos ni instalaciones. Una operación concretada no se anula: se corrige con una nueva.
+- **Servicios y tarifas** (solo administradores editan): cambiar un precio no altera órdenes ni presupuestos ya cargados.
+- **Presupuestos** `PR-AAAA-0001`: precio final, final con IVA discriminado, o neto + IVA (alícuota configurable, por defecto 21 %).
+  Los descuentos y bonificaciones se restan antes del IVA. Las señas del presupuesto pasan a la orden vinculada sin duplicarse.
+- **Pagos:** parciales, señas y saldo. Un pago no puede superar el saldo. Nunca se borran: un administrador los **anula con motivo**.
+- **Inventario:** el stock solo cambia con movimientos (entradas, ajustes con motivo, consumo y devolución en órdenes) y nunca es negativo.
+- **Fotos y documentos** en órdenes, taxímetros, presupuestos y compraventas (se validan tipo y contenido).
+
+Detalle técnico y todas las reglas: `docs/reglas_de_negocio.md`.
 
 ## Importar el Excel (solo administradores)
 
@@ -80,7 +104,7 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt
 `entidades` (personas y organizaciones; SERMAR es la entidad propia) · `licencias` + `licencia_titulares`
 (historial) · `vehiculos` · `equipos` + `propiedad_equipo` (historial) · `asignaciones` (licencia ↔ vehículo/equipo,
 con historial) + `asignacion_excepciones` · `precintos` (historial) · `adjuntos` · `alertas_revision` ·
-`secuencias` · `usuarios` · `registro_actividad`.
+`secuencias` · `usuarios` · `registro_actividad` · `transacciones_equipo` · `servicios` + `servicio_precios` ·
+`productos` + `movimientos_inventario` · `ordenes_trabajo` + `orden_items` · `presupuestos` + `presupuesto_items` · `pagos`.
 Vigente = `fecha_fin` vacía; fecha vacía = desconocida (no se inventa). Propiedad, instalación y ubicación
-física de un equipo son conceptos separados. Las tablas de órdenes, inventario, presupuestos, etc. se
-agregan en las etapas 4 a 6.
+física de un equipo son conceptos separados. 

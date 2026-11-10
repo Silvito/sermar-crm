@@ -167,7 +167,8 @@ def test_fechas_incoherentes_rechazadas(db):
 def test_precintos_historicos_y_fecha_desconocida(db):
     q = equipo(db)
     db.add_all([
-        Precinto(equipo_id=q.id, numero="A-001", origen="importado"),   # fecha desconocida: NULL
+        Precinto(equipo_id=q.id, numero="A-001", origen="importado",       # fecha desconocida: NULL
+                 fecha_retiro=date(2025, 1, 1), motivo="cambio de tarifa"),
         Precinto(equipo_id=q.id, numero="A-002", fecha_colocacion=date(2025, 1, 1)),
     ])
     db.flush()

@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}{{ p.nombre }}{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>{{ p.nombre }} {{ m.chapa(p.codigo) }}</h1><p class="sub">{{ p.categoria or 'Sin categoría' }} · {{ p.proveedor or 'Sin proveedor' }} · {{ p.ubicacion or 'Sin ubicación' }}</p></div>
+  <a class="boton sec" href="/inventario/{{ p.id }}/editar">Editar</a></div>
+<div class="rejilla"><div class="dato {{ 'alerta' if p.stock <= p.stock_minimo }}"><b>{{ p.stock }}</b><span>En stock (mínimo {{ p.stock_minimo }})</span></div>
+  <div class="dato"><b>{{ pesos(p.costo_centavos) }}</b><span>Costo</span></div><div class="dato"><b>{{ pesos(p.precio_venta_centavos) }}</b><span>Precio de venta</span></div></div>
+{% if control != p.stock %}<p class="mensaje error">Atención: el stock ({{ p.stock }}) no coincide con la suma de los movimientos ({{ control }}). Avise al administrador.</p>{% endif %}
+<details class="plegable" open><summary>Registrar entrada o ajuste</summary>
+  <form method="post" action="/inventario/{{ p.id }}/movimiento">{{ m.csrf(request) }}<div class="cuadricula">
+    {{ m.lista_desplegable("tipo", "Movimiento", ["entrada", "ajuste_positivo", "ajuste_negativo"], "entrada") }}{{ m.campo("cantidad", "Cantidad", {}, "number", True, extra='min="1"') }}
+    {{ m.campo("costo", "Costo de compra ($)", {}, ayuda="Solo en entradas; actualiza el costo") }}{{ m.campo("motivo", "Motivo", {}, ayuda="Obligatorio en ajustes") }}</div>
+    <button class="boton" type="submit">Registrar</button></form></details>
+<h2>Movimientos</h2>
+<div class="tabla-caja"><table><thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Cantidad</th><th class="num">Stock resultante</th><th>Detalle</th></tr></thead><tbody>
+{% for x in movs %}<tr><td>{{ x.fecha|fechahora }}</td><td>{{ x.tipo|replace('_', ' ') }}</td><td class="num">{{ '%+d' % x.cantidad }}</td><td class="num">{{ x.stock_resultante }}</td>
+<td>{% if x.orden_id %}<a href="/ordenes/{{ x.orden_id }}">orden</a> {% endif %}{{ x.motivo or '' }}</td></tr>
+{% else %}<tr><td colspan="5" class="vacio">Sin movimientos.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

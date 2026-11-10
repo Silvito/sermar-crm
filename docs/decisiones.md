@@ -17,3 +17,6 @@
 
 ## Aclaraciones posteriores
 - **Precintos:** un taxímetro lleva un solo precinto a la vez; cada cambio de tarifa o instalación nueva retira el anterior y registra otro (`uq_precintos_vigente`).
+- **Propiedad de los taxímetros:** el dueño es el titular de la licencia donde está instalado (decisión del taller). Se aplicó a los equipos importados y se mantiene en cada instalación y cambio de titular.
+- **Cantidades:** enteras (unidades). Si hiciera falta vender por metro, se amplía.
+- **Entrega de órdenes:** se exigen los registros técnicos según el tipo de trabajo (precinto, asignación).

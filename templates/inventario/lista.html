@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Inventario{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Inventario</h1><p class="sub">Taxímetros nuevos, impresoras, cables, precintos, accesorios y repuestos.</p></div><a class="boton" href="/inventario/nuevo">Nuevo producto</a></div>
+<form class="barra-filtros" method="get" action="/inventario" hx-get="/inventario" hx-target="#tabla" hx-push-url="true" hx-trigger="input delay:300ms, change">
+  <input type="search" name="q" value="{{ q }}" placeholder="Código, nombre o proveedor" aria-label="Buscar">
+  <select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option>{% for c in categorias %}<option {{ 'selected' if c == categoria }}>{{ c }}</option>{% endfor %}</select>
+  <label><input type="checkbox" name="bajo" value="1" {{ 'checked' if bajo == '1' }}> Poco stock</label>
+  <label><input type="checkbox" name="inactivos" value="1" {{ 'checked' if inactivos == '1' }}> Ver inactivos</label>
+</form>
+<div id="tabla">{% include "inventario/_tabla.html" %}</div>
+{% endblock %}
