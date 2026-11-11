@@ -9,7 +9,7 @@ from app.api.deps import usuario_actual, verificar_csrf
 from app.core.db import get_db
 from app.models import Entidad, Usuario
 from app.models.constantes import EstadoEntidad
-from app.services import entidades as svc
+from app.services import entidades as svc, ordenes as svc_ordenes, pagos, presupuestos as svc_pres
 
 router = APIRouter(prefix="/clientes", dependencies=[Depends(usuario_actual)])
 
@@ -44,7 +44,10 @@ def crear(request: Request, datos: dict = Depends(form_datos), db: Session = Dep
 def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     entidad = o404(db, Entidad, id_)
     return render(request, "clientes/detalle.html", usuario, entidad=entidad, seccion="clientes",
-                  licencias=svc.licencias_de(db, id_), equipos=svc.equipos_de(db, id_))
+                  licencias=svc.licencias_de(db, id_), equipos=svc.equipos_de(db, id_),
+                  unidades=svc.unidades_de(db, id_), ordenes=svc_ordenes.listar(db, entidad_id=id_).items,
+                  presupuestos=svc_pres.listar(db, entidad_id=id_).items,
+                  deuda=sum(f["saldo"] for f in pagos.pendientes(db, id_)))
 
 
 @router.get("/{id_}/editar")

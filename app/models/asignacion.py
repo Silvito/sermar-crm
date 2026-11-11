@@ -13,19 +13,19 @@ from app.models.licencia import FECHAS_COHERENTES
 class Asignacion(Base, Auditable):
     """Una licencia usa un vehículo y/o un taxímetro durante un período. Vigente = fecha_fin NULL.
 
+    Una licencia puede tener varias asignaciones vigentes a la vez («unidades»: un vehículo y/o un taxímetro).
     Garantías en la base:
-      - una licencia tiene a lo sumo UNA asignación vigente;
       - un equipo está en a lo sumo UNA asignación vigente.
-    El vehículo en dos licencias a la vez es excepcional: lo valida el servicio (Etapa 4)
-    y exige una AsignacionExcepcion autorizada por un administrador.
+    El vehículo en dos licencias a la vez es excepcional: lo valida el servicio y exige una
+    AsignacionExcepcion autorizada por un administrador. El mismo vehículo no puede repetirse dentro de una licencia.
     """
     __tablename__ = "asignaciones"
     __table_args__ = (
         CheckConstraint(FECHAS_COHERENTES, name="fechas_coherentes"),
         CheckConstraint("vehiculo_id IS NOT NULL OR equipo_id IS NOT NULL", name="con_vehiculo_o_equipo"),
         CheckConstraint(en_lista("origen", Origen.TODOS), name="origen_valido"),
-        Index("uq_asignaciones_licencia_vigente", "licencia_id", unique=True,
-              sqlite_where=text("fecha_fin IS NULL")),
+        # Una licencia puede tener VARIAS unidades (vehículo y/o taxímetro) vigentes a la vez.
+        Index("ix_asignaciones_licencia_vigente", "licencia_id", sqlite_where=text("fecha_fin IS NULL")),
         Index("uq_asignaciones_equipo_vigente", "equipo_id", unique=True,
               sqlite_where=text("fecha_fin IS NULL AND equipo_id IS NOT NULL")),
         Index("ix_asignaciones_vehiculo_vigente", "vehiculo_id",
@@ -39,7 +39,8 @@ class Asignacion(Base, Auditable):
     fecha_inicio: Mapped[date | None] = mapped_column(Date)
     fecha_fin: Mapped[date | None] = mapped_column(Date)
     tecnico_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
-    orden_id: Mapped[int | None] = mapped_column(Integer)  # FK a ordenes_trabajo en la Etapa 5
+    orden_id: Mapped[int | None] = mapped_column(ForeignKey("ordenes_trabajo.id"), index=True)      # orden que la creó
+    orden_fin_id: Mapped[int | None] = mapped_column(ForeignKey("ordenes_trabajo.id"))               # orden que la cerró
     observaciones: Mapped[str | None] = mapped_column(Text)
     origen: Mapped[str] = mapped_column(String(10), default=Origen.MANUAL)
 

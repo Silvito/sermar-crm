@@ -140,7 +140,7 @@ def test_orden_con_varias_unidades_no_adivina_cual(db, admin):
     assert o.vehiculo_id is None and o.equipo_id is None and o.entidad_id == t.id
     o2 = ordenes.crear(db, {"licencia_id": l.id, "tipo": "diagnostico", "equipo_id": u[1][2].id}, admin)
     assert o2.equipo_id == u[1][2].id
-    ordenes.actualizar(db, o, {"equipo_id": u[0][2].id, "vehiculo_id": u[0][1].id}, admin)
+    ordenes.vincular(db, o, {"licencia_id": l.id, "equipo_id": u[0][2].id, "vehiculo_id": u[0][1].id}, admin)
     assert (o.equipo_id, o.vehiculo_id) == (u[0][2].id, u[0][1].id)
     _, l1, _ = base(db, admin, 1, "30")                                                # con una sola unidad se completa sola
     assert ordenes.crear(db, {"licencia_id": l1.id, "tipo": "diagnostico"}, admin).equipo_id is not None

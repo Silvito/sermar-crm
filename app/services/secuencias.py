@@ -27,3 +27,12 @@ def siguiente_numero_orden(db: Session, fecha: date | None = None) -> str:
     """'OT-2026-0001'. Reinicia en 0001 cada año."""
     anio = (fecha or date.today()).year
     return f"OT-{anio}-{siguiente_numero(db, CLAVE_ORDEN, anio):04d}"
+
+
+CLAVE_PRESUPUESTO = "presupuesto"
+
+
+def siguiente_numero_presupuesto(db: Session, fecha: date | None = None) -> str:
+    """'PR-2026-0001'. Reinicia en 0001 cada año."""
+    anio = (fecha or date.today()).year
+    return f"PR-{anio}-{siguiente_numero(db, CLAVE_PRESUPUESTO, anio):04d}"

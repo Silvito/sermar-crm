@@ -3,7 +3,12 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Entidad, Equipo, Licencia, LicenciaTitular, PropiedadEquipo, Vehiculo
+from datetime import date
+
+from app.models import (Entidad, Equipo, Licencia, LicenciaTitular, OrdenTrabajo, Pago, PropiedadEquipo, Presupuesto,
+                        Vehiculo)
+from app.models.constantes import EstadoOrden, EstadoPresupuesto
+from app.services import inventario, pagos
 from app.services.alertas import contar_abiertas
 
 
@@ -11,7 +16,17 @@ def indicadores(db: Session) -> dict:
     def contar(modelo, *condiciones) -> int:
         return db.scalar(select(func.count()).select_from(modelo).where(*condiciones)) or 0
 
+    hoy = date.today()
+    inicio_mes = hoy.replace(day=1)
     return {
+        "ordenes_abiertas": contar(OrdenTrabajo, OrdenTrabajo.estado.not_in(EstadoOrden.CERRADOS)),
+        "ordenes_listas": contar(OrdenTrabajo, OrdenTrabajo.estado == EstadoOrden.LISTO),
+        "presupuestos_pendientes": contar(Presupuesto, Presupuesto.estado == EstadoPresupuesto.ENVIADO),
+        "entregadas_mes": contar(OrdenTrabajo, OrdenTrabajo.estado == EstadoOrden.ENTREGADO, OrdenTrabajo.fecha_fin >= inicio_mes),
+        "saldo_a_cobrar": sum(f["saldo"] for f in pagos.pendientes(db)),
+        "ingresos_mes": db.scalar(select(func.coalesce(func.sum(Pago.monto_centavos), 0))
+                                  .where(Pago.anulado.is_(False), Pago.fecha >= inicio_mes)) or 0,
+        "bajo_stock": inventario.cuantos_bajo_minimo(db),
         "clientes": contar(Entidad, Entidad.es_propia.is_(False)),
         "licencias": contar(Licencia),
         "vehiculos": contar(Vehiculo),

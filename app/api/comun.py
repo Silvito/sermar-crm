@@ -11,12 +11,18 @@ from app.models import Usuario
 
 
 async def form_datos(request: Request) -> dict:
-    """Campos de texto del formulario como diccionario."""
-    return {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
+    """Campos de texto del formulario como diccionario. Si un nombre viene repetido, se usa el primer valor no vacío
+    (p. ej. dos selectores de «unidad» en la misma pantalla: vale el que se eligió)."""
+    datos: dict = {}
+    for k, v in (await request.form()).multi_items():
+        if isinstance(v, str) and (k not in datos or datos[k] == ""):
+            datos[k] = v
+    return datos
 
 
 def flash(request: Request, texto: str, nivel: str = "ok") -> None:
-    request.session.setdefault("flash", []).append([nivel, texto])
+    # Se REASIGNA la lista completa: una modificación "por dentro" de la sesión puede no persistirse.
+    request.session["flash"] = [*request.session.get("flash", []), [nivel, texto]]
 
 
 def o404(db: Session, modelo, id_: int):
@@ -54,3 +60,27 @@ def pagina_de(request: Request) -> int:
 
 def es_htmx(request: Request) -> bool:
     return request.headers.get("HX-Request") == "true" and not request.headers.get("HX-Boosted")
+
+
+def ejecutar(request: Request, db: Session, accion, ok: str, destino: str, nivel_ok: str = "ok"):
+    """Corre la acción, avisa con un mensaje y redirige. -> (respuesta, resultado, error)."""
+    from fastapi.responses import RedirectResponse
+    resultado, error = intentar(db, accion)
+    flash(request, error or ok, "error" if error else nivel_ok)
+    return RedirectResponse(destino, 303), resultado, error
+
+
+def opciones(db: Session) -> dict:
+    """Listas para los desplegables de los formularios."""
+    from sqlalchemy import select
+    from app.models import Entidad, Equipo, Licencia, Producto, Servicio, Usuario, Vehiculo
+    return {
+        "clientes": list(db.scalars(select(Entidad).where(Entidad.es_propia.is_(False), Entidad.estado == "activo")
+                                    .order_by(Entidad.nombre_normalizado))),
+        "licencias": list(db.scalars(select(Licencia).order_by(Licencia.numero))),
+        "equipos_op": list(db.scalars(select(Equipo).order_by(Equipo.id_reloj_normalizado))),
+        "vehiculos_op": list(db.scalars(select(Vehiculo).order_by(Vehiculo.patente_normalizada))),
+        "usuarios": list(db.scalars(select(Usuario).where(Usuario.activo.is_(True)).order_by(Usuario.nombre_completo))),
+        "servicios_op": list(db.scalars(select(Servicio).where(Servicio.activo.is_(True)).order_by(Servicio.nombre))),
+        "productos_op": list(db.scalars(select(Producto).where(Producto.activo.is_(True)).order_by(Producto.nombre))),
+    }

@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}{{ s.nombre }}{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>{{ s.nombre }} {{ m.estado('activo' if s.activo else 'inactivo') }}</h1><p class="sub">{{ s.categoria or 'Sin categoría' }}</p></div></div>
+<section class="tarjeta"><dl class="ficha"><div><dt>Precio vigente</dt><dd><strong>{{ pesos(vigente.precio_centavos) if vigente else '—' }}</strong></dd></div></dl>
+  {% if s.descripcion %}<p style="margin-bottom:0">{{ s.descripcion }}</p>{% endif %}</section>
+{% if usuario.es_admin %}
+<details class="plegable" open><summary>Cambiar el precio</summary><p class="sub">Las órdenes y presupuestos ya cargados conservan el precio con que se cargaron.</p>
+  <form method="post" action="/servicios/{{ s.id }}/precio">{{ m.csrf(request) }}<div class="cuadricula">{{ m.campo("precio", "Precio nuevo ($)", {}, requerido=true) }}{{ m.campo("desde", "Rige desde", {}, "date", ayuda="Vacío = hoy") }}</div>
+  <button class="boton" type="submit" data-confirmar="¿Cambiar el precio de este servicio?">Cambiar precio</button></form></details>
+<details class="plegable"><summary>Editar datos</summary><form method="post" action="/servicios/{{ s.id }}/editar">{{ m.csrf(request) }}<div class="cuadricula">
+  {{ m.campo("nombre", "Nombre", {"nombre": s.nombre}, requerido=true) }}{{ m.campo("categoria", "Categoría", {"categoria": s.categoria}) }}</div>
+  {{ m.area("descripcion", "Descripción", {"descripcion": s.descripcion}) }}<label style="display:block;margin:.5rem 0"><input type="checkbox" name="activo" value="1" {{ 'checked' if s.activo }}> Servicio activo</label>
+  <button class="boton" type="submit">Guardar</button></form></details>{% endif %}
+<h2>Historial de precios</h2>
+<div class="tabla-caja"><table><thead><tr><th>Precio</th><th>Desde</th><th>Hasta</th></tr></thead><tbody>
+{% for pr in s.precios %}<tr><td>{{ pesos(pr.precio_centavos) }}</td><td>{{ pr.vigente_desde|fecha }}</td><td>{{ 'vigente' if pr.vigente_hasta is none else (pr.vigente_hasta|fecha) }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

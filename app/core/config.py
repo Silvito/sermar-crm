@@ -16,7 +16,7 @@ from app.core.errores import ErrorValidacion
 
 APP_NOMBRE = "SERMAR"
 APP_SUBTITULO = "Gestión integral de taller"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.5"
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -102,12 +102,17 @@ SETTINGS_DEFECTO: dict = {
     "backup_retencion_auto": 30,    # cantidad de backups automáticos a conservar
     "sesion_horas": 12,
     "cookie_https": False,          # True solo si algún día se sirve por HTTPS
+    # Configuración fiscal por defecto de los presupuestos (revisar con el contador):
+    "iva_modo_defecto": "final",    # final | final_discriminado | neto_mas_iva
+    "iva_alicuota_bp_defecto": 2100,  # 2100 = 21 %
 }
+MODOS_PRECIO = ("final", "final_discriminado", "neto_mas_iva")
 
 _LIMITES = {
     "backup_auto_cada_horas": (1, 720),
     "backup_retencion_auto": (1, 365),
     "sesion_horas": (1, 72),
+    "iva_alicuota_bp_defecto": (0, 10000),
 }
 
 
@@ -139,6 +144,8 @@ def guardar_settings(cambios: dict) -> dict:
                 raise ErrorValidacion(f"{clave} debe estar entre {minimo} y {maximo}")
         elif not isinstance(valor, str):
             raise ErrorValidacion(f"{clave} debe ser texto")
+        if clave == "iva_modo_defecto" and valor not in MODOS_PRECIO:
+            raise ErrorValidacion("Modo de precio inválido")
     datos = cargar_settings()
     datos.update(cambios)
     rutas = get_rutas()

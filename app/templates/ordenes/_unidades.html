@@ -1,0 +1,7 @@
+<label class="campo">Sobre qué es el trabajo
+  <select name="unidad">
+    <option value="">— Ninguna / elegir a mano abajo —</option>
+    {% for lic, a in unidades_cliente %}<option value="{{ a.id }}" {{ 'selected' if seleccion_unidad == a.id|string }}>Licencia {{ lic.numero }} · {{ (a.vehiculo.patente or a.vehiculo.marca) if a.vehiculo else 'sin vehículo' }} · reloj {{ a.equipo.id_reloj if a.equipo else 'sin taxímetro' }}</option>{% endfor %}
+    {% for l in licencias_sin_unidad %}<option value="lic-{{ l.id }}" {{ 'selected' if seleccion_unidad == 'lic-' ~ l.id }}>Licencia {{ l.numero }} (sin vehículo ni taxímetro cargados)</option>{% endfor %}
+  </select>
+  <small>{% if unidades_cliente or licencias_sin_unidad %}Se ofrece lo que este cliente ya tiene vinculado: la licencia, el vehículo y el taxímetro se completan solos.{% else %}Este cliente no tiene licencias, vehículos ni taxímetros vinculados. Puede elegirlos a mano abajo.{% endif %}</small></label>

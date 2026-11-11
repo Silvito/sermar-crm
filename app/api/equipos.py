@@ -4,12 +4,12 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.api.comun import es_htmx, flash, form_datos, intentar, o404, pagina_de, render
+from app.api.comun import ejecutar, es_htmx, flash, form_datos, intentar, o404, pagina_de, render
 from app.api.deps import usuario_actual, verificar_csrf
 from app.core.db import get_db
 from app.models import Equipo, Usuario
 from app.models.constantes import EstadoEquipo, UbicacionEquipo
-from app.services import equipos as svc
+from app.services import equipos as svc, ordenes as svc_ordenes, precintos, transacciones
 
 router = APIRouter(prefix="/equipos", dependencies=[Depends(usuario_actual)])
 _OPCIONES = dict(estados=EstadoEquipo.TODOS, ubicaciones=UbicacionEquipo.TODOS, marcas=svc.MARCAS_CONOCIDAS)
@@ -52,7 +52,18 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
         if e.id_reloj_normalizado else []
     return render(request, "equipos/detalle.html", usuario, equipo=e, seccion="equipos", mismos=mismos,
                   propiedad=svc.historial_propiedad(db, id_), asignaciones=svc.historial_asignaciones(db, id_),
-                  precintos=svc.historial_precintos(db, id_))
+                  precintos=svc.historial_precintos(db, id_), transacciones=transacciones.transacciones_de_equipo(db, id_),
+                  ordenes=svc_ordenes.listar(db, equipo_id=id_).items)
+
+
+@router.post("/{id_}/precinto", dependencies=[Depends(verificar_csrf)])
+def cambiar_precinto(id_: int, request: Request, datos: dict = Depends(form_datos), db: Session = Depends(get_db),
+                     usuario: Usuario = Depends(usuario_actual)):
+    e = o404(db, Equipo, id_)
+    r, *_ = ejecutar(request, db, lambda: precintos.cambiar_precinto(db, e, datos.get("numero"), datos.get("fecha"),
+                                                                    datos.get("motivo"), usuario),
+                     "Precinto nuevo registrado; el anterior quedó en el historial.", f"/equipos/{id_}")
+    return r
 
 
 @router.get("/{id_}/editar")

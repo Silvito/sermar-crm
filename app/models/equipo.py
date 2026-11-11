@@ -60,8 +60,7 @@ class PropiedadEquipo(Base, Auditable):
     fecha_inicio: Mapped[date | None] = mapped_column(Date)
     fecha_fin: Mapped[date | None] = mapped_column(Date)
     motivo: Mapped[str | None] = mapped_column(String(255))
-    # Se enlazará con transacciones_equipo (clave foránea en la Etapa 4).
-    transaccion_id: Mapped[int | None] = mapped_column(Integer)
+    transaccion_id: Mapped[int | None] = mapped_column(ForeignKey("transacciones_equipo.id"))
     observaciones: Mapped[str | None] = mapped_column(Text)
     origen: Mapped[str] = mapped_column(String(10), default=Origen.MANUAL)
 
@@ -89,7 +88,7 @@ class Precinto(Base, Auditable):
     fecha_retiro: Mapped[date | None] = mapped_column(Date)
     motivo: Mapped[str | None] = mapped_column(String(255))
     tecnico_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
-    orden_id: Mapped[int | None] = mapped_column(Integer)  # FK a ordenes_trabajo en la Etapa 5
+    orden_id: Mapped[int | None] = mapped_column(ForeignKey("ordenes_trabajo.id"), index=True)
     observaciones: Mapped[str | None] = mapped_column(Text)
     origen: Mapped[str] = mapped_column(String(10), default=Origen.MANUAL)
 

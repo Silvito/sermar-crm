@@ -1,0 +1,15 @@
+{% if lic %}
+<div class="tarjeta" style="margin:0 0 .75rem">
+  <p style="margin:0 0 .25rem"><strong>Licencia {{ lic.numero }}</strong> <span class="estado e-{{ lic.estado }}">{{ lic.estado }}</span></p>
+  {% if lic_titular %}<p style="margin:0 0 .5rem">Titular: <a href="/clientes/{{ lic_titular.entidad_id }}">{{ lic_titular.entidad.nombre_completo }}</a>{% if lic_titular.entidad.telefono %} · Tel. {{ lic_titular.entidad.telefono }}{% endif %}</p>
+  {% else %}<p class="mensaje aviso" style="margin:0 0 .5rem">Esta licencia no tiene titular cargado: elija el cliente en «Sin licencia, o buscar por el nombre del cliente».</p>{% endif %}
+  <input type="hidden" name="licencia_id" value="{{ lic.id }}">
+  {% if lic_unidades %}<label class="campo">Vehículo y taxímetro
+    <select name="unidad">{% if lic_unidades|length > 1 %}<option value="">— Elegir cuál —</option>{% endif %}
+      {% for a in lic_unidades %}<option value="{{ a.id }}" {{ 'selected' if lic_seleccion == a.id|string }}>{{ (a.vehiculo.patente or a.vehiculo.marca) if a.vehiculo else 'sin vehículo' }}{{ ' · ' ~ a.vehiculo.marca if a.vehiculo and a.vehiculo.patente and a.vehiculo.marca }} · reloj {{ a.equipo.id_reloj if a.equipo else 'sin taxímetro' }}</option>{% endfor %}</select>
+    <small>{{ 'Se completó solo: la licencia tiene un único vehículo/taxímetro.' if lic_unidades|length == 1 else 'La licencia tiene ' ~ lic_unidades|length ~ ' unidades: elija sobre cuál es el trabajo.' }}</small></label>
+  {% else %}<p class="sub" style="margin:0">Esta licencia todavía no tiene vehículo ni taxímetro cargados.</p>{% endif %}
+</div>
+{% elif lic_numero %}
+<p class="mensaje error" style="margin:0 0 .75rem">No existe la licencia «{{ lic_numero }}».{% if lic_parecidas %} ¿Quiso decir: {{ lic_parecidas|join(', ') }}?{% endif %}</p>
+{% endif %}

@@ -31,7 +31,18 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 - Numeración `OT-AAAA-0001` por año, transaccional (probada con concurrencia).
 - Renglones con **precio y costo congelados** al cargarse. Orden entregada/cancelada = bloqueada; solo un administrador reabre.
 - Entregar exige los registros técnicos del tipo de trabajo (ver README). Cancelar exige que no haya pagos vigentes.
+- Vínculos de la orden: se crea por el **número de licencia** (trae el titular y las unidades; con una sola unidad se completa; con varias se elige). El número tipeado se resuelve en el servidor, así que vale aunque la pantalla no alcance a actualizarse. Alternativa por cliente: con una única licencia se infiere. Un cliente elegido a mano tiene prioridad sobre el titular. Se pueden editar mientras está abierta (cambiar a otra licencia cambia al titular, salvo que haya pagos o presupuestos); no se puede cambiar el cliente si hay pagos o presupuestos, ni la licencia/taxímetro si ya se registraron precintos o cambios desde la orden.
+- Presupuesto vinculado: no carga la orden solo; se aprueba y se carga con el botón (solo en una orden sin renglones, para no duplicar importes).
 - Repuestos: descuentan stock al cargarse; se devuelven al quitarse. El presupuesto no consume stock.
+
+## Eliminación definitiva (excepción a «nunca se borra»; solo administradores)
+- Aplica **solo** a órdenes de trabajo y presupuestos, con pantalla de confirmación. Ninguna otra entidad se elimina.
+- **Bloqueo:** pagos vigentes (el dinero cobrado no puede desaparecer; se anulan primero con motivo).
+- **Se borra:** renglones, pagos ya anulados, adjuntos (base y disco; el disco recién después de confirmar la transacción).
+- **Se conserva sin orden asociada:** precintos, cambios de vehículo/taxímetro, movimientos de stock, compraventas y presupuestos vinculados.
+- **Stock:** en órdenes, opción de devolver los repuestos (si no se devuelven, el libro de movimientos sigue cerrando con el stock).
+- **Constancia:** `registro_actividad` guarda quién, cuándo y una copia del contenido. Los números (OT-/PR-) no se reutilizan.
+- Cubre las 10 referencias a órdenes/presupuestos de la base; hay pruebas de integridad (`PRAGMA foreign_key_check`).
 
 ## Dinero
 - Centavos enteros en toda la aplicación (`app/core/dinero.py`). IVA en puntos básicos (21 % = 2100), redondeo mitad hacia arriba.

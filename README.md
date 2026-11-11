@@ -58,6 +58,11 @@ Todo vive en la carpeta `data\` (independiente del código):
 - **Órdenes de trabajo** `OT-AAAA-0001`: renglones (servicio, repuesto, mano de obra), diagnóstico, trabajo realizado,
   fotos, pagos y vista imprimible. Los repuestos descuentan stock al cargarse (y lo devuelven si se quitan).
   Una orden **entregada o cancelada queda bloqueada** y conserva sus importes; solo un administrador la reabre.
+- **La orden se crea por la licencia:** se escribe el número y se traen solos el titular, el vehículo y el taxímetro (el campo sugiere
+  los números existentes). Si la licencia tiene una única unidad se completa sola; si tiene varias, se elige cuál. Si el número no
+  existe avisa y sugiere parecidos. Alternativa: «Sin licencia, o buscar por el nombre del cliente». Desde la ficha del cliente o de
+  la licencia hay un botón «Nueva orden» por cada unidad. Mientras la orden está abierta se pueden corregir licencia, vehículo,
+  taxímetro y cliente (elegir otra licencia trae su titular).
 - **Al entregar** se exigen los registros técnicos del tipo de trabajo: cambio de tarifa e instalación → precinto nuevo;
   instalación, cambio de taxímetro o de vehículo → cambio registrado en la licencia; desinstalación → retiro registrado.
   Se cargan desde la propia orden, que queda vinculada.
@@ -68,6 +73,11 @@ Todo vive en la carpeta `data\` (independiente del código):
 - **Vehículo en dos licencias:** solo con excepción de un administrador, con motivo. Queda registrado quién, cuándo y a qué asignaciones.
 - **Compraventas** (venta de SERMAR, compra de SERMAR, entre taxistas, intermediación con comisión): al concretarse cambian
   la propiedad; no tocan precintos ni instalaciones. Una operación concretada no se anula: se corrige con una nueva.
+- **Eliminar órdenes y presupuestos (solo administradores):** botón «Eliminar» en el listado y en la ficha. Abre una pantalla que
+  pregunta «¿Está seguro?», avisa que es definitivo y detalla qué se borra y qué se conserva. **Un pago vigente lo bloquea** (primero se
+  anula). Se borran los renglones, las fotos y los pagos ya anulados; se conservan, sin orden asociada, los precintos y cambios de
+  licencia, los movimientos de stock y las compraventas. En las órdenes se elige si los repuestos vuelven al stock. El registro de
+  actividad guarda una copia de lo eliminado. Los números no se reutilizan.
 - **Servicios y tarifas** (solo administradores editan): cambiar un precio no altera órdenes ni presupuestos ya cargados.
 - **Presupuestos** `PR-AAAA-0001`: precio final, final con IVA discriminado, o neto + IVA (alícuota configurable, por defecto 21 %).
   Los descuentos y bonificaciones se restan antes del IVA. Las señas del presupuesto pasan a la orden vinculada sin duplicarse.

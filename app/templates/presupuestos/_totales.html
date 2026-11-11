@@ -1,0 +1,8 @@
+<div class="totales">
+  <div><span>Subtotal</span><span>{{ pesos(p.subtotal_centavos) }}</span></div>
+  {% if p.descuento_centavos %}<div><span>Descuento</span><span>− {{ pesos(p.descuento_centavos) }}</span></div>{% endif %}
+  {% if p.bonificacion_centavos %}<div><span>Bonificación</span><span>− {{ pesos(p.bonificacion_centavos) }}</span></div>{% endif %}
+  {% if p.modo_precio == 'neto_mas_iva' %}<div><span>Neto</span><span>{{ pesos(p.neto_centavos) }}</span></div><div><span>IVA {{ alicuota_texto }} %</span><span>{{ pesos(p.iva_centavos) }}</span></div>{% endif %}
+  <div class="total"><span>Total{{ ' (IVA incluido)' if p.modo_precio == 'final_discriminado' }}</span><span>{{ pesos(p.total_centavos) }}</span></div>
+  {% if p.modo_precio == 'final_discriminado' %}<div class="sub"><span>Neto {{ pesos(p.neto_centavos) }} · IVA {{ alicuota_texto }} % {{ pesos(p.iva_centavos) }}</span></div>{% endif %}
+</div>

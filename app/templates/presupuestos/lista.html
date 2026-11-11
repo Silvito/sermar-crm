@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Presupuestos{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Presupuestos</h1><p class="sub">Precio final o neto más IVA, según corresponda.</p></div><a class="boton" href="/presupuestos/nuevo">Nuevo presupuesto</a></div>
+<form class="barra-filtros" method="get" action="/presupuestos" hx-get="/presupuestos" hx-target="#tabla" hx-push-url="true" hx-trigger="input delay:300ms, change">
+  <input type="search" name="q" value="{{ q }}" placeholder="Número o cliente" aria-label="Buscar">
+  <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>{% for e in estados %}<option value="{{ e }}" {{ 'selected' if e == estado }}>{{ e|capitalize }}</option>{% endfor %}</select>
+</form>
+<div id="tabla">{% include "presupuestos/_tabla.html" %}</div>
+{% endblock %}

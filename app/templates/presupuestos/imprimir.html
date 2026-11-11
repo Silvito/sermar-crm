@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p.numero }}{% endblock %}
+{% block cuerpo %}
+<div class="hoja">
+  <p class="no-imprimir"><button type="button" class="boton" data-imprimir>Imprimir</button> <a class="boton sec" href="/presupuestos/{{ p.id }}">Volver</a></p>
+  <div class="cabecera"><div><h1>{{ APP_NOMBRE }}</h1><div>Taller de taxímetros y electricidad automotriz · Comodoro Rivadavia</div></div>
+    <div style="text-align:right"><strong>Presupuesto {{ p.numero }}</strong><div>Fecha: {{ p.fecha|fecha }}</div><div>Válido hasta: {{ p.validez_hasta|fecha('—') }}</div></div></div>
+  <p><strong>Cliente:</strong> {{ p.entidad.nombre_completo }}{% if p.entidad.telefono %} · Tel. {{ p.entidad.telefono }}{% endif %}</p>
+  <table><thead><tr><th>Descripción</th><th class="num">Cant.</th><th class="num">Precio{{ ' (neto)' if p.modo_precio == 'neto_mas_iva' }}</th><th class="num">Subtotal</th></tr></thead><tbody>
+  {% for i in p.items %}<tr><td>{{ i.descripcion }}</td><td class="num">{{ i.cantidad }}</td><td class="num">{{ pesos(i.precio_unitario_centavos) }}</td><td class="num">{{ pesos(i.subtotal_centavos) }}</td></tr>{% endfor %}</tbody></table>
+  <div style="margin-top:1rem">{% include "presupuestos/_totales.html" %}</div>
+  {% if p.forma_pago %}<p><strong>Forma de pago:</strong> {{ p.forma_pago }}</p>{% endif %}
+  {% if saldo.pagado %}<p><strong>Seña recibida:</strong> {{ pesos(saldo.pagado) }} · <strong>Saldo:</strong> {{ pesos(saldo.saldo) if saldo.saldo > 0 else '$ 0,00' }}</p>{% endif %}
+  {% if p.observaciones %}<p><strong>Observaciones:</strong> {{ p.observaciones }}</p>{% endif %}
+  <p class="sub">Presupuesto sujeto a disponibilidad de repuestos. Documento no válido como factura.</p>
+  <div class="firmas"><div>Conformidad del cliente</div><div>Firma del taller</div></div>
+</div>
+<script src="/static/js/app.js"></script>
+{% endblock %}

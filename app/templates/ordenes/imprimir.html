@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}{{ o.numero }}{% endblock %}
+{% block cuerpo %}
+<div class="hoja">
+  <p class="no-imprimir"><button type="button" class="boton" data-imprimir>Imprimir</button> <a class="boton sec" href="/ordenes/{{ o.id }}">Volver</a></p>
+  <div class="cabecera"><div><h1>{{ APP_NOMBRE }}</h1><div>Taller de taxímetros y electricidad automotriz · Comodoro Rivadavia</div></div>
+    <div style="text-align:right"><strong>Orden de trabajo {{ o.numero }}</strong><div>Ingreso: {{ o.fecha_ingreso|fecha }}</div><div>{{ o.tipo|replace('_', ' ')|capitalize }}</div></div></div>
+  <p><strong>Cliente:</strong> {{ o.entidad.nombre_completo }}{% if o.entidad.telefono %} · Tel. {{ o.entidad.telefono }}{% endif %}</p>
+  <p>{% if o.licencia %}<strong>Licencia:</strong> {{ o.licencia.numero }} · {% endif %}{% if o.vehiculo %}<strong>Vehículo:</strong> {{ o.vehiculo.patente or '' }} {{ o.vehiculo.marca or '' }} · {% endif %}{% if o.equipo %}<strong>Taxímetro (ID_RELOJ):</strong> {{ o.equipo.id_reloj }} {{ o.equipo.marca or '' }}{% endif %}{% if precinto %} · <strong>Precinto:</strong> {{ precinto.numero }}{% endif %}</p>
+  {% if o.diagnostico %}<p><strong>Diagnóstico:</strong><br>{{ o.diagnostico }}</p>{% endif %}
+  {% if o.trabajo_realizado %}<p><strong>Trabajo realizado:</strong><br>{{ o.trabajo_realizado }}</p>{% endif %}
+  <table><thead><tr><th>Descripción</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Subtotal</th></tr></thead><tbody>
+  {% for i in o.items %}<tr><td>{{ i.descripcion }}</td><td class="num">{{ i.cantidad }}</td><td class="num">{{ pesos(i.precio_unitario_centavos) }}</td><td class="num">{{ pesos(i.subtotal_centavos) }}</td></tr>
+  {% else %}<tr><td colspan="4">Sin renglones.</td></tr>{% endfor %}</tbody></table>
+  <div class="totales" style="margin-top:1rem"><div class="total"><span>Total</span><span>{{ pesos(o.total_centavos) }}</span></div>
+    <div><span>Pagado</span><span>{{ pesos(saldo.pagado) }}</span></div><div><span>Saldo</span><span>{{ pesos(saldo.saldo) if saldo.saldo > 0 else '$ 0,00' }}</span></div></div>
+  {% if o.observaciones %}<p><strong>Observaciones:</strong> {{ o.observaciones }}</p>{% endif %}
+  <div class="firmas"><div>Firma del cliente</div><div>Firma del taller</div></div>
+</div>
+<script src="/static/js/app.js"></script>
+{% endblock %}

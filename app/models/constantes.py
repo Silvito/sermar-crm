@@ -75,3 +75,105 @@ class CategoriaAdjunto:
     CERTIFICADO = "certificado"
     OTRO = "otro"
     TODOS = (FOTO, DOCUMENTO, CERTIFICADO, OTRO)
+
+
+class TipoTransaccion:
+    VENTA_SERMAR = "venta_sermar"          # SERMAR vende a un cliente
+    COMPRA_SERMAR = "compra_sermar"        # SERMAR compra a un cliente
+    ENTRE_TAXISTAS = "entre_taxistas"      # venta entre dos taxistas, sin intervención de SERMAR
+    INTERMEDIACION = "intermediacion"      # SERMAR intermedia entre dos partes (puede cobrar comisión)
+    TODOS = (VENTA_SERMAR, COMPRA_SERMAR, ENTRE_TAXISTAS, INTERMEDIACION)
+
+
+class EstadoTransaccion:
+    PENDIENTE = "pendiente"
+    CONCRETADA = "concretada"
+    ANULADA = "anulada"
+    TODOS = (PENDIENTE, CONCRETADA, ANULADA)
+
+
+class FormaPago:
+    EFECTIVO = "efectivo"
+    TRANSFERENCIA = "transferencia"
+    TARJETA = "tarjeta"
+    CHEQUE = "cheque"
+    OTRO = "otro"
+    TODOS = (EFECTIVO, TRANSFERENCIA, TARJETA, CHEQUE, OTRO)
+
+
+class TipoOrden:
+    INSTALACION = "instalacion"
+    DESINSTALACION = "desinstalacion"
+    CAMBIO_TAXIMETRO = "cambio_taximetro"
+    CAMBIO_VEHICULO = "cambio_vehiculo"
+    CAMBIO_TARIFA = "cambio_tarifa"
+    REPARACION = "reparacion"
+    DIAGNOSTICO = "diagnostico"
+    MANTENIMIENTO = "mantenimiento"
+    ACCESORIOS = "instalacion_accesorios"
+    ELECTRICIDAD = "electricidad_automotriz"
+    OTROS = "otros"
+    TODOS = (INSTALACION, DESINSTALACION, CAMBIO_TAXIMETRO, CAMBIO_VEHICULO, CAMBIO_TARIFA, REPARACION,
+             DIAGNOSTICO, MANTENIMIENTO, ACCESORIOS, ELECTRICIDAD, OTROS)
+    # Obligaciones de registro al entregar (reglas del taller):
+    EXIGEN_PRECINTO = (INSTALACION, CAMBIO_TAXIMETRO, CAMBIO_TARIFA)
+    EXIGEN_ASIGNACION = (INSTALACION, CAMBIO_TAXIMETRO, CAMBIO_VEHICULO)
+
+
+class EstadoOrden:
+    INGRESADO = "ingresado"
+    EN_DIAGNOSTICO = "en_diagnostico"
+    PRESUPUESTADO = "presupuestado"
+    ESPERANDO_APROBACION = "esperando_aprobacion"
+    APROBADO = "aprobado"
+    EN_REPARACION = "en_reparacion"
+    ESPERANDO_REPUESTOS = "esperando_repuestos"
+    LISTO = "listo_para_entregar"
+    ENTREGADO = "entregado"
+    CANCELADO = "cancelado"
+    TODOS = (INGRESADO, EN_DIAGNOSTICO, PRESUPUESTADO, ESPERANDO_APROBACION, APROBADO, EN_REPARACION,
+             ESPERANDO_REPUESTOS, LISTO, ENTREGADO, CANCELADO)
+    CERRADOS = (ENTREGADO, CANCELADO)
+    ABIERTOS = (INGRESADO, EN_DIAGNOSTICO, PRESUPUESTADO, ESPERANDO_APROBACION, APROBADO, EN_REPARACION,
+                ESPERANDO_REPUESTOS, LISTO)
+
+
+class TipoItem:
+    SERVICIO = "servicio"
+    PRODUCTO = "producto"
+    MANO_OBRA = "mano_obra"
+    OTRO = "otro"
+    TODOS = (SERVICIO, PRODUCTO, MANO_OBRA, OTRO)
+
+
+class EstadoPresupuesto:
+    BORRADOR = "borrador"
+    ENVIADO = "enviado"
+    APROBADO = "aprobado"
+    RECHAZADO = "rechazado"
+    TODOS = (BORRADOR, ENVIADO, APROBADO, RECHAZADO)
+    EDITABLES = (BORRADOR, ENVIADO)
+
+
+class ModoPrecio:
+    FINAL = "final"                          # precio final, sin desglosar IVA
+    FINAL_DISCRIMINADO = "final_discriminado"  # precio final; se muestra el IVA contenido
+    NETO_MAS_IVA = "neto_mas_iva"            # precios netos; se suma el IVA
+    TODOS = (FINAL, FINAL_DISCRIMINADO, NETO_MAS_IVA)
+
+
+class TipoPago:
+    SENA = "sena"
+    PARCIAL = "parcial"
+    SALDO = "saldo"
+    TODOS = (SENA, PARCIAL, SALDO)
+
+
+class TipoMovimiento:
+    ENTRADA = "entrada"
+    AJUSTE_POSITIVO = "ajuste_positivo"
+    AJUSTE_NEGATIVO = "ajuste_negativo"
+    CONSUMO_ORDEN = "consumo_orden"
+    DEVOLUCION_ORDEN = "devolucion_orden"
+    TODOS = (ENTRADA, AJUSTE_POSITIVO, AJUSTE_NEGATIVO, CONSUMO_ORDEN, DEVOLUCION_ORDEN)
+    SUMAN = (ENTRADA, AJUSTE_POSITIVO, DEVOLUCION_ORDEN)

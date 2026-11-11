@@ -1,0 +1,6 @@
+{% import "macros.html" as m with context %}
+<div class="tabla-caja">{% if pagina.items %}<table><thead><tr><th>Número</th><th>Cliente</th><th>Fecha</th><th>Válido hasta</th><th>Estado</th><th class="num">Total</th>{% if usuario.es_admin %}<th></th>{% endif %}</tr></thead><tbody>
+{% for p in pagina.items %}<tr><td><a href="/presupuestos/{{ p.id }}">{{ p.numero }}</a></td><td><a href="/clientes/{{ p.entidad_id }}">{{ p.entidad.nombre_completo }}</a></td>
+<td>{{ p.fecha|fecha }}</td><td>{{ p.validez_hasta|fecha('—') }}</td><td>{{ m.estado(p.estado) }}</td><td class="num">{{ pesos(p.total_centavos) }}</td>{% if usuario.es_admin %}<td><a class="boton peligro chico" href="/presupuestos/{{ p.id }}/eliminar">Eliminar</a></td>{% endif %}</tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">No hay presupuestos. <a href="/presupuestos/nuevo">Crear uno</a>.</p>{% endif %}</div>
+<p class="sub">{{ pagina.total }} resultado{{ '' if pagina.total == 1 else 's' }}</p>{{ m.paginacion(pagina, request) }}

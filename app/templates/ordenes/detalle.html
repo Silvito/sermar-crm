@@ -1,0 +1,104 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Orden {{ o.numero }}{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>{{ o.numero }} {{ m.estado(o.estado) }}</h1>
+  <p class="sub">{{ o.tipo|replace('_', ' ')|capitalize }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · cierre {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}</p></div>
+  <div class="acciones">{% if usuario.es_admin %}<a class="boton peligro" href="/ordenes/{{ o.id }}/eliminar">Eliminar orden</a>{% endif %}<a class="boton sec" href="/ordenes/{{ o.id }}/imprimir" target="_blank">Vista imprimible</a>
+    <a class="boton sec" href="/presupuestos/nuevo?entidad_id={{ o.entidad_id }}&orden_id={{ o.id }}">Presupuestar</a></div></div>
+<section class="tarjeta"><dl class="ficha">
+  <div><dt>Cliente</dt><dd><a href="/clientes/{{ o.entidad_id }}">{{ o.entidad.nombre_completo }}</a></dd></div>
+  <div><dt>Licencia</dt><dd>{{ m.chapa(o.licencia.numero, href='/licencias/' ~ o.licencia_id) if o.licencia else '—' }}</dd></div>
+  <div><dt>Vehículo</dt><dd>{{ m.chapa(o.vehiculo.patente, href='/vehiculos/' ~ o.vehiculo_id) if o.vehiculo else '—' }}</dd></div>
+  <div><dt>Taxímetro</dt><dd>{{ m.chapa(o.equipo.id_reloj, 'reloj', '/equipos/' ~ o.equipo_id) if o.equipo else '—' }}</dd></div>
+  <div><dt>Precinto vigente</dt><dd>{{ m.chapa(precinto_vigente.numero) if precinto_vigente else '—' }}</dd></div>
+  <div><dt>Total de la orden</dt><dd>{{ pesos(saldo.total) }} <span class="sub">(suma de los renglones)</span></dd></div>
+  {% if presupuestos_vinculados %}<div><dt>Presupuestado</dt><dd>{% for p in presupuestos_vinculados %}<a href="/presupuestos/{{ p.id }}">{{ p.numero }}</a> {{ pesos(p.total_centavos) }} ({{ p.estado }}){{ '; ' if not loop.last }}{% endfor %}</dd></div>{% endif %}
+  <div><dt>Pagado</dt><dd>{{ pesos(saldo.pagado) }}</dd></div>
+  <div><dt>Saldo pendiente</dt><dd>{% if saldo.total == 0 and saldo.pagado > 0 %}<span class="etiqueta ambar">Anticipo recibido: {{ pesos(saldo.pagado) }}</span> <span class="sub">la orden aún no tiene renglones</span>
+    {% else %}<strong>{{ pesos(saldo.saldo) if saldo.saldo > 0 else '$ 0,00' }}</strong>{% if saldo.saldo < 0 %} <span class="etiqueta ambar">a favor del cliente {{ pesos(-saldo.saldo) }}</span>{% endif %}{% endif %}</dd></div>
+</dl></section>
+
+{% if saldo.total == 0 and not o.items and presupuestos_vinculados and not o.cerrada %}<div class="mensaje aviso"><strong>La orden todavía no tiene renglones, por eso el total es $ 0,00.</strong>
+  El presupuesto vinculado {% for p in presupuestos_vinculados %}{{ p.numero }} ({{ pesos(p.total_centavos) }}, {{ p.estado }}){{ ', ' if not loop.last }}{% endfor %} no carga la orden solo.
+  {% if presupuestos_aprobados %}Use <strong>«Cargar un presupuesto aprobado»</strong> más abajo para traer sus renglones.{% else %}Apruébelo desde el presupuesto y después cárguelo acá.{% endif %}</div>{% endif %}
+{% if faltan %}<div class="mensaje aviso"><strong>Antes de entregar falta:</strong>{% for f in faltan %}<div>{{ f }}</div>{% endfor %}</div>{% endif %}
+<form method="post" action="/ordenes/{{ o.id }}/estado" class="barra-filtros">{{ m.csrf(request) }}
+  <select name="estado" aria-label="Nuevo estado">{% for e in estados %}<option value="{{ e }}" {{ 'selected' if e == o.estado }}>{{ e|replace('_', ' ')|capitalize }}</option>{% endfor %}</select>
+  <button class="boton" type="submit" data-confirmar="¿Cambiar el estado de la orden?">Cambiar estado</button>
+  {% if o.cerrada %}<span class="sub">Orden cerrada: {{ 'solo un administrador puede reabrirla.' }}</span>{% endif %}</form>
+
+{% if not o.cerrada %}
+<details class="plegable" {{ 'open' if not o.licencia_id or (not o.equipo_id and not o.vehiculo_id) }}><summary>Licencia, vehículo, taxímetro y cliente de esta orden {% if not o.licencia_id %}<span class="etiqueta ambar">sin licencia</span>{% endif %}</summary>
+  <form method="post" action="/ordenes/{{ o.id }}/vinculos">{{ m.csrf(request) }}
+    <div class="cuadricula">
+      <label class="campo">Número de licencia
+        <input name="licencia_numero" value="{{ lic_numero }}" list="lista-licencias" inputmode="numeric" autocomplete="off"
+               hx-get="/ordenes/por-licencia" hx-trigger="input changed delay:300ms, change" hx-target="#datos-licencia">
+        <datalist id="lista-licencias">{% for l in licencias %}<option value="{{ l.numero }}">{% endfor %}</datalist>
+        <small>Al escribirlo se trae el titular y sus vehículos/taxímetros. Vacío = la orden queda sin licencia.</small></label>
+      <div id="datos-licencia">{% include "ordenes/_por_licencia.html" %}</div></div>
+    <details class="plegable"><summary>Sin licencia, cambiar el cliente o corregir a mano</summary><div class="cuadricula">
+      <label class="campo">Cliente <select name="entidad_id" hx-get="/ordenes/unidades" hx-target="#unidades" hx-trigger="change"><option value="">— Según la licencia / sin cambios ({{ o.entidad.nombre_completo }}) —</option>{% for c in clientes %}<option value="{{ c.id }}">{{ c.nombre_completo }}</option>{% endfor %}</select>
+        <small>No se puede cambiar si la orden ya tiene pagos o presupuestos.</small></label>
+      <div id="unidades">{% include "ordenes/_unidades.html" %}</div>
+      <label class="campo">Vehículo <select name="vehiculo_id"><option value="">— Ninguno —</option>{% for v in vehiculos_op %}<option value="{{ v.id }}" {{ 'selected' if o.vehiculo_id == v.id }}>{{ v.patente or ('Vehículo ' ~ v.id) }} {{ v.marca or '' }}</option>{% endfor %}</select></label>
+      <label class="campo">Taxímetro <select name="equipo_id"><option value="">— Ninguno —</option>{% for e in equipos_op %}<option value="{{ e.id }}" {{ 'selected' if o.equipo_id == e.id }}>{{ e.id_reloj or ('Equipo ' ~ e.id) }} {{ e.marca or '' }}</option>{% endfor %}</select></label></div>
+      <p class="sub">Si elige una unidad arriba, se usa esa. Lo elegido acá solo vale cuando no se elige unidad.</p></details>
+    <button class="boton" type="submit">Guardar</button></form></details>
+{% endif %}
+{% if not o.cerrada %}
+{% if o.equipo_id %}<details class="plegable" {{ 'open' if faltan }}><summary>Registrar precinto nuevo (cambio de tarifa / instalación)</summary>
+  <form method="post" action="/ordenes/{{ o.id }}/precinto">{{ m.csrf(request) }}<div class="cuadricula">
+    {{ m.campo("numero", "Número de precinto nuevo", {}, requerido=true) }}{{ m.campo("fecha", "Fecha", {}, "date") }}{{ m.campo("motivo", "Motivo", {}, ayuda="Vacío = según el tipo de orden") }}</div>
+    <button class="boton" type="submit">Registrar precinto</button></form></details>{% endif %}
+{% if o.licencia_id %}<details class="plegable" {{ 'open' if faltan }}><summary>Registrar cambio de vehículo / taxímetro en la licencia</summary>
+  <form method="post" action="/ordenes/{{ o.id }}/asignacion">{{ m.csrf(request) }}<div class="cuadricula">
+    <label class="campo">Qué se modifica <select name="asignacion_id"><option value="">La unidad de esta orden (vehículo/taxímetro)</option>
+      {% for u in unidades %}<option value="{{ u.id }}">Unidad: {{ u.vehiculo.patente if u.vehiculo else 'sin vehículo' }} / {{ u.equipo.id_reloj if u.equipo else 'sin taxímetro' }}</option>{% endfor %}<option value="nueva">Agregar una unidad nueva a la licencia</option></select></label>
+    <label class="campo">Vehículo <select name="vehiculo_id"><option value="">— Sin vehículo —</option>{% for v in vehiculos_op %}<option value="{{ v.id }}" {{ 'selected' if o.vehiculo_id == v.id }}>{{ v.patente or ('Vehículo ' ~ v.id) }} {{ v.marca or '' }}</option>{% endfor %}</select></label>
+    <label class="campo">Taxímetro <select name="equipo_id"><option value="">— Sin taxímetro —</option>{% for e in equipos_op %}<option value="{{ e.id }}" {{ 'selected' if o.equipo_id == e.id }}>{{ e.id_reloj or ('Equipo ' ~ e.id) }} {{ e.marca or '' }}</option>{% endfor %}</select></label>
+    {{ m.campo("fecha", "Fecha", {}, "date") }}{{ m.campo("precinto", "Precinto nuevo", {}, ayuda="Obligatorio si entra un taxímetro nuevo") }}
+    {% if usuario.es_admin %}{{ m.campo("motivo_excepcion", "Motivo de excepción (admin)", {}) }}{% endif %}</div>
+    <button class="boton" type="submit" data-confirmar="¿Registrar el cambio en la licencia?">Registrar cambio</button></form></details>{% endif %}
+{% endif %}
+
+<h2>Renglones</h2>
+<div class="tabla-caja">{% if o.items %}<table><thead><tr><th>Descripción</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>
+{% for i in o.items %}<tr><td>{{ i.descripcion }} <span class="etiqueta">{{ i.tipo|replace('_', ' ') }}</span></td><td class="num">{{ i.cantidad }}</td><td class="num">{{ pesos(i.precio_unitario_centavos) }}</td><td class="num">{{ pesos(i.subtotal_centavos) }}</td>
+<td>{% if not o.cerrada %}<form method="post" action="/ordenes/{{ o.id }}/items/{{ i.id }}/quitar">{{ m.csrf(request) }}<button class="boton sec chico" type="submit" data-confirmar="¿Quitar este renglón?{{ ' El repuesto vuelve al stock.' if i.tipo == 'producto' }}">Quitar</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">La orden todavía no tiene renglones.</p>{% endif %}</div>
+<div class="totales"><div class="total"><span>Total</span><span>{{ pesos(o.total_centavos) }}</span></div></div>
+
+{% if not o.cerrada %}
+<details class="plegable"><summary>Agregar renglón</summary><div class="dos">
+  <form method="post" action="/ordenes/{{ o.id }}/items" class="tarjeta">{{ m.csrf(request) }}<h3>Servicio del catálogo</h3><input type="hidden" name="tipo" value="servicio">
+    <label class="campo">Servicio <select name="servicio_id" required>{% for s in servicios_op %}<option value="{{ s.id }}">{{ s.nombre }}</option>{% endfor %}</select></label>
+    {{ m.campo("cantidad", "Cantidad", {"cantidad": 1}, "number", extra='min="1"') }}{{ m.campo("precio", "Precio a mano (opcional)", {}, ayuda="Vacío = precio del tarifario") }}<p><button class="boton" type="submit">Agregar servicio</button></p></form>
+  <form method="post" action="/ordenes/{{ o.id }}/items" class="tarjeta">{{ m.csrf(request) }}<h3>Repuesto o producto (descuenta stock)</h3><input type="hidden" name="tipo" value="producto">
+    <label class="campo">Producto <select name="producto_id" required>{% for p in productos_op %}<option value="{{ p.id }}">{{ p.nombre }} (stock {{ p.stock }})</option>{% endfor %}</select></label>
+    {{ m.campo("cantidad", "Cantidad", {"cantidad": 1}, "number", extra='min="1"') }}{{ m.campo("precio", "Precio a mano (opcional)", {}, ayuda="Vacío = precio de venta") }}<p><button class="boton" type="submit">Agregar producto</button></p></form>
+  <form method="post" action="/ordenes/{{ o.id }}/items" class="tarjeta">{{ m.csrf(request) }}<h3>Mano de obra u otro concepto</h3>
+    {{ m.lista_desplegable("tipo", "Tipo", ["mano_obra", "otro"], "mano_obra") }}{{ m.campo("descripcion", "Descripción", {}, requerido=true) }}
+    {{ m.campo("cantidad", "Cantidad", {"cantidad": 1}, "number", extra='min="1"') }}{{ m.campo("precio", "Precio unitario ($)", {}, requerido=true) }}<p><button class="boton" type="submit">Agregar</button></p></form>
+</div></details>
+{% if presupuestos_aprobados %}<details class="plegable" open><summary>Cargar un presupuesto aprobado</summary>
+  <form method="post" action="/ordenes/{{ o.id }}/copiar-presupuesto" class="barra-filtros">{{ m.csrf(request) }}
+    <select name="presupuesto_id" aria-label="Presupuesto">{% for p in presupuestos_aprobados %}<option value="{{ p.id }}">{{ p.numero }} · {{ pesos(p.total_centavos) }}</option>{% endfor %}</select>
+    <button class="boton" type="submit" data-confirmar="Se cargarán los renglones del presupuesto en esta orden (los productos descuentan stock). ¿Continuar?">Cargar renglones</button></form></details>{% endif %}
+{% endif %}
+{% if presupuestos_vinculados %}<p class="sub">Presupuestos vinculados: {% for p in presupuestos_vinculados %}<a href="/presupuestos/{{ p.id }}">{{ p.numero }}</a> ({{ p.estado }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+
+<h2>Trabajo realizado</h2>
+<form method="post" action="/ordenes/{{ o.id }}/editar" class="tarjeta">{{ m.csrf(request) }}
+  {{ m.area("diagnostico", "Diagnóstico", {"diagnostico": o.diagnostico}) }}{{ m.area("trabajo_realizado", "Trabajo realizado", {"trabajo_realizado": o.trabajo_realizado}) }}
+  {{ m.area("observaciones", "Observaciones", {"observaciones": o.observaciones}) }}
+
+  <label class="campo" style="margin-top:.75rem">Técnico responsable <select name="tecnico_id">{% for u in usuarios %}<option value="{{ u.id }}" {{ 'selected' if o.tecnico_id == u.id }}>{{ u.nombre_completo }}</option>{% endfor %}</select></label>
+  {% if not o.cerrada %}<p><button class="boton" type="submit">Guardar</button></p>{% endif %}</form>
+
+<h2>Pagos</h2>
+{{ m.tabla_pagos(request, pagos, usuario.es_admin) }}
+{% if o.estado != 'cancelado' %}{{ m.formulario_pago(request, o.id, none, formas, tipos_pago, saldo) }}{% endif %}
+{{ m.adjuntos_panel("orden", o.id, adjuntos, request) }}
+{% endblock %}

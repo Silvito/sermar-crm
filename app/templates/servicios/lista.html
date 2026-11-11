@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Servicios y tarifas{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Servicios y tarifas</h1><p class="sub">Catálogo de servicios con el precio vigente. Cambiar un precio no altera lo ya cargado.</p></div>
+  {% if usuario.es_admin %}<a class="boton" href="/servicios/nuevo">Nuevo servicio</a>{% endif %}</div>
+<form class="barra-filtros" method="get" action="/servicios"><input type="search" name="q" value="{{ q }}" placeholder="Buscar servicio" aria-label="Buscar"><button class="boton sec">Buscar</button></form>
+<div class="tabla-caja">{% if filas %}<table><thead><tr><th>Servicio</th><th>Categoría</th><th class="num">Precio vigente</th><th>Desde</th><th>Estado</th></tr></thead><tbody>
+{% for s, pr in filas %}<tr><td><a href="/servicios/{{ s.id }}">{{ s.nombre }}</a></td><td>{{ s.categoria or '—' }}</td><td class="num">{{ pesos(pr.precio_centavos) if pr else '—' }}</td><td>{{ pr.vigente_desde|fecha('—') if pr else '—' }}</td><td>{{ m.estado('activo' if s.activo else 'inactivo') }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">Todavía no hay servicios cargados.{% if usuario.es_admin %} <a href="/servicios/nuevo">Cargar el primero</a>.{% endif %}</p>{% endif %}</div>
+{% endblock %}

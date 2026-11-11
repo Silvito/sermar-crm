@@ -2,10 +2,10 @@
 <div class="tabla-caja">
 {% if pagina.items %}
 <table><thead><tr><th>Licencia</th><th>Titular</th><th>Vehículo</th><th>Taxímetro</th><th>Estado</th></tr></thead><tbody>
-{% for lic, tit, veh, eq in pagina.items %}
+{% for lic, tit, veh, eq, n in pagina.items %}
 <tr><td>{{ m.chapa(lic.numero, href='/licencias/' ~ lic.id) }}</td>
 <td>{% if tit %}<a href="/clientes/{{ tit.id }}">{{ tit.nombre_completo }}</a>{% else %}<span class="vacio">sin titular</span>{% endif %}</td>
-<td>{% if veh %}{{ m.chapa(veh.patente, href='/vehiculos/' ~ veh.id) }} <span class="sub">{{ veh.marca or '' }}</span>{% else %}<span class="vacio">—</span>{% endif %}</td>
+<td>{% if veh %}{{ m.chapa(veh.patente, href='/vehiculos/' ~ veh.id) }} <span class="sub">{{ veh.marca or '' }}</span>{% else %}<span class="vacio">—</span>{% endif %}{% if n > 1 %} <a class="etiqueta ambar" href="/licencias/{{ lic.id }}">+{{ n - 1 }} unidad{{ '' if n == 2 else 'es' }} más</a>{% endif %}</td>
 <td>{% if eq %}{{ m.chapa(eq.id_reloj, 'reloj', '/equipos/' ~ eq.id) }} <span class="sub">{{ eq.marca or '' }}</span>{% if eq.requiere_revision %} <span class="etiqueta ambar">revisar</span>{% endif %}{% else %}<span class="vacio">—</span>{% endif %}</td>
 <td>{{ m.estado(lic.estado) }}</td></tr>
 {% endfor %}</tbody></table>

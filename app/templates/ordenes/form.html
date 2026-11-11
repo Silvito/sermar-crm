@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Nueva orden{% endblock %}
+{% block contenido %}
+<h1>Nueva orden de trabajo</h1>
+{% if error %}<p class="mensaje error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="tarjeta">{{ m.csrf(request) }}
+  <div class="cuadricula">
+    <label class="campo">Número de licencia
+      <input name="licencia_numero" value="{{ lic_numero }}" list="lista-licencias" inputmode="numeric" autocomplete="off" autofocus
+             hx-get="/ordenes/por-licencia" hx-trigger="input changed delay:300ms, change" hx-target="#datos-licencia">
+      <datalist id="lista-licencias">{% for l in licencias %}<option value="{{ l.numero }}">{% endfor %}</datalist>
+      <small>Escriba el número: se traen el titular, el vehículo y el taxímetro.</small></label>
+    <div id="datos-licencia">{% include "ordenes/_por_licencia.html" %}</div>
+    {{ m.lista_desplegable("tipo", "Tipo de trabajo", tipos, datos.get("tipo")) }}
+    <label class="campo">Técnico responsable <select name="tecnico_id">{% for u in usuarios %}<option value="{{ u.id }}" {{ 'selected' if datos.get('tecnico_id')|string == u.id|string }}>{{ u.nombre_completo }}</option>{% endfor %}</select></label>
+    {{ m.campo("fecha_ingreso", "Fecha de ingreso", datos, "date", ayuda="Vacía = hoy") }}
+  </div>
+  <details class="plegable" style="margin-top:1rem" {{ 'open' if not lic_numero and (datos.get('entidad_id') or datos.get('equipo_id')) }}><summary>Sin licencia, o buscar por el nombre del cliente</summary>
+    <div class="cuadricula">
+      <label class="campo">Cliente <select name="entidad_id" hx-get="/ordenes/unidades" hx-target="#unidades" hx-trigger="change"><option value="">— Elegir —</option>{% for c in clientes %}<option value="{{ c.id }}" {{ 'selected' if datos.get('entidad_id')|string == c.id|string }}>{{ c.nombre_completo }}</option>{% endfor %}</select>
+        <small>Al elegirlo se ofrece todo lo que ya tiene vinculado.</small></label>
+      <div id="unidades">{% include "ordenes/_unidades.html" %}</div>
+      <label class="campo">Vehículo <select name="vehiculo_id"><option value="">— Ninguno —</option>{% for v in vehiculos_op %}<option value="{{ v.id }}" {{ 'selected' if datos.get('vehiculo_id')|string == v.id|string }}>{{ v.patente or ('Vehículo ' ~ v.id) }} {{ v.marca or '' }}</option>{% endfor %}</select></label>
+      <label class="campo">Taxímetro <select name="equipo_id"><option value="">— Ninguno —</option>{% for e in equipos_op %}<option value="{{ e.id }}" {{ 'selected' if datos.get('equipo_id')|string == e.id|string }}>{{ e.id_reloj or ('Equipo ' ~ e.id) }} {{ e.marca or '' }}</option>{% endfor %}</select></label></div>
+    <p class="sub">Úselo para trabajos sin licencia (un reloj suelto en el taller) o si prefiere ubicar al cliente por su nombre.</p></details>
+  {{ m.area("diagnostico", "Motivo de ingreso / diagnóstico", datos) }}{{ m.area("observaciones", "Observaciones", datos) }}
+  <p class="acciones" style="margin-top:1rem"><button class="boton" type="submit">Crear orden</button><a class="boton sec" href="/ordenes">Cancelar</a></p>
+</form>
+{% endblock %}

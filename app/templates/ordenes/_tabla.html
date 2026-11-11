@@ -1,0 +1,8 @@
+{% import "macros.html" as m with context %}
+<div class="tabla-caja">{% if pagina.items %}
+<table><thead><tr><th>Orden</th><th>Cliente</th><th>Licencia / equipo</th><th>Tipo</th><th>Ingreso</th><th>Estado</th><th class="num">Total</th>{% if usuario.es_admin %}<th></th>{% endif %}</tr></thead><tbody>
+{% for o in pagina.items %}<tr><td><a href="/ordenes/{{ o.id }}">{{ o.numero }}</a></td><td><a href="/clientes/{{ o.entidad_id }}">{{ o.entidad.nombre_completo }}</a></td>
+<td>{{ m.chapa(o.licencia.numero, href='/licencias/' ~ o.licencia_id) if o.licencia }} {{ m.chapa(o.equipo.id_reloj, 'reloj', '/equipos/' ~ o.equipo_id) if o.equipo }}</td>
+<td>{{ o.tipo|replace('_', ' ')|capitalize }}</td><td>{{ o.fecha_ingreso|fecha }}</td><td>{{ m.estado(o.estado) }}</td><td class="num">{{ pesos(o.total_centavos) }}</td>{% if usuario.es_admin %}<td><a class="boton peligro chico" href="/ordenes/{{ o.id }}/eliminar">Eliminar</a></td>{% endif %}</tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">No hay órdenes que coincidan. <a href="/ordenes/nueva">Crear una orden</a>.</p>{% endif %}</div>
+<p class="sub">{{ pagina.total }} resultado{{ '' if pagina.total == 1 else 's' }}</p>{{ m.paginacion(pagina, request) }}

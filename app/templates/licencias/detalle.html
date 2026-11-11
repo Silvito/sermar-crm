@@ -7,11 +7,35 @@
   <p class="sub">Alta {{ licencia.fecha_alta|fecha }} {{ m.origen(licencia.origen) }}</p></div></div>
 <section class="tarjeta"><dl class="ficha">
   <div><dt>Titular actual</dt><dd>{% if titular %}<a href="/clientes/{{ titular.entidad_id }}">{{ titular.entidad.nombre_completo }}</a>{% else %}<span class="vacio">sin titular</span>{% endif %}</dd></div>
-  <div><dt>Vehículo actual</dt><dd>{% if actual and actual.vehiculo %}{{ m.chapa(actual.vehiculo.patente, href='/vehiculos/' ~ actual.vehiculo_id) }} {{ actual.vehiculo.marca or '' }}{% else %}—{% endif %}</dd></div>
-  <div><dt>Taxímetro actual</dt><dd>{% if actual and actual.equipo %}{{ m.chapa(actual.equipo.id_reloj, 'reloj', '/equipos/' ~ actual.equipo_id) }} {{ actual.equipo.marca or '' }}{% else %}—{% endif %}</dd></div>
-  <div><dt>Precinto vigente</dt><dd>{% set p = precintos|selectattr('fecha_retiro', 'none')|first %}{% if p %}{{ m.chapa(p.numero) }}{% else %}—{% endif %}</dd></div>
+  <div><dt>Unidades en servicio</dt><dd>{{ unidades|length }} <span class="sub">(vehículos y/o taxímetros)</span></dd></div>
 </dl>{% if licencia.observaciones %}<p style="margin-bottom:0">{{ licencia.observaciones }}</p>{% endif %}</section>
 
+<div class="acciones" style="margin-bottom:1rem"><a class="boton" href="/ordenes/nueva?licencia_id={{ licencia.id }}">Nueva orden de trabajo</a></div>
+<h2>Vehículos y taxímetros en servicio</h2>
+<p class="sub">Una licencia puede tener varios vehículos y varios taxímetros a la vez. Cada fila es una «unidad». Un taxímetro nuevo lleva <strong>número de precinto nuevo</strong>; todo lo anterior queda en el historial.</p>
+<div class="tabla-caja">{% if unidades %}<table><thead><tr><th>Vehículo</th><th>Taxímetro</th><th>Precinto vigente</th><th>Desde</th><th></th></tr></thead><tbody>
+{% for u in unidades %}{% set a = u.a %}<tr><td>{% if a.vehiculo %}{{ m.chapa(a.vehiculo.patente, href='/vehiculos/' ~ a.vehiculo_id) }} {{ a.vehiculo.marca or '' }}{% else %}<span class="vacio">—</span>{% endif %}</td>
+<td>{% if a.equipo %}{{ m.chapa(a.equipo.id_reloj, 'reloj', '/equipos/' ~ a.equipo_id) }} {{ a.equipo.marca or '' }}{% else %}<span class="vacio">—</span>{% endif %}</td>
+<td>{{ m.chapa(u.precinto.numero) if u.precinto else '—' }}</td><td>{{ a.fecha_inicio|fecha }} {{ m.origen(a.origen) }}</td>
+<td><a class="boton sec chico" href="/ordenes/nueva?asignacion_id={{ a.id }}">Nueva orden</a>
+<details class="plegable" style="margin:.5rem 0 0"><summary>Modificar o retirar</summary>
+  <form method="post" action="/licencias/{{ licencia.id }}/asignacion">{{ m.csrf(request) }}<input type="hidden" name="asignacion_id" value="{{ a.id }}"><div class="cuadricula">
+    <label class="campo">Vehículo <select name="vehiculo_id"><option value="">— Sin vehículo —</option>{% for v in vehiculos_op %}<option value="{{ v.id }}" {{ 'selected' if a.vehiculo_id == v.id }}>{{ v.patente or ('Vehículo ' ~ v.id) }} {{ v.marca or '' }}</option>{% endfor %}</select></label>
+    <label class="campo">Taxímetro <select name="equipo_id"><option value="">— Sin taxímetro —</option>{% for e in equipos_op %}<option value="{{ e.id }}" {{ 'selected' if a.equipo_id == e.id }}>{{ e.id_reloj or ('Equipo ' ~ e.id) }} {{ e.marca or '' }}</option>{% endfor %}</select></label>
+    {{ m.campo("fecha", "Fecha del cambio", {}, "date", ayuda="Vacía = hoy") }}{{ m.campo("precinto", "Precinto nuevo", {}, ayuda="Obligatorio si cambia el taxímetro") }}
+    {% if usuario.es_admin %}{{ m.campo("motivo_excepcion", "Motivo de excepción (admin)", {}, ayuda="Solo si el vehículo ya está en otra licencia") }}{% endif %}</div>
+    <button class="boton" type="submit" data-confirmar="¿Registrar este cambio?">Guardar cambio</button></form>
+  <form method="post" action="/licencias/{{ licencia.id }}/retirar-unidad" style="margin-top:.75rem">{{ m.csrf(request) }}<input type="hidden" name="asignacion_id" value="{{ a.id }}">
+    <div class="barra-filtros">{{ m.campo("fecha", "Fecha del retiro", {}, "date") }}<button class="boton peligro" type="submit" data-confirmar="¿Retirar esta unidad de la licencia? Se cierra su precinto y queda en el historial.">Retirar unidad</button></div></form>
+</details></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">Esta licencia todavía no tiene vehículos ni taxímetros en servicio.</p>{% endif %}</div>
+<details class="plegable" {{ 'open' if not unidades }}><summary>Agregar un vehículo o taxímetro a esta licencia</summary>
+  <form method="post" action="/licencias/{{ licencia.id }}/asignacion">{{ m.csrf(request) }}<input type="hidden" name="agregar" value="1"><div class="cuadricula">
+    <label class="campo">Vehículo <select name="vehiculo_id"><option value="">— Sin vehículo —</option>{% for v in vehiculos_op %}<option value="{{ v.id }}">{{ v.patente or ('Vehículo ' ~ v.id) }} {{ v.marca or '' }}</option>{% endfor %}</select></label>
+    <label class="campo">Taxímetro <select name="equipo_id"><option value="">— Sin taxímetro —</option>{% for e in equipos_op %}<option value="{{ e.id }}">{{ e.id_reloj or ('Equipo ' ~ e.id) }} {{ e.marca or '' }}</option>{% endfor %}</select></label>
+    {{ m.campo("fecha", "Fecha", {}, "date", ayuda="Vacía = hoy") }}{{ m.campo("precinto", "Precinto nuevo", {}, ayuda="Obligatorio si elige un taxímetro") }}
+    {% if usuario.es_admin %}{{ m.campo("motivo_excepcion", "Motivo de excepción (admin)", {}, ayuda="Solo si el vehículo ya está en otra licencia") }}{% endif %}</div>
+    <button class="boton" type="submit" data-confirmar="¿Agregar a la licencia?">Agregar</button></form></details>
 <details class="plegable"><summary>Cambiar titular</summary>
   <p class="sub">El titular anterior queda en el historial.</p>
   <form method="post" action="/licencias/{{ licencia.id }}/cambiar-titular">{{ m.csrf(request) }}
@@ -33,14 +57,14 @@
 <td>{{ 'actual' if t.fecha_fin is none else (t.fecha_fin|fecha) }}</td><td>{{ t.motivo or '' }} {{ m.origen(t.origen) }}</td></tr>
 {% else %}<tr><td colspan="4" class="vacio">Sin titulares registrados.</td></tr>{% endfor %}</tbody></table></div>
 
-<h2>Vehículos y taxímetros utilizados</h2>
+<h2>Historial de vehículos y taxímetros</h2>
 <div class="tabla-caja"><table><thead><tr><th>Vehículo</th><th>Taxímetro</th><th>Desde</th><th>Hasta</th></tr></thead><tbody>
 {% for a in asignaciones %}<tr><td>{% if a.vehiculo %}{{ m.chapa(a.vehiculo.patente, href='/vehiculos/' ~ a.vehiculo_id) }}{% else %}—{% endif %}</td>
 <td>{% if a.equipo %}{{ m.chapa(a.equipo.id_reloj, 'reloj', '/equipos/' ~ a.equipo_id) }}{% else %}—{% endif %}</td>
-<td>{{ a.fecha_inicio|fecha }}</td><td>{{ 'actual' if a.fecha_fin is none else (a.fecha_fin|fecha) }} {{ m.origen(a.origen) }}</td></tr>
+<td>{{ a.fecha_inicio|fecha }}</td><td>{{ 'actual' if a.fecha_fin is none else (a.fecha_fin|fecha) }} {{ m.origen(a.origen) }}
+{% if a.orden_id %}<a class="etiqueta" href="/ordenes/{{ a.orden_id }}">orden</a>{% endif %}
+{% if a.id in excepciones %}<span class="etiqueta ambar" title="{{ excepciones[a.id].motivo }}">excepción autorizada</span>{% endif %}</td></tr>
 {% else %}<tr><td colspan="4" class="vacio">Sin asignaciones registradas.</td></tr>{% endfor %}</tbody></table></div>
 
-{% if precintos %}<h2>Precintos del taxímetro actual</h2>
-<div class="tabla-caja"><table><thead><tr><th>Precinto</th><th>Colocado</th><th>Retirado</th><th>Motivo</th></tr></thead><tbody>
-{% for p in precintos %}<tr><td>{{ m.chapa(p.numero) }}</td><td>{{ p.fecha_colocacion|fecha }}</td><td>{{ 'vigente' if p.fecha_retiro is none else (p.fecha_retiro|fecha) }}</td><td>{{ p.motivo or '' }} {{ m.origen(p.origen) }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
 {% endblock %}

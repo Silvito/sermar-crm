@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}{{ p.numero }}{% endblock %}
+{% block contenido %}
+{% set editable = p.estado in ('borrador', 'enviado') %}
+<div class="encabezado"><div><h1>{{ p.numero }} {{ m.estado(p.estado) }}</h1><p class="sub">{{ p.fecha|fecha }} · válido hasta {{ p.validez_hasta|fecha('—') }} · {{ modos[p.modo_precio] }}</p></div>
+  <div class="acciones">{% if usuario.es_admin %}<a class="boton peligro" href="/presupuestos/{{ p.id }}/eliminar">Eliminar presupuesto</a>{% endif %}<a class="boton sec" href="/presupuestos/{{ p.id }}/imprimir" target="_blank">Vista imprimible</a></div></div>
+<section class="tarjeta"><dl class="ficha">
+  <div><dt>Cliente</dt><dd><a href="/clientes/{{ p.entidad_id }}">{{ p.entidad.nombre_completo }}</a></dd></div>
+  <div><dt>Orden vinculada</dt><dd>{% if p.orden %}<a href="/ordenes/{{ p.orden_id }}">{{ p.orden.numero }}</a>{% else %}—{% endif %}</dd></div>
+  <div><dt>Forma de pago</dt><dd>{{ p.forma_pago or '—' }}</dd></div><div><dt>Saldo pendiente</dt><dd><strong>{{ pesos(saldo.saldo) if saldo.saldo > 0 else '$ 0,00' }}</strong></dd></div></dl>
+  {% if p.observaciones %}<p style="margin-bottom:0">{{ p.observaciones }}</p>{% endif %}</section>
+<form method="post" action="/presupuestos/{{ p.id }}/estado" class="barra-filtros">{{ m.csrf(request) }}
+  <select name="estado" aria-label="Nuevo estado">{% for e in estados %}<option value="{{ e }}" {{ 'selected' if e == p.estado }}>{{ e|capitalize }}</option>{% endfor %}</select>
+  <button class="boton" type="submit">Cambiar estado</button>{% if not editable %}<span class="sub">Aprobado o rechazado: solo un administrador puede reabrirlo.</span>{% endif %}</form>
+<h2>Renglones</h2>
+<div class="tabla-caja">{% if p.items %}<table><thead><tr><th>Descripción</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>
+{% for i in p.items %}<tr><td>{{ i.descripcion }} <span class="etiqueta">{{ i.tipo|replace('_', ' ') }}</span></td><td class="num">{{ i.cantidad }}</td><td class="num">{{ pesos(i.precio_unitario_centavos) }}</td><td class="num">{{ pesos(i.subtotal_centavos) }}</td>
+<td>{% if editable %}<form method="post" action="/presupuestos/{{ p.id }}/items/{{ i.id }}/quitar">{{ m.csrf(request) }}<button class="boton sec chico" type="submit">Quitar</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">Todavía no hay renglones.</p>{% endif %}</div>
+{% include "presupuestos/_totales.html" %}
+{% if editable %}
+<details class="plegable"><summary>Agregar renglón</summary><div class="dos">
+  <form method="post" action="/presupuestos/{{ p.id }}/items" class="tarjeta">{{ m.csrf(request) }}<h3>Servicio</h3><input type="hidden" name="tipo" value="servicio">
+    <label class="campo">Servicio <select name="servicio_id" required>{% for s in servicios_op %}<option value="{{ s.id }}">{{ s.nombre }}</option>{% endfor %}</select></label>
+    {{ m.campo("cantidad", "Cantidad", {"cantidad": 1}, "number", extra='min="1"') }}{{ m.campo("precio", "Precio a mano (opcional)", {}) }}<p><button class="boton" type="submit">Agregar</button></p></form>
+  <form method="post" action="/presupuestos/{{ p.id }}/items" class="tarjeta">{{ m.csrf(request) }}<h3>Producto (no descuenta stock)</h3><input type="hidden" name="tipo" value="producto">
+    <label class="campo">Producto <select name="producto_id" required>{% for x in productos_op %}<option value="{{ x.id }}">{{ x.nombre }}</option>{% endfor %}</select></label>
+    {{ m.campo("cantidad", "Cantidad", {"cantidad": 1}, "number", extra='min="1"') }}{{ m.campo("precio", "Precio a mano (opcional)", {}) }}<p><button class="boton" type="submit">Agregar</button></p></form>
+  <form method="post" action="/presupuestos/{{ p.id }}/items" class="tarjeta">{{ m.csrf(request) }}<h3>Mano de obra u otro</h3>
+    {{ m.lista_desplegable("tipo", "Tipo", ["mano_obra", "otro"], "mano_obra") }}{{ m.campo("descripcion", "Descripción", {}, requerido=true) }}
+    {{ m.campo("cantidad", "Cantidad", {"cantidad": 1}, "number", extra='min="1"') }}{{ m.campo("precio", "Precio unitario ($)", {}, requerido=true) }}<p><button class="boton" type="submit">Agregar</button></p></form>
+</div></details>
+<details class="plegable"><summary>Descuentos, IVA y condiciones</summary>
+  <form method="post" action="/presupuestos/{{ p.id }}/editar">{{ m.csrf(request) }}<div class="cuadricula">
+    <label class="campo">Cómo se informa el precio <select name="modo_precio">{% for k, t in modos.items() %}<option value="{{ k }}" {{ 'selected' if p.modo_precio == k }}>{{ t }}</option>{% endfor %}</select></label>
+    {{ m.campo("alicuota", "Alícuota de IVA (%)", {"alicuota": alicuota_texto}) }}
+    {{ m.campo("descuento", "Descuento ($)", {"descuento": '%d,%02d' % (p.descuento_centavos // 100, p.descuento_centavos % 100)}) }}
+    {{ m.campo("bonificacion", "Bonificación ($)", {"bonificacion": '%d,%02d' % (p.bonificacion_centavos // 100, p.bonificacion_centavos % 100)}) }}
+    {{ m.campo("forma_pago", "Forma de pago acordada", {"forma_pago": p.forma_pago}) }}{{ m.campo("validez_hasta", "Válido hasta", {"validez_hasta": p.validez_hasta}, "date") }}</div>
+    {{ m.area("observaciones", "Observaciones", {"observaciones": p.observaciones}) }}<p><button class="boton" type="submit">Guardar</button></p></form></details>
+{% endif %}
+{% if p.orden_id and p.estado == 'aprobado' and not p.orden.items %}<p class="mensaje aviso">Presupuesto aprobado. Para que el importe cuente en la orden, abra <a href="/ordenes/{{ p.orden_id }}">{{ p.orden.numero }}</a> y use «Cargar un presupuesto aprobado».</p>{% endif %}
+{% if not p.orden_id %}<details class="plegable"><summary>Vincular a una orden de trabajo</summary>
+  <form method="post" action="/presupuestos/{{ p.id }}/vincular" class="barra-filtros">{{ m.csrf(request) }}<select name="orden_id" aria-label="Orden">{% for o in ordenes %}<option value="{{ o.id }}">{{ o.numero }} · {{ o.tipo|replace('_', ' ') }}</option>{% endfor %}</select>
+  <button class="boton" type="submit">Vincular</button></form></details>{% endif %}
+<h2>Señas y pagos</h2>
+{{ m.tabla_pagos(request, pagos, usuario.es_admin) }}
+{% if p.estado != 'rechazado' and not p.orden_id %}{{ m.formulario_pago(request, none, p.id, formas, tipos_pago, saldo) }}
+{% elif p.orden_id %}<p class="sub">Presupuesto vinculado a una orden: los pagos nuevos se registran en la orden.</p>{% endif %}
+{{ m.adjuntos_panel("presupuesto", p.id, adjuntos, request) }}
+{% endblock %}

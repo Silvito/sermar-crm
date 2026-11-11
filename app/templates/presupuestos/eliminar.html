@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Eliminar {{ p.numero }}{% endblock %}
+{% block contenido %}
+<h1>Eliminar el presupuesto {{ p.numero }}</h1>
+<p class="mensaje error" role="alert"><strong>¿Está seguro de que quiere eliminar este presupuesto?</strong> Esta acción es definitiva: <strong>no se puede deshacer ni recuperar</strong>.</p>
+<section class="tarjeta"><dl class="ficha">
+  <div><dt>Cliente</dt><dd>{{ p.entidad.nombre_completo }}</dd></div><div><dt>Estado</dt><dd>{{ m.estado(p.estado) }}</dd></div>
+  <div><dt>Total</dt><dd>{{ pesos(p.total_centavos) }}</dd></div><div><dt>Orden vinculada</dt><dd>{{ r.orden or '—' }}</dd></div></dl></section>
+{% if r.bloqueos %}
+<div class="mensaje aviso"><strong>No se puede eliminar todavía:</strong>{% for b in r.bloqueos %}<div>{{ b }}</div>{% endfor %}</div>
+<p class="acciones"><a class="boton" href="/presupuestos/{{ p.id }}">Volver al presupuesto</a></p>
+{% else %}
+<h2>Qué pasa al eliminarlo</h2>
+<div class="tabla-caja"><table><tbody>
+  <tr><td><strong>Se borra</strong></td><td>{{ r.renglones }} renglón(es){% if r.pagos_anulados %}, {{ r.pagos_anulados }} pago(s) ya anulado(s){% endif %}{% if r.adjuntos %}, {{ r.adjuntos }} archivo(s) adjunto(s){% endif %}. El registro de actividad guarda una copia.</td></tr>
+  {% if r.orden %}<tr><td><strong>No se toca</strong></td><td>La orden {{ r.orden }}: si ya cargó los renglones de este presupuesto, los conserva.</td></tr>{% endif %}
+</tbody></table></div>
+<form method="post" action="/presupuestos/{{ p.id }}/eliminar">{{ m.csrf(request) }}
+  <p class="acciones"><button class="boton peligro" type="submit">Sí, eliminar definitivamente</button><a class="boton" href="/presupuestos/{{ p.id }}">No, volver</a></p></form>
+{% endif %}
+{% endblock %}

@@ -25,7 +25,7 @@ from app.core.config import get_rutas
 from app.core.errores import ErrorBackup, ErrorValidacion
 from app.core.texto import normalizar_codigo, normalizar_texto
 from app.models import (Asignacion, Entidad, Equipo, ImportFila, ImportLote, Licencia, LicenciaTitular,
-                        Precinto, Usuario, Vehiculo)
+                        Precinto, PropiedadEquipo, Usuario, Vehiculo)
 from app.models.importacion import EstadoFila, EstadoLote
 from app.services import alertas, auditoria, equipos as svc_equipos
 from app.services.backup import create_backup
@@ -339,6 +339,10 @@ def confirmar(db: Session, lote: ImportLote, usuario: Usuario) -> dict:
                                   equipo_id=equipo.id if equipo else None, origen="importado",
                                   observaciones="Asignación inicial importada del Excel (fecha desconocida)."))
                 creadas["asignaciones"] += 1
+            if equipo and titular:                 # regla del taller: el titular es el dueño del taxímetro
+                db.add(PropiedadEquipo(equipo_id=equipo.id, entidad_id=titular.id, origen="importado",
+                                       motivo="Titular de la licencia asignada",
+                                       observaciones="Propietario asumido por regla del taller (fecha desconocida)."))
             if equipo and d["precinto"]:
                 db.add(Precinto(equipo_id=equipo.id, numero=d["precinto"], origen="importado",
                                 observaciones="Último precinto conocido (importado). Fecha desconocida."))

@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block cuerpo %}
 {% import "macros.html" as m with context %}
-{% set items = [("inicio", "/", "Inicio"), ("clientes", "/clientes", "Clientes"), ("licencias", "/licencias", "Licencias"),
-                ("vehiculos", "/vehiculos", "Vehículos"), ("equipos", "/equipos", "Taxímetros"), ("revision", "/revision", "Para revisar")] %}
+{% set items = [("inicio", "/", "Inicio"), ("ordenes", "/ordenes", "Órdenes de trabajo"), ("presupuestos", "/presupuestos", "Presupuestos"),
+                ("cobranzas", "/cobranzas", "Cobranzas"), ("-", "", ""), ("clientes", "/clientes", "Clientes"),
+                ("licencias", "/licencias", "Licencias"), ("vehiculos", "/vehiculos", "Vehículos"), ("equipos", "/equipos", "Taxímetros"),
+                ("compraventas", "/compraventas", "Compraventas"), ("-", "", ""), ("inventario", "/inventario", "Inventario"),
+                ("servicios", "/servicios", "Servicios y tarifas"), ("revision", "/revision", "Para revisar")] %}
 <div class="app" hx-headers='{"X-CSRF-Token": "{{ csrf_token(request) }}"}'>
   <aside class="lateral" id="lateral">
     <a class="marca" href="/"><strong>{{ APP_NOMBRE }}</strong><span>{{ APP_SUBTITULO }}</span></a>
     <nav aria-label="Secciones">
-      {% for clave, url, texto in items %}<a href="{{ url }}" {% if seccion == clave %}aria-current="page"{% endif %}>{{ texto }}</a>{% endfor %}
+      {% for clave, url, texto in items %}{% if clave == '-' %}<hr>{% else %}<a href="{{ url }}" {% if seccion == clave %}aria-current="page"{% endif %}>{{ texto }}</a>{% endif %}{% endfor %}
       {% if usuario.es_admin %}<hr><a href="/importar" {% if seccion == 'importar' %}aria-current="page"{% endif %}>Importar Excel</a>{% endif %}
     </nav>
   </aside>

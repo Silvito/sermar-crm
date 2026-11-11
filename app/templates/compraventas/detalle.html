@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Operación {{ tx.id }}{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>{{ rotulos[tx.tipo] }} {{ m.estado(tx.estado) }}</h1><p class="sub">Operación n.º {{ tx.id }} · {{ tx.fecha|fecha }}</p></div>
+  <div class="acciones">{% if tx.estado == 'pendiente' %}
+    <form method="post" action="/compraventas/{{ tx.id }}/concretar">{{ m.csrf(request) }}<button class="boton" type="submit" data-confirmar="Se cambiará el propietario del taxímetro. ¿Concretar la operación?">Concretar</button></form>
+    <form method="post" action="/compraventas/{{ tx.id }}/anular">{{ m.csrf(request) }}<button class="boton peligro" type="submit" data-confirmar="¿Anular esta operación?">Anular</button></form>{% endif %}</div></div>
+<section class="tarjeta"><dl class="ficha">
+  <div><dt>Taxímetro</dt><dd>{{ m.chapa(tx.equipo.id_reloj, 'reloj', '/equipos/' ~ tx.equipo_id) }} {{ tx.equipo.marca or '' }}</dd></div>
+  <div><dt>Vendedor</dt><dd><a href="/clientes/{{ tx.vendedor_id }}">{{ tx.vendedor.nombre_completo }}</a></dd></div><div><dt>Comprador</dt><dd><a href="/clientes/{{ tx.comprador_id }}">{{ tx.comprador.nombre_completo }}</a></dd></div>
+  <div><dt>Precio</dt><dd>{{ pesos(tx.precio_centavos) }}</dd></div><div><dt>Forma de pago</dt><dd>{{ tx.forma_pago or '—' }}</dd></div>
+  <div><dt>Comisión de SERMAR</dt><dd>{{ pesos(tx.comision_centavos) if tx.comision_centavos else '—' }}</dd></div></dl>
+  {% if tx.observaciones %}<p style="margin-bottom:0">{{ tx.observaciones }}</p>{% endif %}
+  {% if tx.estado == 'concretada' %}<p class="sub" style="margin-bottom:0">Concretada el {{ tx.concretada_en|fechahora }}. Para corregirla se registra una operación nueva: el historial de propiedad se conserva.</p>{% endif %}</section>
+{{ m.adjuntos_panel("transaccion", tx.id, adjuntos, request) }}
+{% endblock %}

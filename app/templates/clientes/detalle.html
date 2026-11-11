@@ -11,15 +11,34 @@
   <div><dt>Email</dt><dd>{{ entidad.email or '—' }}</dd></div><div><dt>Dirección</dt><dd>{{ entidad.direccion or '—' }}</dd></div>
 </dl>{% if entidad.observaciones %}<p style="margin-bottom:0">{{ entidad.observaciones }}</p>{% endif %}</section>
 
+<div class="acciones" style="margin-bottom:1rem"><a class="boton" href="/ordenes/nueva?entidad_id={{ entidad.id }}">Nueva orden de trabajo</a>
+  <a class="boton sec" href="/presupuestos/nuevo?entidad_id={{ entidad.id }}">Nuevo presupuesto</a></div>
+{% if deuda > 0 %}<p class="mensaje aviso">Saldo pendiente de cobro: <strong>{{ pesos(deuda) }}</strong> (<a href="/cobranzas">ver cobranzas</a>)</p>{% endif %}
 <h2>Licencias</h2>
 <div class="tabla-caja">{% if licencias %}<table><thead><tr><th>Licencia</th><th>Desde</th><th>Hasta</th><th>Motivo</th></tr></thead><tbody>
 {% for t in licencias %}<tr><td>{{ m.chapa(t.licencia.numero, href='/licencias/' ~ t.licencia_id) }}</td>
 <td>{{ t.fecha_inicio|fecha }}</td><td>{{ 'actual' if t.fecha_fin is none else (t.fecha_fin|fecha) }}</td><td>{{ t.motivo or '' }} {{ m.origen(t.origen) }}</td></tr>{% endfor %}
 </tbody></table>{% else %}<p class="vacia">Este cliente no figura como titular de ninguna licencia.</p>{% endif %}</div>
 
+<h2>Vehículos y taxímetros en servicio</h2>
+<div class="tabla-caja">{% if unidades %}<table><thead><tr><th>Licencia</th><th>Vehículo</th><th>Taxímetro</th><th></th></tr></thead><tbody>
+{% for lic, a in unidades %}<tr><td>{{ m.chapa(lic.numero, href='/licencias/' ~ lic.id) }}</td>
+<td>{{ m.chapa(a.vehiculo.patente, href='/vehiculos/' ~ a.vehiculo_id) if a.vehiculo else '—' }} <span class="sub">{{ a.vehiculo.marca if a.vehiculo else '' }}</span></td>
+<td>{{ m.chapa(a.equipo.id_reloj, 'reloj', '/equipos/' ~ a.equipo_id) if a.equipo else '—' }} <span class="sub">{{ a.equipo.marca if a.equipo else '' }}</span></td>
+<td><a class="boton sec chico" href="/ordenes/nueva?asignacion_id={{ a.id }}">Nueva orden</a></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">No tiene vehículos ni taxímetros en servicio.</p>{% endif %}</div>
 <h2>Taxímetros de su propiedad</h2>
 <div class="tabla-caja">{% if equipos %}<table><thead><tr><th>ID_RELOJ</th><th>Marca</th><th>Desde</th><th>Hasta</th></tr></thead><tbody>
 {% for p in equipos %}<tr><td>{{ m.chapa(p.equipo.id_reloj, 'reloj', '/equipos/' ~ p.equipo_id) }}</td><td>{{ p.equipo.marca or '—' }}</td>
 <td>{{ p.fecha_inicio|fecha }}</td><td>{{ 'actual' if p.fecha_fin is none else (p.fecha_fin|fecha) }}</td></tr>{% endfor %}</tbody></table>
 {% else %}<p class="vacia">No hay taxímetros registrados a su nombre.</p>{% endif %}</div>
+
+<h2>Órdenes de trabajo</h2>
+<div class="tabla-caja">{% if ordenes %}<table><thead><tr><th>Orden</th><th>Tipo</th><th>Ingreso</th><th>Estado</th><th>Total</th></tr></thead><tbody>
+{% for o in ordenes %}<tr><td><a href="/ordenes/{{ o.id }}">{{ o.numero }}</a></td><td>{{ o.tipo|replace('_', ' ')|capitalize }}</td><td>{{ o.fecha_ingreso|fecha }}</td><td>{{ m.estado(o.estado) }}</td><td>{{ pesos(o.total_centavos) }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">Sin órdenes de trabajo.</p>{% endif %}</div>
+<h2>Presupuestos</h2>
+<div class="tabla-caja">{% if presupuestos %}<table><thead><tr><th>Número</th><th>Fecha</th><th>Estado</th><th>Total</th></tr></thead><tbody>
+{% for p in presupuestos %}<tr><td><a href="/presupuestos/{{ p.id }}">{{ p.numero }}</a></td><td>{{ p.fecha|fecha }}</td><td>{{ m.estado(p.estado) }}</td><td>{{ pesos(p.total_centavos) }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">Sin presupuestos.</p>{% endif %}</div>
 {% endblock %}

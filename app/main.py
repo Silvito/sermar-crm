@@ -10,7 +10,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import auth, backups, buscar, clientes, equipos, importar, licencias, revision, vehiculos
+from app.api import (auth, backups, buscar, clientes, cobranzas, compraventas, equipos, importar, inventario,
+                     licencias, ordenes, presupuestos, revision, servicios, vehiculos)
 from app.api.deps import NoAutenticado
 from app.core.config import APP_NOMBRE, APP_VERSION, BASE_DIR, cargar_settings, obtener_secret_key
 from app.core.web import templates
@@ -72,6 +73,7 @@ def crear_app(iniciar_scheduler: bool = True) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
     app.include_router(auth.router)
     app.include_router(backups.router)
-    for modulo in (clientes, licencias, vehiculos, equipos, revision, buscar, importar):
+    for modulo in (clientes, licencias, vehiculos, equipos, revision, buscar, importar, ordenes, presupuestos,
+                   inventario, servicios, compraventas, cobranzas):
         app.include_router(modulo.router)
     return app

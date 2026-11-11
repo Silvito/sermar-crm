@@ -72,3 +72,30 @@ def licencias_de(db: Session, entidad_id: int) -> list[LicenciaTitular]:
 def equipos_de(db: Session, entidad_id: int) -> list[PropiedadEquipo]:
     return list(db.scalars(select(PropiedadEquipo).where(PropiedadEquipo.entidad_id == entidad_id)
                            .order_by(PropiedadEquipo.fecha_fin.is_(None).desc(), PropiedadEquipo.id.desc())))
+
+
+def unidades_de(db: Session, entidad_id: int):
+    """Vehículos y taxímetros en servicio en las licencias que hoy titulariza el cliente.
+    Filas: (Licencia, Asignacion)."""
+    from app.models import Asignacion, Licencia
+    stmt = (select(Licencia, Asignacion)
+            .join(LicenciaTitular, (LicenciaTitular.licencia_id == Licencia.id) & LicenciaTitular.fecha_fin.is_(None))
+            .join(Asignacion, (Asignacion.licencia_id == Licencia.id) & Asignacion.fecha_fin.is_(None))
+            .where(LicenciaTitular.entidad_id == entidad_id).order_by(Licencia.numero, Asignacion.id))
+    return [tuple(r) for r in db.execute(stmt)]
+
+
+def licencias_vigentes_de(db: Session, entidad_id: int):
+    """Licencias que hoy titulariza el cliente."""
+    from app.models import Licencia
+    return list(db.scalars(select(Licencia).join(LicenciaTitular, (LicenciaTitular.licencia_id == Licencia.id)
+                                                 & LicenciaTitular.fecha_fin.is_(None))
+                           .where(LicenciaTitular.entidad_id == entidad_id).order_by(Licencia.numero)))
+
+
+def opciones_de_trabajo(db: Session, entidad_id: int) -> dict:
+    """Lo que el cliente tiene vinculado, para elegir sobre qué trabajar: unidades (vehículo/taxímetro) y
+    licencias que todavía no tienen ninguna."""
+    unidades = unidades_de(db, entidad_id)
+    con_unidad = {lic.id for lic, _ in unidades}
+    return {"unidades": unidades, "licencias_sin_unidad": [l for l in licencias_vigentes_de(db, entidad_id) if l.id not in con_unidad]}

@@ -12,3 +12,6 @@
     if (msg && !window.confirm(msg)) e.preventDefault();
   });
 })();
+document.addEventListener("click", function (e) {
+  if (e.target.closest("[data-imprimir]")) window.print();
+});
