@@ -29,7 +29,7 @@ def sembrar(admin):
         lic = licencias.crear(db, {"numero": "3000", "titular_id": cli.id, "fecha_alta": "2020-01-01"})
         veh = vehiculos.crear(db, {"patente": "AA111AA", "marca": "Toyota"})
         eq = equipos.crear(db, {"id_reloj": "90001", "marca": "FUL-MAR"})
-        eq2 = equipos.crear(db, {"id_reloj": "50000", "marca": "DIGITAC"})
+        eq2 = equipos.crear(db, {"id_reloj": "90002", "marca": "DIGITAC"})
         asignaciones.cambiar(db, lic, vehiculo_id=veh.id, equipo_id=eq.id, fecha=HOY - timedelta(days=30), actor=admin,
                              precinto_numero="1001")
         srv = servicios.crear(db, {"nombre": "Cambio de tarifa", "precio": "20.000"}, admin)

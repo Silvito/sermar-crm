@@ -5,7 +5,7 @@
 | **Fecha del informe** | 10/11/2026 |
 | **Versión de la aplicación** | `0.4.5` (`APP_VERSION` en `app/core/config.py`) |
 | **Último paquete entregado** | `SERMAR_eliminar.zip` |
-| **Estado de las pruebas** | 265 pruebas automatizadas, todas pasan (Linux, Python 3.12.3, SQLite 3.45.1) |
+| **Estado de las pruebas** | 270 pruebas automatizadas: 269 aprobadas y 1 omitida (la verificación opcional con lista local de `tests/test_higiene_datos.py`). Última ejecución: Windows, Python 3.11.9, entorno `.venv` del proyecto. Antes del saneamiento de privacidad: 265 pruebas en Linux, Python 3.12.3, SQLite 3.45.1 |
 | **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. |
 | **Idioma del proyecto** | Español (código, nombres de tablas, mensajes y documentación) |
 
@@ -386,6 +386,7 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | Cambio posterior | Órdenes que traen solas licencia/vehículo/taxímetro y son editables (reportado por el usuario) | 0.4.3 | 228 |
 | Cambio posterior | **Órdenes creadas por número de licencia** (pedido del usuario) | 0.4.4 | 243 |
 | Cambio posterior | **Eliminar** órdenes y presupuestos, solo administradores (pedido del usuario) | 0.4.5 | 265 |
+| Saneamiento de privacidad | Datos reales de `tests/` reemplazados por ficticios; nuevo `tests/test_higiene_datos.py` (sin cambios en la aplicación) | 0.4.5 | 269 aprobadas, 1 omitida |
 | **Bloque 2** | Agenda, seguimiento comercial, reportes, usuarios, backups web, exportaciones | — | **No iniciado** |
 | **Bloque 3** | Pruebas integrales, seguridad, instalación definitiva | — | **No iniciado** |
 
@@ -412,7 +413,7 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | §8 | Diseño visual | Implementado, **sin verificar visualmente por el agente** | Ver §3.8. |
 | §9 | Usuarios y seguridad | **Parcial** | Login, Argon2id, sesiones, roles, registro de actividad: sí. **Sin pantalla de usuarios ni de consulta del registro.** |
 | §10 | 14 reglas de negocio | Implementado | **[A]** |
-| §12 | Pruebas con pytest | Implementado | 265 pruebas. |
+| §12 | Pruebas con pytest | Implementado | 269 aprobadas y 1 omitida. |
 | — | Docker Compose (opcional) | No implementado | Era opcional. |
 
 ### 3.3 Funcionalidades implementadas y su verificación
@@ -476,7 +477,7 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 ### 3.7 Estado actual de la aplicación
 
-- **Código:** versión `0.4.5`; **265 pruebas pasan [A]**; sin errores conocidos de integridad de datos.
+- **Código:** versión `0.4.5`; **269 pruebas aprobadas y 1 omitida [A]**; sin errores conocidos de integridad de datos.
 - **Entorno de producción del usuario:** Windows, ruta `H:\SERMAR` (deducida de un traceback que el usuario pegó). **Se desconoce:** versión instalada actualmente (la última entregada es `0.4.5`), versión de Python, tipo de unidad `H:` (ver riesgo P13), si hay backups externos configurados y la cantidad de usuarios.
 - **Datos:** el usuario importó su Excel real. Resultado de la prueba del agente sobre una copia **[R]**: 185 licencias, titulares, vehículos y taxímetros creados; 101 precintos «último conocido»; 185 propietarios asignados por la regla del titular; 4 filas retenidas (3 licencias: la (número omitido), duplicada en el Excel y citada en la especificación original, y dos que comparten una misma patente); 32 avisos en «Para revisar». **Qué cargó realmente el usuario en producción y si resolvió las filas retenidas: se desconoce.**
 - **No hay control de versiones**, ni integración continua, ni despliegue automatizado.
@@ -594,7 +595,7 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 
 | ID | Prioridad | Tarea | Depende de | Esfuerzo | Criterio de terminado |
 |---|---|---|---|---|---|
-| **T0** | **P0** | **Higiene previa**: reemplazar datos reales en `tests/` (P1); `git init` y commit base; crear entorno limpio y ejecutar la suite | — | S | `grep` de valores reales sin coincidencias; 265 pruebas pasan en el entorno nuevo; repositorio con commit inicial |
+| **T0** | **P0** | **Higiene previa**: reemplazar datos reales en `tests/` (P1); `git init` y commit base; crear entorno limpio y ejecutar la suite | — | S | `grep` de valores reales sin coincidencias; 269 pruebas aprobadas y 1 omitida en el entorno nuevo; repositorio con commit inicial |
 | T1 | P0 | Verificación manual en navegador y en Windows de lo no verificado (§3.8), con el usuario | T0 | M | Lista §3.8 marcada punto por punto |
 | T2 | P1 | Confirmar y corregir P2 (filtros `onchange` bloqueados por la CSP) | T1 | S | Los 5 filtros funcionan con la CSP vigente; prueba que verifique que ninguna plantilla usa atributos de evento en línea |
 | T3 | P1 | Verificar backup/restauración en Windows con carpeta externa; probar `docs/migracion_a_otra_pc.md` | T1 | M | Backup a pendrive verificado y restauración en una carpeta de datos nueva, con el sistema detenido |
@@ -639,7 +640,7 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 ### 6.1 Qué revisar antes de modificar código
 
 1. Leer, en este orden: este informe → `README.md` → `docs/reglas_de_negocio.md` → `docs/decisiones.md` → `docs/importacion.md`.
-2. Ejecutar la suite completa y confirmar **265 pruebas pasando** antes de tocar nada.
+2. Ejecutar la suite completa y confirmar **269 pruebas aprobadas y 1 omitida** antes de tocar nada.
 3. Leer `app/models/constantes.py`, `app/models/taller.py` y los modelos de `app/models/` relacionados con lo que se vaya a cambiar, y el servicio correspondiente en `app/services/`.
 4. Revisar la lista de «No romper» (§6.2) y las decisiones pendientes (§5.1). **Si falta una decisión del usuario, preguntar; no suponer.**
 5. Trabajar siempre con `SERMAR_DATA_DIR` apuntando a una carpeta **temporal o de desarrollo**. **Nunca** usar la carpeta `data/` de producción ni cargar el Excel real en el entorno de desarrollo.
@@ -767,7 +768,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ### 7.1 Dónde quedó exactamente el desarrollo
 
-- **Último trabajo entregado:** versión `0.4.5`, paquete `SERMAR_eliminar.zip`: eliminación definitiva de órdenes de trabajo y presupuestos, solo administradores, con pantalla de confirmación. **265 pruebas pasan.**
+- **Último trabajo entregado:** versión `0.4.5`, paquete `SERMAR_eliminar.zip`: eliminación definitiva de órdenes de trabajo y presupuestos, solo administradores, con pantalla de confirmación. Después se hizo el saneamiento de privacidad de las pruebas: **269 pruebas aprobadas y 1 omitida.**
 - **No hay trabajo a medio hacer en el código.** Cada entrega pasó la suite completa antes de empaquetarse.
 - **El Bloque 1 (etapas 4 y 5) está completo.** El Bloque 2 **no se inició**: no hay tablas, rutas ni plantillas de agenda, seguimiento comercial ni reportes.
 - **Conversación pendiente con el usuario:** el agente anterior le preguntó «¿Arranco el Bloque 2?» y el usuario respondió pidiendo este informe de transferencia. También quedó sin respuesta una consulta menor (cómo identificar mejor una unidad en las listas de órdenes: hoy se muestra «Licencia · patente · reloj»).
@@ -777,7 +778,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 **Paso 1 — Tarea T0 (obligatoria antes de cualquier otra cosa).**
 1. Crear el entorno limpio: `python -m venv .venv`, `pip install -r requirements-dev.txt`.
-2. Ejecutar `python -m pytest` y confirmar 265 pruebas pasando.
+2. Ejecutar `python -m pytest` y confirmar 269 pruebas aprobadas y 1 omitida.
 3. Reemplazar por valores **claramente ficticios** (p. ej. «Pérez Ana», `ZZ000AA`, relojes `90001…`, precintos `800001…`) los datos reales listados en P1, sin cambiar el comportamiento de las pruebas. Volver a ejecutar la suite.
 4. Verificar que no queden coincidencias: contrastar los valores de las columnas `TITULAR`, `PATENTE`, `ID_RELOJ` y `PRECINTO` del Excel real (que debe permanecer **fuera** del repositorio) contra todos los archivos del proyecto.
 5. `git init`, comprobar que `.gitignore` excluye `data/`, `Clientes*.xlsx`, `*.db`, `.env`; crear el commit base.
@@ -804,7 +805,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ---
 
-## Apéndice A — Inventario de pruebas (265)
+## Apéndice A — Inventario de pruebas (270: 269 aprobadas, 1 omitida)
 
 | Archivo | N.º | Qué protege |
 |---|---|---|
@@ -825,6 +826,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 | `tests/test_orden_vinculos.py` | 16 | Vínculos automáticos y edición de la orden |
 | `tests/test_orden_por_licencia.py` | 15 | Orden por número de licencia |
 | `tests/test_eliminar.py` | 22 | Eliminación de órdenes y presupuestos |
+| `tests/test_higiene_datos.py` | 5 | Higiene de privacidad: los archivos versionados de `tests/`, `docs/` y los `.md` de la raíz no deben tener datos reales. Exige patentes de ejemplo claramente ficticias (empiezan con «ZZ», o con números repetidos, 000 o 123) y números de 5 a 7 cifras (relojes, precintos) que empiecen con 8 o 9, los rangos reservados para pruebas. No guarda datos reales. La prueba con lista local se **omite** salvo que `SERMAR_HIGIENE_LISTA` apunte a un archivo de valores reales **fuera** del repositorio |
 
 **Lo que estas pruebas NO cubren:** JavaScript/HTMX en navegador, apariencia, impresión, Windows, Python 3.11, carga desde celular, restauración con el servidor en marcha, rendimiento con grandes volúmenes.
 
@@ -894,7 +896,7 @@ Archivo `Clientes.xlsx`, hoja `verdaderos`, columnas: `LICENCIA`, `ID_RELOJ`, `M
 
 ## Apéndice F — Lista de verificación de la transferencia
 
-- [ ] Entorno nuevo creado desde `requirements-dev.txt`; **265 pruebas pasan**.
+- [ ] Entorno nuevo creado desde `requirements-dev.txt`; **269 pruebas aprobadas y 1 omitida**.
 - [ ] **T0 completada**: sin datos reales en `tests/`, repositorio Git inicializado.
 - [ ] `data/`, `Clientes.xlsx`, `.env` y `secret.key` **no** viajan al nuevo entorno ni al repositorio.
 - [ ] Se leyeron `README.md`, `docs/reglas_de_negocio.md`, `docs/decisiones.md` y este informe.
