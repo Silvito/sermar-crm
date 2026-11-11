@@ -1,7 +1,0 @@
-{% import "macros.html" as m with context %}
-<div class="tabla-caja">{% if pagina.items %}<table><thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th class="num">Stock</th><th class="num">Mínimo</th><th class="num">Costo</th><th class="num">Precio</th><th>Ubicación</th></tr></thead><tbody>
-{% for p in pagina.items %}<tr><td>{{ m.chapa(p.codigo, href='/inventario/' ~ p.id) }}</td><td>{{ p.nombre }}{% if not p.activo %} <span class="etiqueta">inactivo</span>{% endif %}</td><td>{{ p.categoria or '—' }}</td>
-<td class="num"><strong>{{ p.stock }}</strong>{% if p.stock <= p.stock_minimo %} <span class="etiqueta ambar">poco</span>{% endif %}</td><td class="num">{{ p.stock_minimo }}</td>
-<td class="num">{{ pesos(p.costo_centavos) }}</td><td class="num">{{ pesos(p.precio_venta_centavos) }}</td><td>{{ p.ubicacion or '—' }}</td></tr>{% endfor %}</tbody></table>
-{% else %}<p class="vacia">No hay productos. <a href="/inventario/nuevo">Cargar el primero</a>.</p>{% endif %}</div>
-<p class="sub">{{ pagina.total }} resultado{{ '' if pagina.total == 1 else 's' }}</p>{{ m.paginacion(pagina, request) }}
