@@ -33,6 +33,14 @@
 <td>{{ p.fecha_inicio|fecha }}</td><td>{{ 'actual' if p.fecha_fin is none else (p.fecha_fin|fecha) }}</td></tr>{% endfor %}</tbody></table>
 {% else %}<p class="vacia">No hay taxímetros registrados a su nombre.</p>{% endif %}</div>
 
+<h2>Certificados de tarifa</h2>
+<div class="tabla-caja">{% if certificados %}<table><thead><tr><th>Certificado</th><th>Campaña</th><th>Emitido</th><th>Licencia / reloj</th><th>Estado</th><th></th></tr></thead><tbody>
+{% for c in certificados %}<tr><td><a href="/tarifadas/certificados/{{ c.id }}">{{ c.identificador }}</a>{% if not c.vigente %} <span class="etiqueta">reemplazado</span>{% endif %}</td>
+<td><a href="/tarifadas/items/{{ c.item_id }}">{{ c.item.campana.nombre }}</a></td><td>{{ c.fecha_emision|fecha }}</td>
+<td>{{ m.chapa(c.datos.licencia) }} {{ m.chapa(c.datos.reloj_numero, 'reloj') }}</td><td>{{ etiquetas_certificado[c.estado] }}</td>
+<td><a class="boton sec chico" href="/tarifadas/certificados/{{ c.id }}/pdf" target="_blank" rel="noopener">PDF</a></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">Sin certificados de tarifa.</p>{% endif %}</div>
+
 <h2>Órdenes de trabajo</h2>
 <div class="tabla-caja">{% if ordenes %}<table><thead><tr><th>Orden</th><th>Tipo</th><th>Ingreso</th><th>Estado</th><th>Total</th></tr></thead><tbody>
 {% for o in ordenes %}<tr><td><a href="/ordenes/{{ o.id }}">{{ o.numero }}</a></td><td>{{ o.tipo|replace('_', ' ')|capitalize }}</td><td>{{ o.fecha_ingreso|fecha }}</td><td>{{ m.estado(o.estado) }}</td><td>{{ pesos(o.total_centavos) }}</td></tr>{% endfor %}</tbody></table>

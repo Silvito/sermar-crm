@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Certificado {{ cert.identificador }}{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Certificado {{ cert.identificador }}</h1>
+  <p class="sub">{{ etiquetas[cert.estado]|capitalize }} · emitido el {{ cert.fecha_emision|fecha }} ·
+    <a href="/clientes/{{ cert.entidad_id }}">{{ cert.entidad.nombre_completo }}</a> · <a href="/tarifadas/items/{{ cert.item_id }}">{{ cert.item.campana.nombre }}</a></p></div>
+  <div class="acciones"><a class="boton sec" href="/tarifadas/certificados/{{ cert.id }}/pdf" target="_blank" rel="noopener">Ver PDF</a>
+    <a class="boton sec" href="/tarifadas/certificados/{{ cert.id }}/pdf?descargar=1">Descargar PDF</a></div></div>
+{% if not cert.vigente %}<p class="mensaje aviso">Esta versión fue <strong>reemplazada</strong> el {{ cert.reemplazado_en|fechahora }} por una corrección. Se conserva tal como se emitió.
+  <a href="/tarifadas/items/{{ cert.item_id }}">Ver la versión vigente</a>.</p>{% endif %}
+{% if cert.reemplaza_id %}<p class="mensaje">Reemplaza a <a href="/tarifadas/certificados/{{ cert.reemplaza_id }}">{{ cert.reemplaza.identificador }}</a>. Motivo: {{ cert.motivo_correccion }}</p>{% endif %}
+<h2>Datos impresos en el certificado</h2>
+<section class="tarjeta"><dl class="ficha">
+{% for clave, texto in campos %}<div><dt>{{ texto }}</dt><dd>{% if clave == 'fecha' %}{{ cert.fecha_emision|fecha }}{% else %}{{ cert.datos.get(clave) or '—' }}{% endif %}
+  {% if clave in (cert.datos.get('corregidos_a_mano') or []) %}<span class="etiqueta ambar" title="En la ficha figuraba: {{ (cert.datos.get('datos_del_sistema') or {}).get(clave) or 'vacío' }}">corregido a mano</span>{% endif %}</dd></div>{% endfor %}
+</dl></section>
+<h2>Origen (orden de trabajo y precinto)</h2>
+<section class="tarjeta"><dl class="ficha">
+  <div><dt>Orden de trabajo</dt><dd>{% if orden %}<a href="/ordenes/{{ orden.id }}">{{ cert.datos.get('orden_numero') or orden.numero }}</a>{% else %}{{ cert.datos.get('orden_numero') or '—' }}{% endif %}</dd></div>
+  <div><dt>Precinto</dt><dd>{{ cert.datos.get('precinto') or '—' }}</dd></div>
+  <div><dt>Colocado el</dt><dd>{{ colocado|fecha if colocado else '—' }}</dd></div>
+</dl><p class="sub" style="margin-bottom:0">Copia tomada al emitir esta versión. El número de orden no se imprime en el PDF.</p></section>
+<h2>Seguimiento</h2>
+<section class="tarjeta"><dl class="ficha">
+  <div><dt>Enviado por WhatsApp</dt><dd>{{ cert.enviado_en|fechahora if cert.enviado_en else 'no registrado' }}</dd></div>
+  <div><dt>Presentado impreso</dt><dd>{{ cert.presentado_en|fechahora if cert.presentado_en else 'no' }}</dd></div>
+  <div><dt>Firmado y sellado</dt><dd>{{ cert.firmado_en|fechahora if cert.firmado_en else 'no' }}</dd></div>
+  <div><dt>Entregado</dt><dd>{{ cert.entregado_en|fechahora if cert.entregado_en else 'no' }}</dd></div>
+</dl><p class="sub" style="margin-bottom:0">Huella del PDF (SHA-256): <code>{{ cert.sha256 }}</code></p></section>
+{% endblock %}

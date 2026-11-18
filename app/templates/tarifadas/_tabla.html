@@ -1,0 +1,15 @@
+{% import "macros.html" as m with context %}
+<div class="tabla-caja">{% if pagina.items %}
+<table><thead><tr><th>Cliente / titular</th><th>Licencia</th><th>Vehículo</th><th>Taxímetro</th><th>Teléfono</th><th>Tarifada</th><th>Certificado</th><th>Próxima acción</th><th>Última acción</th></tr></thead><tbody>
+{% for f in pagina.items %}{% set c = f.certificado %}<tr>
+<td><a href="/tarifadas/items/{{ f.item.id }}">{{ f.titular.nombre_completo }}</a></td>
+<td>{{ m.chapa(f.item.licencia.numero) }}</td>
+<td>{% if c %}{{ m.chapa(c.datos.dominio) }} <span class="sub">{{ c.datos.vehiculo_marca }}</span>{% else %}<span class="sub">ver ficha</span>{% endif %}</td>
+<td>{{ m.chapa(f.item.equipo.id_reloj, 'reloj') }} <span class="sub">{{ f.item.equipo.marca or '' }}</span></td>
+<td>{% if f.telefono %}{{ f.telefono }}{% else %}<span class="etiqueta ambar">sin teléfono</span>{% endif %}</td>
+<td>{% if f.item.estado == 'tarifada' %}realizada {{ f.item.tarifada_fecha|fecha }}{% elif f.item.estado == 'excluido' %}quitado{% else %}pendiente{% endif %}</td>
+<td>{% if c %}<a href="/tarifadas/certificados/{{ c.id }}">{{ c.identificador }}</a><br><span class="sub">{{ etiquetas_estado[c.estado] }}</span>{% else %}<span class="sub">—</span>{% endif %}</td>
+<td><span class="situacion s-{{ f.situacion }}">{{ f.proxima_accion }}</span></td>
+<td>{{ f.item.ultima_accion_en|fechahora }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">No hay taxímetros que coincidan.</p>{% endif %}</div>
+<p class="sub">{{ pagina.total }} resultado{{ '' if pagina.total == 1 else 's' }}</p>{{ m.paginacion(pagina, request) }}

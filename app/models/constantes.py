@@ -177,3 +177,38 @@ class TipoMovimiento:
     DEVOLUCION_ORDEN = "devolucion_orden"
     TODOS = (ENTRADA, AJUSTE_POSITIVO, AJUSTE_NEGATIVO, CONSUMO_ORDEN, DEVOLUCION_ORDEN)
     SUMAN = (ENTRADA, AJUSTE_POSITIVO, DEVOLUCION_ORDEN)
+
+
+class EstadoItemTarifada:
+    """Renglón de una campaña de tarifa (un taxímetro en servicio)."""
+    PENDIENTE = "pendiente"      # incluido en la campaña, la tarifada todavía no se hizo
+    TARIFADA = "tarifada"        # tarifada realizada (precinto nuevo registrado)
+    EXCLUIDO = "excluido"        # quitado de la campaña con motivo (no se borra)
+    TODOS = (PENDIENTE, TARIFADA, EXCLUIDO)
+
+
+class EstadoCertificado:
+    """Hechos reales, en orden. «Enviado» no es «recibido»; «presentado» no es «firmado»; «firmado» no es «entregado»."""
+    GENERADO = "generado"
+    ENVIADO = "enviado"          # el operador confirmó que lo envió por WhatsApp
+    PRESENTADO = "presentado"    # el cliente trajo el certificado impreso
+    FIRMADO = "firmado"          # firmado y sellado por el responsable técnico
+    ENTREGADO = "entregado"      # devuelto al cliente firmado y sellado
+    TODOS = (GENERADO, ENVIADO, PRESENTADO, FIRMADO, ENTREGADO)
+
+
+class EventoTarifada:
+    INCORPORADO = "incorporado"
+    TARIFADA = "tarifada"
+    CERTIFICADO = "certificado_generado"
+    TELEFONO = "telefono_cargado"
+    DATOS = "datos_completados"
+    ENVIADO = "enviado"
+    REENVIADO = "reenviado"
+    PRESENTADO = "presentado"
+    FIRMADO = "firmado"
+    ENTREGADO = "entregado"
+    CORREGIDO = "corregido"
+    EXCLUIDO = "excluido"
+    TODOS = (INCORPORADO, TARIFADA, CERTIFICADO, TELEFONO, DATOS, ENVIADO, REENVIADO, PRESENTADO, FIRMADO,
+             ENTREGADO, CORREGIDO, EXCLUIDO)

@@ -26,3 +26,25 @@ def test_indices_parciales_existen(sistema):
     for nombre in ("uq_licencia_titulares_vigente", "uq_propiedad_equipo_vigente",
                    "uq_precintos_vigente", "uq_asignaciones_equipo_vigente"):
         assert "WHERE" in sql[nombre].upper(), nombre
+
+
+# Triggers de conservación (migración 0005). Lista escrita a mano a propósito (no se importa de la migración): si una
+# migración futura recrea una de estas tablas en modo batch y no vuelve a crear sus triggers, esta prueba falla.
+TRIGGERS_ESPERADOS = {
+    "ordenes_trabajo": {"trg_ordenes_tarifada_no_borrar", "trg_ordenes_tarifada_no_cancelar",
+                        "trg_ordenes_tarifada_estado"},
+    "certificados": {"trg_certificados_no_borrar", "trg_certificados_datos_fijos", "trg_certificados_reemplazado_fijo"},
+    "tarifada_eventos": {"trg_tarifada_eventos_no_modificar", "trg_tarifada_eventos_no_borrar"},
+}
+
+
+def test_triggers_de_conservacion_presentes(sistema):
+    with dbmod.get_engine().connect() as con:
+        filas = con.execute(text("SELECT tbl_name, name FROM sqlite_master WHERE type='trigger'")).fetchall()
+    encontrados = {}
+    for tabla, nombre in filas:
+        encontrados.setdefault(tabla, set()).add(nombre)
+    for tabla, esperados in TRIGGERS_ESPERADOS.items():
+        faltan = esperados - encontrados.get(tabla, set())
+        assert not faltan, (f"Faltan triggers en {tabla}: {sorted(faltan)}. Una migración que recrea la tabla "
+                            "(modo batch) debe volver a crearlos (ver migrations/versions/0005_*.py).")

@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.api import (auth, backups, buscar, clientes, cobranzas, compraventas, equipos, importar, inventario,
-                     licencias, ordenes, presupuestos, revision, servicios, vehiculos)
+                     licencias, ordenes, presupuestos, revision, servicios, tarifadas, vehiculos)
 from app.api.deps import NoAutenticado
 from app.core.config import APP_NOMBRE, APP_VERSION, BASE_DIR, cargar_settings, obtener_secret_key
 from app.core.web import templates
@@ -74,6 +74,6 @@ def crear_app(iniciar_scheduler: bool = True) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(backups.router)
     for modulo in (clientes, licencias, vehiculos, equipos, revision, buscar, importar, ordenes, presupuestos,
-                   inventario, servicios, compraventas, cobranzas):
+                   inventario, servicios, compraventas, cobranzas, tarifadas):
         app.include_router(modulo.router)
     return app

@@ -87,6 +87,32 @@ Todo vive en la carpeta `data\` (independiente del código):
 
 Detalle técnico y todas las reglas: `docs/reglas_de_negocio.md`.
 
+## Tarifadas y certificados (versión 0.5.0)
+
+Menú **Tarifadas y certificados**. Sirve para cada actualización de tarifas (por ejemplo «Tarifada diciembre 2026»).
+
+1. **Nueva campaña** → **Incorporar taxímetros** (todos los que están en servicio, o uno por uno). Hay un renglón y un
+   certificado por cada taxímetro. No se copian clientes ni vehículos: se usan las fichas existentes.
+2. El trabajo se hace con una **orden de trabajo de cambio de tarifa**, donde se registra el precinto colocado. Con la
+   orden «lista para entregar» o «entregada», en el renglón del cliente: **Registrar la tarifada con esta orden** (si hay
+   una sola se sugiere; si no hay ninguna, el botón «Crear orden de cambio de tarifa» la abre con la licencia y el
+   taxímetro cargados). Acá **no se carga otro precinto**: se usa el de la orden. Esa orden ya no se puede cancelar ni eliminar.
+3. **Generar certificado PDF**: los datos vienen solos (titular, licencia, vehículo, dominio, reloj, marca y el precinto de
+   la orden) y se pueden completar o corregir, salvo el precinto (si está mal, se corrige en la orden y se genera una versión nueva). Las observaciones vienen con «CAMBIO DE TARIFA» y se pueden reemplazar a mano.
+   Número `AAAA-0001` correlativo por año.
+4. **Teléfono:** si falta, se carga desde la misma pantalla y queda en la ficha del cliente (campo WhatsApp) para las
+   próximas campañas. Sin teléfono el certificado se genera igual y queda «pendiente de contacto».
+5. **Abrir WhatsApp con el mensaje** abre la conversación con el texto preparado. **No marca nada como enviado**: se
+   adjunta el PDF a mano, se envía y después se confirma con «Confirmo que lo envié por WhatsApp».
+6. Cuando el cliente trae el impreso: «El cliente trajo el certificado impreso» → «Firmado y sellado» → «Entregado al cliente».
+   Los pasos van en orden y cada uno queda en el historial con fecha y usuario.
+7. **Corregir** un certificado genera una **versión nueva** con el mismo número («2026-0001 v2») y un motivo. La versión
+   anterior y su PDF se conservan tal cual. Firmado o entregado: solo un administrador corrige.
+
+El PDF se guarda en la base al emitirlo y **nunca se regenera**: si después cambia el titular, el dominio, el reloj o el
+precinto, los certificados anteriores siguen igual. Se ven también en la ficha del cliente («Certificados de tarifa»).
+El sistema **no imprime** ni se conecta a WhatsApp Business: el cliente imprime el PDF por su cuenta.
+
 ## Importar el Excel (solo administradores)
 
 `Importar Excel` → subir archivo → elegir hoja y columnas → *Revisar los datos* → *Importar ahora*.
@@ -117,6 +143,7 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt
 (historial) · `vehiculos` · `equipos` + `propiedad_equipo` (historial) · `asignaciones` (licencia ↔ vehículo/equipo,
 con historial) + `asignacion_excepciones` · `precintos` (historial) · `adjuntos` · `alertas_revision` ·
 `secuencias` · `usuarios` · `registro_actividad` · `transacciones_equipo` · `servicios` + `servicio_precios` ·
-`productos` + `movimientos_inventario` · `ordenes_trabajo` + `orden_items` · `presupuestos` + `presupuesto_items` · `pagos`.
+`productos` + `movimientos_inventario` · `ordenes_trabajo` + `orden_items` · `presupuestos` + `presupuesto_items` · `pagos` ·
+`campanas_tarifa` + `campana_items` · `certificados` (versiones, PDF guardado) · `tarifada_eventos` (historial).
 Vigente = `fecha_fin` vacía; fecha vacía = desconocida (no se inventa). Propiedad, instalación y ubicación
 física de un equipo son conceptos separados. 

@@ -1,0 +1,307 @@
+"""Certificado técnico del reloj taxímetro en PDF (una página, A4).
+
+Generador propio y mínimo (sin dependencias externas): usa las fuentes estándar del PDF (Helvetica) con
+codificación WinAnsi (cp1252), que cubre todo el español: tildes, ñ, ü, ¿, ¡, «º», «ª», «°», comillas tipográficas,
+guiones largos, «€». El contenido se escribe sin comprimir: el PDF es chico (≈ 4 KB).
+
+Nunca se imprime algo distinto de lo registrado sin avisar:
+  - Un carácter que la fuente no puede imprimir (p. ej. emojis) NO se reemplaza: se rechaza con un mensaje claro
+    (`caracteres_no_imprimibles`, que el servicio usa al validar el formulario).
+  - Nada se corta: las observaciones bajan de tamaño de letra si hace falta y, si aun así no entran en la página,
+    se rechaza la emisión (`ErrorValidacion`). Los valores largos de la tabla se achican o pasan a dos renglones.
+  - Los textos se imprimen en MAYÚSCULAS (formato del modelo) y los espacios repetidos se imprimen como uno solo.
+Una fuente Unicode incrustada (TrueType) exigiría distribuir el archivo de la fuente y un generador mucho más
+complejo (o una dependencia nueva); con WinAnsi alcanza para los textos del taller.
+
+Basado en el modelo acordado por el usuario (el documento original no se versiona: tiene datos del taller y
+metadatos personales). Respecto del original, por decisión expresa:
+  - NO llevan: tarifa aplicada, «Certificado homologación INTI / fabricante», firma del titular de licencia,
+    firma digital, ni el nombre de una única persona como firmante.
+  - Lleva un único bloque centrado de firma del responsable técnico y espacio para el sello del taller
+    (firma y sello físicos, en el taller).
+Los datos institucionales y los textos fijos están SOLO en este archivo. No modificarlos sin el usuario.
+"""
+from __future__ import annotations
+
+import unicodedata
+
+from app.core.errores import ErrorValidacion
+
+# ---- Textos fijos del modelo acordado (no inventar ni modificar) ----
+NOMBRE = "SER-MAR"
+SUBNOMBRE = "DE MIGUEL MARTÍNEZ"
+TITULO_1 = "CERTIFICADO TÉCNICO"
+TITULO_2 = "RELOJ TAXÍMETRO"
+# Referencia normativa del certificado original. El usuario confirmó que es la vigente (17/11/2026).
+# Vacío = no se imprime.
+ORDENANZA = "ORDENANZA MUNICIPAL N.º 9871/2011"
+HABILITACION = "HABILITACIÓN MUNICIPAL N.º 975/13"
+DIRECCION = "B. MILJUKOW 679"
+TELEFONO = "2976210366"
+IB = "I.B. 88319"
+CUIT = "CUIT 20-12593920-2"
+DECLARACION = "CERTIFICO: QUE EL RELOJ TAXÍMETRO CUMPLE CON LAS DISPOSICIONES DE REGLAMENTACIÓN MUNICIPAL."
+LEYENDA_PRECINTO = "(LA VIOLACIÓN DEL PRECINTO DEL RELOJ ES RESPONSABILIDAD DEL TITULAR)"
+LEYENDA_FIRMA = "FIRMA DEL RESPONSABLE TÉCNICO"
+LEYENDA_SELLO = "SELLO DEL TALLER"
+OBSERVACIONES_DEFECTO = "CAMBIO DE TARIFA"
+
+ANCHO, ALTO = 595.28, 841.89      # A4 en puntos
+MARGEN = 56.0
+PIE = 48.0                        # lo último impreso no baja de acá (debajo va la leyenda de versión reemplazada)
+TAMANIOS_OBSERVACIONES = (10.5, 10, 9.5, 9, 8.5, 8)
+
+# Anchos de las fuentes estándar (unidades de 1/1000), caracteres ASCII 32..126 (métricas AFM de Adobe).
+_W_REG = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556,
+          556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278,
+          500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469,
+          556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500,
+          278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584]
+_W_BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556,
+           556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278,
+           556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584,
+           556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556,
+           333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584]
+_EXTRA = {"º": 365, "ª": 370, "°": 400, "«": 556, "»": 556, "·": 278, "–": 556, "—": 1000, "“": 333, "”": 333,
+          "‘": 222, "’": 222, "…": 1000, "•": 350, "€": 556, "¿": 611, "¡": 333, "×": 584, "±": 584}
+
+
+def _ancho_car(c: str, negrita: bool) -> int:
+    tabla = _W_BOLD if negrita else _W_REG
+    if " " <= c <= "~":
+        return tabla[ord(c) - 32]
+    if c in _EXTRA:
+        return _EXTRA[c]
+    base = unicodedata.normalize("NFKD", c)[:1]          # Á -> A, ñ -> n (mismo ancho)
+    return tabla[ord(base) - 32] if base and " " <= base <= "~" else 556
+
+
+def ancho_texto(texto: str, tam: float, negrita: bool = False) -> float:
+    return sum(_ancho_car(c, negrita) for c in texto) * tam / 1000
+
+
+def preparar(texto: str | None) -> str:
+    """Forma canónica del texto: NFC (tildes compuestas), saltos de línea «\\n», tabulaciones como espacios."""
+    texto = unicodedata.normalize("NFC", texto or "")
+    return texto.replace("\r\n", "\n").replace("\r", "\n").replace("\t", " ")
+
+
+def caracteres_no_imprimibles(texto: str | None, mayusculas: bool = True) -> list[str]:
+    """Caracteres que el certificado no puede imprimir tal cual (fuera de WinAnsi o de control). Por defecto se revisa
+    el texto en mayúsculas, que es como se imprimen los datos."""
+    malos: list[str] = []
+    texto = preparar(texto)
+    for c in (texto.upper() if mayusculas else texto):
+        if c == "\n":
+            continue
+        try:
+            c.encode("cp1252")
+            imprimible = not unicodedata.category(c).startswith("C")
+        except UnicodeEncodeError:
+            imprimible = False
+        if not imprimible and c not in malos:
+            malos.append(c)
+    return malos
+
+
+def _cp1252(texto: str) -> bytes:
+    """Texto -> bytes WinAnsi, escapando lo que el PDF exige. Nunca reemplaza: si algo no se puede imprimir, error."""
+    malos = caracteres_no_imprimibles(texto, mayusculas=False)
+    if malos:
+        raise ErrorValidacion("El certificado no puede imprimir estos caracteres: " + " ".join(malos))
+    crudo = texto.encode("cp1252")
+    return crudo.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+
+def _trozos(palabra: str, tam: float, ancho_max: float, negrita: bool) -> list[str]:
+    """Parte una palabra que sola no entra en el renglón (sin perder caracteres)."""
+    trozos, actual = [], ""
+    for c in palabra:
+        if actual and ancho_texto(actual + c, tam, negrita) > ancho_max:
+            trozos.append(actual)
+            actual = c
+        else:
+            actual += c
+    return trozos + [actual]
+
+
+def partir_lineas(texto: str, tam: float, ancho_max: float, negrita: bool = False) -> list[str]:
+    """Renglones que entran en ancho_max. Respeta los saltos de línea; no descarta texto."""
+    lineas: list[str] = []
+    for parrafo in preparar(texto).split("\n"):
+        actual = ""
+        for palabra in parrafo.split():
+            for trozo in (_trozos(palabra, tam, ancho_max, negrita)
+                          if ancho_texto(palabra, tam, negrita) > ancho_max else [palabra]):
+                prueba = f"{actual} {trozo}".strip()
+                if actual and ancho_texto(prueba, tam, negrita) > ancho_max:
+                    lineas.append(actual)
+                    actual = trozo
+                else:
+                    actual = prueba
+        lineas.append(actual)
+    return lineas
+
+
+class _Lienzo:
+    def __init__(self) -> None:
+        self.ops: list[bytes] = []
+
+    def texto(self, x: float, y: float, texto: str, tam: float, negrita: bool = False) -> None:
+        fuente = b"/F2" if negrita else b"/F1"
+        self.ops.append(b"BT " + fuente + b" %.2f Tf %.2f %.2f Td (" % (tam, x, y) + _cp1252(texto) + b") Tj ET")
+
+    def centrado(self, y: float, texto: str, tam: float, negrita: bool = False) -> None:
+        self.texto((ANCHO - ancho_texto(texto, tam, negrita)) / 2, y, texto, tam, negrita)
+
+    def linea(self, x1: float, y1: float, x2: float, y2: float, grosor: float = 0.8) -> None:
+        self.ops.append(b"%.2f w %.2f %.2f m %.2f %.2f l S" % (grosor, x1, y1, x2, y2))
+
+    def rect(self, x: float, y: float, w: float, h: float, grosor: float = 0.8, punteado: bool = False) -> None:
+        guion = b"[3 3] 0 d " if punteado else b"[] 0 d "
+        self.ops.append(guion + b"%.2f w %.2f %.2f %.2f %.2f re S [] 0 d" % (grosor, x, y, w, h))
+
+    def gris(self, nivel: float) -> None:
+        self.ops.append(b"%.2f g" % nivel)
+
+
+def _armar_pdf(contenido: bytes, titulo: str) -> bytes:
+    objetos = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> "
+        b"/Contents 6 0 R >>" % (ANCHO, ALTO),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+        b"<< /Length %d >>\nstream\n" % len(contenido) + contenido + b"\nendstream",
+        b"<< /Title (" + _cp1252(titulo) + b") /Producer (SERMAR) >>",
+    ]
+    salida = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    posiciones = []
+    for n, obj in enumerate(objetos, 1):
+        posiciones.append(len(salida))
+        salida += b"%d 0 obj\n" % n + obj + b"\nendobj\n"
+    inicio_xref = len(salida)
+    salida += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objetos) + 1)
+    for pos in posiciones:
+        salida += b"%010d 00000 n \n" % pos
+    salida += (b"trailer\n<< /Size %d /Root 1 0 R /Info %d 0 R >>\nstartxref\n%d\n%%%%EOF\n"
+               % (len(objetos) + 1, len(objetos), inicio_xref))
+    return bytes(salida)
+
+
+def generar(datos: dict) -> bytes:
+    """datos: numero, version, fecha (dd/mm/aaaa), vehiculo_marca, dominio, reloj_numero, reloj_marca, titular,
+    licencia, precinto, observaciones. Los vacíos se imprimen como raya para completarlos a mano si hiciera falta."""
+    def v(clave: str) -> str:
+        valor = " ".join(preparar(datos.get(clave)).split())
+        return valor.upper() if valor else "—"
+
+    c = _Lienzo()
+    izq, der = MARGEN, ANCHO - MARGEN
+    y = ALTO - 70
+    c.centrado(y, NOMBRE, 30, True)
+    y -= 20
+    c.centrado(y, SUBNOMBRE, 12, True)
+    y -= 14
+    c.linea(izq + 120, y, der - 120, y, 1.2)
+    y -= 26
+    c.centrado(y, TITULO_1, 17, True)
+    y -= 20
+    c.centrado(y, TITULO_2, 13, True)
+    y -= 22
+    institucional = [l for l in (ORDENANZA, HABILITACION) if l]
+    c.centrado(y, "  ·  ".join(institucional), 8.5)
+    y -= 12
+    c.centrado(y, f"{DIRECCION}  ·  TEL. {TELEFONO}  ·  {IB}  ·  {CUIT}", 8.5)
+
+    # Número y fecha
+    y -= 34
+    numero = f"CERTIFICADO {datos.get('numero', '')}"
+    if int(datos.get("version") or 1) > 1:
+        numero += f"  (VERSIÓN {datos['version']})"
+    c.texto(izq, y, numero, 12, True)
+    etiqueta_fecha = f"FECHA: {datos.get('fecha') or '—'}"
+    c.texto(der - ancho_texto(etiqueta_fecha, 11, True), y, etiqueta_fecha, 11, True)
+    y -= 12
+
+    # Tabla de datos (dos columnas)
+    filas = [
+        (("MARCA DEL VEHÍCULO", v("vehiculo_marca")), ("DOMINIO", v("dominio"))),
+        (("N.º DE RELOJ", v("reloj_numero")), ("MARCA DEL TAXÍMETRO", v("reloj_marca"))),
+        (("TITULAR DE LA LICENCIA", v("titular")), None),
+        (("N.º DE LICENCIA", v("licencia")), ("PRECINTO", v("precinto"))),
+    ]
+    alto_fila = 38
+    mitad = (izq + der) / 2
+    for fila in filas:
+        y -= alto_fila
+        celdas = [(izq, der - izq)] if fila[1] is None else [(izq, mitad - izq), (mitad, der - mitad)]
+        for (x, w), celda in zip(celdas, fila):
+            c.rect(x, y, w, alto_fila, 0.6)
+            etiqueta, valor = celda
+            c.gris(0.35)
+            c.texto(x + 7, y + alto_fila - 12, etiqueta, 7.5, True)
+            c.gris(0)
+            tam = 12
+            while tam > 7 and ancho_texto(valor, tam, True) > w - 14:
+                tam -= 0.5
+            if ancho_texto(valor, tam, True) <= w - 14:
+                c.texto(x + 7, y + 9, valor, tam, True)
+            else:                                            # no entra ni en letra chica: dos renglones
+                renglones = partir_lineas(valor, 7, w - 14, True)
+                if len(renglones) > 2:
+                    raise ErrorValidacion(f"El dato «{etiqueta.lower()}» es demasiado largo para el certificado. "
+                                          "Acórtelo.")
+                c.texto(x + 7, y + 16, renglones[0], 7, True)
+                c.texto(x + 7, y + 7, renglones[1], 7, True)
+
+    # Observaciones: todo el texto. Si no entra a 10,5 pt se achica (hasta 8 pt); si aun así no entra en la página,
+    # se rechaza en lugar de cortarlo.
+    texto_obs = preparar(datos.get("observaciones")).strip("\n ").upper()
+    lineas_decl = partir_lineas(DECLARACION, 10, der - izq, True)
+    debajo = 30 + 14 * len(lineas_decl) + 80 + 13 + 18 + 95 + 13      # declaración, firma y sello
+    alto_max = y - 10 - debajo - PIE
+    for tam_obs in TAMANIOS_OBSERVACIONES:
+        interlineado = round(tam_obs * 1.33, 2)
+        lineas_obs = partir_lineas(texto_obs, tam_obs, der - izq - 14)
+        alto_obs = 22 + interlineado * max(2, len(lineas_obs))
+        if alto_obs <= alto_max:
+            break
+    else:
+        raise ErrorValidacion(f"Las observaciones no entran en la página del certificado ({len(lineas_obs)} renglones "
+                              "aun con letra chica). Acórtelas o use menos saltos de línea.")
+    y -= alto_obs + 10
+    c.rect(izq, y, der - izq, alto_obs, 0.6)
+    c.gris(0.35)
+    c.texto(izq + 7, y + alto_obs - 12, "OBSERVACIONES", 7.5, True)
+    c.gris(0)
+    ly = y + alto_obs - 28
+    for linea in lineas_obs:
+        c.texto(izq + 7, ly, linea, tam_obs)
+        ly -= interlineado
+
+    # Declaración técnica
+    y -= 30
+    for linea in lineas_decl:
+        c.centrado(y, linea, 10, True)
+        y -= 14
+    c.centrado(y, LEYENDA_PRECINTO, 9.5, True)
+
+    # Bloque único y centrado: firma arriba, sello abajo
+    y -= 80
+    ancho_firma = 230
+    c.linea((ANCHO - ancho_firma) / 2, y, (ANCHO + ancho_firma) / 2, y, 0.8)
+    y -= 13
+    c.centrado(y, LEYENDA_FIRMA, 9, True)
+    alto_sello, ancho_sello = 95, 190
+    y -= 18 + alto_sello
+    c.rect((ANCHO - ancho_sello) / 2, y, ancho_sello, alto_sello, 0.6, punteado=True)
+    y -= 13
+    c.centrado(y, LEYENDA_SELLO, 9, True)
+
+    if datos.get("reemplaza"):
+        c.gris(0.4)
+        c.centrado(MARGEN - 20, f"Esta versión reemplaza a la emitida el {datos['reemplaza']}.", 7.5)
+        c.gris(0)
+    return _armar_pdf(b"\n".join(c.ops), numero)

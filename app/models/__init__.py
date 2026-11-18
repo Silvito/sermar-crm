@@ -8,6 +8,7 @@ from app.models.asignacion import Asignacion, AsignacionExcepcion
 from app.models.sistema import Adjunto, AlertaRevision, Secuencia
 from app.models.taller import (MovimientoInventario, OrdenItem, OrdenTrabajo, Pago, Presupuesto, PresupuestoItem,
                                Producto, Servicio, ServicioPrecio, TransaccionEquipo)
+from app.models.tarifada import CampanaItem, CampanaTarifa, Certificado, TarifadaEvento
 from app.models.importacion import EstadoFila, EstadoLote, ImportFila, ImportLote
 from app.models import normalizacion  # noqa: F401  (registra los eventos)
 
@@ -15,4 +16,5 @@ __all__ = [
     "Base", "Usuario", "RegistroActividad", "Entidad", "Licencia", "LicenciaTitular",
     "Vehiculo", "Equipo", "Precinto", "PropiedadEquipo", "Asignacion", "AsignacionExcepcion",
     "Adjunto", "AlertaRevision", "Secuencia", "MovimientoInventario", "OrdenItem", "OrdenTrabajo", "Pago", "Presupuesto", "PresupuestoItem", "Producto", "Servicio", "ServicioPrecio", "TransaccionEquipo", "ImportLote", "ImportFila", "EstadoFila", "EstadoLote",
+    "CampanaTarifa", "CampanaItem", "Certificado", "TarifadaEvento",
 ]

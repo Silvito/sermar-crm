@@ -63,3 +63,51 @@ def cambiar_precinto(db: Session, equipo: Equipo, numero: str | None, fecha, mot
     auditoria.registrar(db, accion="precinto.colocar", usuario=actor, entidad_tipo="equipo", entidad_id=equipo.id,
                         detalle={"numero": numero, "motivo": motivo, "orden_id": orden_id})
     return nuevo
+
+
+MARCA_CORRECCION = "Corrige el precinto"      # comienzo de `observaciones` de un registro hecho por corregir_historico
+
+
+def es_correccion_historica(p: Precinto) -> bool:
+    """True si el registro corrige un número mal registrado (no es un precinto colocado de verdad en ese momento)."""
+    return (p.observaciones or "").startswith(MARCA_CORRECCION)
+
+
+def corregir_historico(db: Session, anterior: Precinto, numero: str | None, fecha, motivo: str | None,
+                       actor: Usuario | None = None, orden_id: int | None = None) -> Precinto:
+    """Corrige un precinto que ya NO está vigente (lo retiró un trabajo posterior: reparación, reinstalación…), p. ej.
+    un número mal tipeado. Se registra el número correcto en el mismo período (colocación y retiro) que el registro
+    equivocado, que queda en el historial sin cambios. El precinto vigente del taxímetro no se toca.
+    Solo se corrige el último precinto que registró la orden: uno que la propia orden ya reemplazó, no."""
+    if anterior.fecha_retiro is None:
+        raise ErrorValidacion("Ese precinto sigue vigente: se cambia con el registro común de precinto")
+    if anterior.orden_id and db.scalar(select(Precinto.id).where(Precinto.orden_id == anterior.orden_id,
+                                                                 Precinto.equipo_id == anterior.equipo_id,
+                                                                 Precinto.id > anterior.id).limit(1)):
+        raise ErrorValidacion(f"El precinto {anterior.numero} ya fue reemplazado en la propia orden y no está "
+                              "vigente: corrija el último precinto que registró la orden.")
+    numero = validar_numero_nuevo(db, numero)
+    fecha = fecha_o_none(fecha) or anterior.fecha_colocacion
+    if fecha is None:
+        raise ErrorValidacion("Indique la fecha en que se colocó el precinto")
+    if fecha > date.today():
+        raise ErrorValidacion("La fecha del precinto no puede ser futura")
+    if fecha > anterior.fecha_retiro:
+        raise ErrorValidacion(f"La fecha de colocación no puede ser posterior al retiro del precinto {anterior.numero} "
+                              f"({anterior.fecha_retiro:%d/%m/%Y})")
+    motivo = limpiar(motivo) or f"Corrección del precinto {anterior.numero}"
+    corregido = Precinto(equipo_id=anterior.equipo_id, numero=numero, fecha_colocacion=fecha,
+                         fecha_retiro=anterior.fecha_retiro, motivo=motivo, tecnico_id=actor.id if actor else None,
+                         orden_id=orden_id,
+                         observaciones=f"{MARCA_CORRECCION} {anterior.numero} (registrado por error). Ya estaba "
+                                       "retirado por un trabajo posterior: el precinto vigente no se modificó.")
+    db.add(corregido)
+    db.flush()
+    actual = vigente(db, anterior.equipo_id)
+    auditoria.registrar(db, accion="precinto.corregir", usuario=actor, entidad_tipo="equipo",
+                        entidad_id=anterior.equipo_id,
+                        detalle={"anterior": anterior.numero, "anterior_id": anterior.id, "numero": numero,
+                                 "nuevo_id": corregido.id, "fecha_colocacion": fecha.isoformat(),
+                                 "fecha_retiro": anterior.fecha_retiro.isoformat(), "motivo": motivo,
+                                 "orden_id": orden_id, "vigente_sin_cambios": actual.numero if actual else None})
+    return corregido

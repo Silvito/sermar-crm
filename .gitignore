@@ -9,3 +9,6 @@ Clientes*.xlsx
 *.db
 *.db-wal
 *.db-shm
+# Modelo original del certificado (Word): tiene datos del taller y metadatos personales. Queda solo en la PC;
+# el sistema no lo usa (el certificado lo genera app/services/certificado_pdf.py).
+docs/CERTIFICADO_MODELO.doc
