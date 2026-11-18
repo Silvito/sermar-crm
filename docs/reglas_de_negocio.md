@@ -56,7 +56,40 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 ## Permisos
 - **Administrador:** todo. **Operador:** operación diaria; no cambia tarifas, no anula pagos, no autoriza excepciones, no reabre órdenes, no importa ni hace backups.
 
+## Tarifadas y certificados (0.5.0)
+| Regla | Dónde |
+|---|---|
+| Un renglón por taxímetro y campaña (no se repite) | BD (`uq_campana_items_campana_equipo`) + Servicio |
+| La tarifada se registra eligiendo una **orden de trabajo de cambio de tarifa** del mismo taxímetro y la misma licencia, «listo para entregar» o «entregado», con el precinto registrado en la orden desde el inicio de la campaña. La orden es la única fuente del precinto: la tarifada no registra otro. La fecha de la tarifada es la de colocación del precinto | Servicio (`tarifadas.registrar_tarifada`, `problema_de_orden`) |
+| Una orden respalda un solo renglón de campaña | BD (`uq_campana_items_orden_id`) + Servicio |
+| Al vincularla, la orden tiene que estar a nombre del titular vigente de la licencia; una orden vinculada ya no cambia de cliente. Si la licencia cambia de titular después, el certificado se emite al titular vigente | Servicio (`problema_de_orden`, `ordenes.vincular`) |
+| La campaña no puede empezar en una fecha futura (ninguna orden podría respaldarla: el precinto se coloca desde el inicio y no se registran precintos futuros) | Servicio (`crear_campana`) |
+| Cada indicador del panel cuenta exactamente lo que lista su enlace (misma condición) | Servicio (`tarifadas.INDICADORES`) |
+| El PDF imprime todo lo registrado: no corta las observaciones (achica la letra y, si no entran, avisa) ni reemplaza caracteres (los que la fuente no puede imprimir se rechazan al validar). Los datos se imprimen en mayúsculas | Servicio (`certificado_pdf`, `tarifadas._limpiar_datos`) |
+| Una orden vinculada a una tarifada no se cancela ni se elimina | BD (FK + triggers `trg_ordenes_tarifada_*`) + Servicio (`ordenes.cambiar_estado`, `resumen_eliminacion`) |
+| Una orden vinculada solo pasa entre «listo para entregar» y «entregado» (no retrocede). Para corregir el precinto, un administrador la reabre como «listo para entregar», registra el precinto correcto y se genera una versión nueva del certificado. Emitir o generar una versión exige la orden en uno de esos dos estados; la versión anterior conserva su copia, PDF y huella | BD (trigger `trg_ordenes_tarifada_estado`) + Servicio (`ordenes.cambiar_estado`, `tarifadas._orden_habilitada`) |
+| El precinto del certificado sale de la orden (no se edita en el formulario). La copia guarda número de orden, precinto y fecha de colocación (el número de orden no se imprime). Si la orden corrige el precinto, el certificado emitido no cambia: se genera una versión nueva con motivo, que toma el precinto corregido (la orden tiene que estar lista para entregar o entregada) | Servicio |
+| El taxímetro tiene que seguir instalado en la licencia del renglón para registrar la tarifada o emitir (no se certifica el equipo de otro cliente) | Servicio |
+| Para emitir, el precinto registrado en la orden tiene que seguir siendo el vigente del taxímetro. Si una reparación o reinstalación posterior lo reemplazó, la emisión se bloquea con un mensaje que indica el precinto de la orden, el instalado y su procedencia; el sistema no reemplaza solo el precinto de la orden ni toca la orden o los certificados. La ficha de la tarifada muestra la diferencia | Servicio (`tarifadas._precinto_instalado`, `precinto_distinto`) |
+| El precinto de una orden vinculada se corrige desde la orden. Si sigue vigente, se registra el correcto como siempre (retira el anterior). Si ya lo retiró un trabajo posterior, la corrección es **histórica**: se registra el número correcto en el mismo período, el registro equivocado queda en el historial y el precinto vigente no se toca (actividad `precinto.corregir`: anterior, nuevo, motivo, usuario y fecha). Solo se corrige el último precinto de la orden | Servicio (`ordenes.registrar_cambio_precinto`, `precintos.corregir_historico`) |
+| Versión nueva del certificado: si la orden no cambió el precinto, se permite aunque haya habido una reparación. Si lo cambió, se permite cuando el nuevo sigue vigente o es una corrección histórica; se rechaza si la orden colocó un precinto nuevo y ese precinto ya fue retirado | Servicio (`tarifadas.corregir`) |
+| El certificado se emite a nombre del titular **actual** de la licencia; la orden conserva su titular y la tarifada su orden | Servicio |
+| La fecha de inicio de una campaña no se modifica (no hay corrección administrativa de fechas) | — |
+| El certificado se emite después de la tarifada; uno vigente por renglón | BD (`uq_certificados_item_vigente`) + Servicio |
+| Numeración `AAAA-0001` por año, transaccional (`secuencias`, clave `certificado`); un número vigente | BD (`uq_certificados_numero_vigente`, `uq_certificados_numero_version`) |
+| El certificado guarda la copia de los datos y el PDF; no se modifica ni se borra | BD (triggers `trg_certificados_*`, migración 0005) |
+| Corregir = versión nueva con motivo; la anterior queda «reemplazada» y congelada. Firmado o entregado: solo administrador | Servicio + BD |
+| Estados en orden: generado → enviado → presentado → firmado → entregado. «Presentado» se acepta sin envío registrado (queda anotado). Reenviar no cambia el estado | Servicio (`tarifadas.avanzar`, UPDATE condicional) |
+| Abrir WhatsApp no registra nada; el envío lo confirma el operador. Sin teléfono válido no se registra un envío | Servicio + ruta GET sin escritura |
+| El teléfono se guarda en `entidades.whatsapp` (10 cifras: área + número, sin 0 ni 15) | Servicio (`tarifadas.normalizar_telefono`) |
+| Datos corregidos a mano quedan solo en el certificado (marcados); la marca del vehículo o del taxímetro se guarda en la ficha solo si estaba vacía | Servicio |
+| Historial de eventos con fecha y usuario; no se modifica ni se borra | BD (triggers `trg_tarifada_eventos_*`) |
+| Renglón quitado de la campaña con motivo (no se borra); no si ya tiene certificado | Servicio |
+| PDF y pantallas exigen sesión; POST con CSRF | Rutas |
+
 ## Migraciones
+- `0005` agrega `campanas_tarifa`, `campana_items` (con `orden_id` único hacia `ordenes_trabajo`), `certificados`, `tarifada_eventos` y los triggers de conservación. No modifica columnas ni datos de tablas existentes; agrega tres triggers sobre `ordenes_trabajo` (una orden vinculada no se borra, no se cancela y solo puede estar «listo para entregar» o «entregado»). **Atención:** una migración futura que recree `certificados`, `tarifada_eventos` u `ordenes_trabajo` en modo *batch* debe volver a crear sus triggers (los tres de `ordenes_trabajo`, los tres de `certificados` y los dos de `tarifada_eventos`); `tests/test_migraciones.py::test_triggers_de_conservacion_presentes` falla si alguno se pierde.
+  La `0005` corre dentro de un `SAVEPOINT` (en SQLite, una transacción real: un error no deja nada a medias). Si encuentra restos de un intento anterior cortado, los limpia solo si tienen exactamente la estructura esperada y están vacíos; si no, se detiene sin tocar nada. Al terminar verifica tablas, columnas, claves foráneas, índices y triggers (`tests/test_migracion_0005.py`).
 - `0004` reemplaza el índice único «una asignación vigente por licencia» por uno común (sin tocar datos).
 - `0003` convierte los vínculos `orden_id` / `transaccion_id` en claves foráneas y completa la propiedad de los equipos instalados según la regla del titular.
   Al arrancar, si hay migraciones pendientes, se hace antes un backup `sermar_premigracion_*`.

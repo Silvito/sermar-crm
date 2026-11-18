@@ -70,7 +70,7 @@ def unidades(request: Request, entidad_id: str = "", db: Session = Depends(get_d
 
 @router.get("/nueva")
 def nueva(request: Request, entidad_id: str = "", licencia_id: str = "", equipo_id: str = "", asignacion_id: str = "",
-          db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+          tipo: str = "", db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     from app.models import Asignacion, Licencia
     from app.services import entidades
     seleccion = ""
@@ -82,7 +82,7 @@ def nueva(request: Request, entidad_id: str = "", licencia_id: str = "", equipo_
             licencia_id = str(lics[0].id)
     lic = db.get(Licencia, int(licencia_id)) if licencia_id.isdigit() else None
     datos = {"licencia_numero": lic.numero if lic else "", "equipo_id": equipo_id, "tecnico_id": usuario.id,
-             "entidad_id": "" if lic else entidad_id}
+             "entidad_id": "" if lic else entidad_id, "tipo": tipo if tipo in TipoOrden.TODOS else ""}
     ctx_cliente = _contexto_unidades(db, int(entidad_id) if entidad_id.isdigit() and not lic else None)
     return render(request, "ordenes/form.html", usuario, datos=datos, error=None, seccion="ordenes",
                   tipos=TipoOrden.TODOS, **opciones(db), **ctx_cliente,
@@ -106,6 +106,8 @@ def crear(request: Request, datos: dict = Depends(form_datos), db: Session = Dep
 @router.get("/{id_}")
 def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     o = o404(db, OrdenTrabajo, id_)
+    from app.services import tarifadas
+    tarifada = svc.tarifada_vinculada(db, o)
     presup = list(db.scalars(select(Presupuesto).where(Presupuesto.entidad_id == o.entidad_id)
                              .order_by(Presupuesto.id.desc())))
     return render(request, "ordenes/detalle.html", usuario, o=o, seccion="ordenes", saldo=pagos.saldo_orden(db, o),
@@ -114,11 +116,16 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
                   # se pueden cargar los aprobados, estén o no ya vinculados a esta orden, mientras la orden no tenga renglones
                   presupuestos_aprobados=([p for p in presup if p.estado == EstadoPresupuesto.APROBADO
                                            and (not p.orden_id or p.orden_id == id_)] if not o.items and not o.cerrada else []),
-                  adjuntos=adjuntos.listar(db, "orden", id_), estados=EstadoOrden.TODOS, formas=FormaPago.TODOS,
+                  adjuntos=adjuntos.listar(db, "orden", id_),
+                  estados=svc.ESTADOS_CON_TARIFADA if tarifada else EstadoOrden.TODOS, formas=FormaPago.TODOS,
                   tipos_pago=TipoPago.TODOS, precinto_vigente=_precinto(db, o), **opciones(db),
                   **_contexto_unidades(db, o.entidad_id, _unidad_actual(db, o)),
                   **_contexto_licencia(db, o.licencia.numero if o.licencia else "", _unidad_actual(db, o)),
-                  unidades=asignaciones.unidades_vigentes(db, o.licencia_id) if o.licencia_id else [])
+                  unidades=asignaciones.unidades_vigentes(db, o.licencia_id) if o.licencia_id else [],
+                  tarifada=tarifada, certificados_tarifada=tarifadas.versiones(db, tarifada.id) if tarifada else [],
+                  precinto_de_la_orden=svc.precinto_de_la_orden(db, o) if tarifada else None,
+                  precinto_historico=svc.precinto_reemplazado_despues(db, o),
+                  etiquetas_certificado=tarifadas.ETIQUETA_ESTADO)
 
 
 def _unidad_actual(db, o) -> str:

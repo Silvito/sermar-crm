@@ -1,0 +1,143 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}{{ titular.nombre_completo }} · {{ it.campana.nombre }}{% endblock %}
+{% block contenido %}
+{% macro campos_certificado(d) -%}
+<div class="cuadricula">
+  {{ m.campo("fecha", "Fecha", d, "date", requerido=true) }}
+  {{ m.campo("vehiculo_marca", "Marca del vehículo", d) }}
+  {{ m.campo("dominio", "Dominio", d) }}
+  {{ m.campo("reloj_numero", "N.º de reloj", d, requerido=true) }}
+  {{ m.campo("reloj_marca", "Marca del taxímetro", d) }}
+  {{ m.campo("titular", "Titular de la licencia", d, requerido=true) }}
+  {{ m.campo("licencia", "N.º de licencia", d, requerido=true) }}
+  <label class="campo">Precinto (de la orden de trabajo)
+    <input value="{{ precinto_orden.numero if precinto_orden else '' }}" readonly disabled>
+    <small>Sale de la orden {{ it.orden.numero if it.orden else '' }}. Si está mal, se corrige en la orden.</small></label>
+</div>
+<label class="campo">Observaciones<textarea name="observaciones" maxlength="400">{{ d.get('observaciones') or '' }}</textarea>
+  <small>Viene escrito «CAMBIO DE TARIFA». Se puede dejar así o reemplazar por un texto propio. En el certificado
+    todos los datos se imprimen en MAYÚSCULAS; se pueden usar tildes, ñ, º y signos habituales (no emojis). Si el texto
+    es muy largo, la letra se achica; si no entra en la página, el sistema avisa y no lo corta.</small></label>
+{%- endmacro %}
+{% macro paso(cert, accion, texto, confirmar, clase='') -%}
+<form method="post" action="/tarifadas/certificados/{{ cert.id }}/estado" style="margin:0" data-confirmar="{{ confirmar }}">{{ m.csrf(request) }}
+  <input type="hidden" name="accion" value="{{ accion }}"><button class="boton {{ clase }}" type="submit">{{ texto }}</button></form>
+{%- endmacro %}
+<div class="encabezado"><div><h1><a href="/clientes/{{ titular.id }}">{{ titular.nombre_completo }}</a></h1>
+  <p class="sub"><a href="/tarifadas/campanas/{{ it.campana_id }}">{{ it.campana.nombre }}</a> ·
+    licencia {{ m.chapa(it.licencia.numero, href='/licencias/' ~ it.licencia_id) }} · {{ m.chapa(dominio, href=None) if dominio }}
+    reloj {{ m.chapa(it.equipo.id_reloj, 'reloj', '/equipos/' ~ it.equipo_id) }}</p></div>
+  <span class="situacion s-{{ situacion }}">{{ situaciones[situacion] }}</span></div>
+
+{% set orden = ['generado', 'enviado', 'presentado', 'firmado', 'entregado'] %}
+{% set pos = orden.index(cert.estado) if cert else -1 %}
+<ol class="pasos" aria-label="Avance">
+  <li class="{{ 'hecho' if it.estado == 'tarifada' else ('actual' if it.estado == 'pendiente') }}">Tarifada</li>
+  {% for e, texto in [('generado', 'Certificado'), ('enviado', 'Enviado por WhatsApp'), ('presentado', 'Presentado impreso'), ('firmado', 'Firmado y sellado'), ('entregado', 'Entregado')] %}
+  <li class="{{ 'hecho' if pos >= loop.index0 else ('actual' if pos + 1 == loop.index0 and it.estado == 'tarifada') }}">{{ texto }}</li>{% endfor %}
+</ol>
+
+<div class="dos">
+<section class="tarjeta"><h2 style="margin-top:0">Teléfono para WhatsApp</h2>
+  {% if telefono %}<p>{{ telefono }} <span class="sub">(ficha del cliente)</span></p>
+  {% else %}<p class="mensaje aviso" style="margin-bottom:.5rem">El cliente no tiene un teléfono válido cargado: queda <strong>pendiente de contacto</strong>. El certificado se puede generar igual.</p>{% endif %}
+  <form method="post" action="/tarifadas/items/{{ it.id }}/telefono" class="barra-filtros" style="margin:0">{{ m.csrf(request) }}
+    <input name="telefono" type="tel" inputmode="tel" placeholder="Código de área y número (ej. 297 4990001)" aria-label="Teléfono" required>
+    <button class="boton sec" type="submit">{{ 'Cambiar' if telefono else 'Guardar en la ficha' }}</button></form>
+  <p class="sub" style="margin-bottom:0">Se guarda en la ficha del cliente y sirve para las próximas campañas.</p>
+</section>
+
+<section class="tarjeta"><h2 style="margin-top:0">Tarifada</h2>
+{% if it.estado == 'pendiente' %}
+  <p class="sub" style="margin-top:0">La tarifada se registra con la <strong>orden de trabajo de cambio de tarifa</strong>: el precinto y la fecha salen de esa orden (acá no se carga otro precinto).</p>
+  {% if ordenes_sirven %}
+  <form method="post" action="/tarifadas/items/{{ it.id }}/tarifada">{{ m.csrf(request) }}
+    {% if ordenes_sirven|length == 1 %}{% set o = ordenes_sirven[0] %}
+      <p>Orden sugerida: <a href="/ordenes/{{ o.id }}">{{ o.numero }}</a> ({{ o.estado|replace('_', ' ') }})</p>
+      <input type="hidden" name="orden_id" value="{{ o.id }}">
+    {% else %}
+      <label class="campo">Orden de cambio de tarifa *<select name="orden_id" required><option value="">— Elija la orden —</option>
+        {% for o in ordenes_sirven %}<option value="{{ o.id }}">{{ o.numero }} · {{ o.estado|replace('_', ' ') }} · ingreso {{ o.fecha_ingreso|fecha }}</option>{% endfor %}</select>
+        <small>Hay varias órdenes que sirven: elija la del trabajo de esta campaña.</small></label>
+    {% endif %}
+    <button class="boton" type="submit">Registrar la tarifada con esta orden</button></form>
+  {% else %}
+  <p class="mensaje aviso" style="margin-bottom:.5rem">No hay ninguna orden de cambio de tarifa de este taxímetro lista para entregar o entregada, con el precinto registrado desde el inicio de la campaña.</p>
+  {% endif %}
+  {% for o, problema in ordenes_en_curso %}<p class="sub">· <a href="/ordenes/{{ o.id }}">{{ o.numero }}</a>: {{ problema }}</p>{% endfor %}
+  {% if not ordenes_sirven and not ordenes_en_curso %}
+  <p><a class="boton sec" href="/ordenes/nueva?asignacion_id={{ it.asignacion_id or '' }}&licencia_id={{ it.licencia_id }}&equipo_id={{ it.equipo_id }}&tipo=cambio_tarifa">Crear orden de cambio de tarifa</a></p>
+  {% endif %}
+  <details class="plegable"><summary>Quitar de la campaña</summary>
+    <form method="post" action="/tarifadas/items/{{ it.id }}/excluir" class="barra-filtros" data-confirmar="¿Quitar este taxímetro de la campaña? Queda registrado con el motivo.">{{ m.csrf(request) }}
+      <input name="motivo" required placeholder="Motivo (ej.: el taxímetro ya no está en servicio)" aria-label="Motivo"><button class="boton peligro chico" type="submit">Quitar</button></form></details>
+{% elif it.estado == 'tarifada' %}
+  <p>Realizada el {{ it.tarifada_fecha|fecha }}{% if it.orden %} · orden <a href="/ordenes/{{ it.orden_id }}">{{ it.orden.numero }}</a>{% endif %}{% if precinto_orden %} · precinto {{ m.chapa(precinto_orden.numero) }}{% endif %}.</p>
+  {% if precinto_distinto %}{% set d = precinto_distinto %}
+  <div class="mensaje aviso" data-aviso="precinto-distinto">
+    <p style="margin:0">El precinto instalado hoy en el taxímetro no es el registrado en la orden de la tarifada.{% if not cert %} <strong>El certificado no puede emitirse hasta resolver la diferencia.</strong>{% endif %}</p>
+    <ul style="margin:.4rem 0 0">
+      <li><strong>Precinto registrado en la orden de trabajo</strong> ({{ it.orden.numero }}): {{ m.chapa(d.historico.numero) }}{% if d.historico.fecha_colocacion %}, colocado el {{ d.historico.fecha_colocacion|fecha }}{% endif %}{% if d.historico.fecha_retiro %}, retirado el {{ d.historico.fecha_retiro|fecha }}{% endif %}</li>
+      <li><strong>Precinto instalado hoy</strong>: {% if d.vigente %}{{ m.chapa(d.vigente.numero) }} ({{ d.procedencia }}){% else %}ninguno registrado{% endif %}</li>
+    </ul>
+    <p class="sub" style="margin:.4rem 0 0">Si el precinto de la orden está mal registrado, corríjalo desde la orden de trabajo: se corrige el registro de la orden y el precinto instalado hoy no se toca.</p>
+  </div>{% endif %}
+{% else %}
+  <p>Quitado de la campaña. Motivo: {{ it.motivo_exclusion }}</p>
+{% endif %}
+</section>
+</div>
+
+{% if it.estado == 'tarifada' and not cert %}
+<h2>Generar el certificado</h2>
+<form method="post" action="/tarifadas/items/{{ it.id }}/certificado" class="tarjeta">{{ m.csrf(request) }}
+  <p style="margin-top:0" class="sub">Los datos vienen de las fichas. Si falta o está mal algo, corríjalo acá: queda en el certificado
+    (si la ficha no tenía la marca del vehículo o del taxímetro, también se guarda en la ficha).</p>
+  {{ campos_certificado(datos) }}
+  {% if not telefono %}<label class="campo">Teléfono para WhatsApp (opcional)<input name="telefono" type="tel" inputmode="tel" placeholder="ej. 297 4990001"><small>Si lo carga, se guarda en la ficha del cliente.</small></label>{% endif %}
+  <button class="boton" type="submit">Generar certificado PDF</button>
+</form>
+{% endif %}
+
+{% if cert %}
+<h2>Certificado {{ cert.identificador }}</h2>
+<section class="tarjeta">
+  <p style="margin-top:0">{{ etiquetas[cert.estado]|capitalize }} · emitido el {{ cert.fecha_emision|fecha }}.
+    <a href="/tarifadas/certificados/{{ cert.id }}">Ver los datos usados</a></p>
+  <div class="acciones">
+    <a class="boton sec" href="/tarifadas/certificados/{{ cert.id }}/pdf" target="_blank" rel="noopener">Ver PDF</a>
+    <a class="boton sec" href="/tarifadas/certificados/{{ cert.id }}/pdf?descargar=1">Descargar PDF</a>
+    {% if telefono %}<a class="boton sec" href="/tarifadas/certificados/{{ cert.id }}/whatsapp" target="_blank" rel="noopener">Abrir WhatsApp con el mensaje</a>{% endif %}
+  </div>
+  {% if telefono and cert.estado in ('generado', 'enviado') %}<p class="sub">Abrir WhatsApp <strong>no</strong> registra el envío. Descargue el PDF, adjúntelo en la conversación, envíelo y después confírmelo acá abajo.</p>{% endif %}
+  <div class="acciones" style="margin-top:.75rem">
+  {% if cert.estado == 'generado' and telefono %}{{ paso(cert, 'enviado', 'Confirmo que lo envié por WhatsApp', '¿Confirma que envió el certificado por WhatsApp?') }}{% endif %}
+  {% if cert.estado == 'enviado' %}{{ paso(cert, 'enviado', 'Registrar un reenvío', '¿Registrar que lo volvió a enviar?', 'sec') }}{% endif %}
+  {% if cert.estado in ('generado', 'enviado') %}{{ paso(cert, 'presentado', 'El cliente trajo el certificado impreso', '¿El cliente presentó el certificado impreso?') }}{% endif %}
+  {% if cert.estado == 'presentado' %}{{ paso(cert, 'firmado', 'Firmado y sellado', '¿Confirma que el certificado ya tiene la firma y el sello?') }}{% endif %}
+  {% if cert.estado == 'firmado' %}{{ paso(cert, 'entregado', 'Entregado al cliente', '¿Confirma que se lo entregó al cliente?') }}{% endif %}
+  </div>
+</section>
+{% if cert.estado not in ('firmado', 'entregado') or usuario.es_admin %}
+<details class="plegable"><summary>Corregir el certificado (genera una versión nueva)</summary>
+  <form method="post" action="/tarifadas/certificados/{{ cert.id }}/corregir" class="tarjeta">{{ m.csrf(request) }}
+    <p style="margin-top:0" class="sub">La versión actual se conserva tal cual. La nueva lleva el mismo número con «v{{ cert.version + 1 }}» y vuelve a empezar el seguimiento (envío, presentación, firma y entrega).</p>
+    {{ campos_certificado(cert.datos) }}
+    <label class="campo">Motivo de la corrección *<input name="motivo" required></label>
+    <button class="boton" type="submit" data-confirmar="¿Generar una nueva versión del certificado?">Generar nueva versión</button>
+  </form></details>
+{% endif %}
+{% endif %}
+
+{% if versiones %}<h2>Versiones del certificado</h2>
+<div class="tabla-caja"><table><thead><tr><th>Certificado</th><th>Emitido</th><th>Estado</th><th>Motivo de la corrección</th><th></th></tr></thead><tbody>
+{% for v in versiones %}<tr><td><a href="/tarifadas/certificados/{{ v.id }}">{{ v.identificador }}</a></td><td>{{ v.fecha_emision|fecha }}</td>
+<td>{{ etiquetas[v.estado] }}{% if not v.vigente %} <span class="etiqueta">reemplazado el {{ v.reemplazado_en|fechahora }}</span>{% endif %}</td>
+<td>{{ v.motivo_correccion or '' }}</td><td><a class="boton sec chico" href="/tarifadas/certificados/{{ v.id }}/pdf" target="_blank" rel="noopener">PDF</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+<h2>Historial</h2>
+<div class="tabla-caja">{% if eventos %}<table><thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th><th>Usuario</th></tr></thead><tbody>
+{% for e in eventos %}<tr><td>{{ e.fecha|fechahora }}</td><td>{{ e.tipo|replace('_', ' ')|capitalize }}</td><td>{{ e.detalle or '' }}</td><td>{{ e.usuario_nombre }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">Sin movimientos.</p>{% endif %}</div>
+{% endblock %}

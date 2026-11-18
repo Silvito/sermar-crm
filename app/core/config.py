@@ -16,7 +16,7 @@ from app.core.errores import ErrorValidacion
 
 APP_NOMBRE = "SERMAR"
 APP_SUBTITULO = "Gestión integral de taller"
-APP_VERSION = "0.4.5"
+APP_VERSION = "0.5.0"
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -72,6 +72,11 @@ class Rutas:
     @property
     def settings_file(self) -> Path:
         return self.config / "settings.json"
+
+    @property
+    def taller_file(self) -> Path:
+        """Datos del taller que imprime el certificado (nombre, domicilio, CUIT…). Local: nunca se versiona."""
+        return self.config / "taller.json"
 
     @property
     def secret_file(self) -> Path:
