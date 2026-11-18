@@ -40,7 +40,9 @@
 
 <div class="dos">
 <section class="tarjeta"><h2 style="margin-top:0">Teléfono para WhatsApp</h2>
-  {% if telefono %}<p>{{ telefono }} <span class="sub">(ficha del cliente)</span></p>
+  {% if telefono and recepcion %}<p>{{ telefono }} <span class="sub">(contacto de la <a href="/recepciones/{{ recepcion.id }}">recepción digital N.º {{ recepcion.id }}</a>: {{ recepcion.nombre_informado }}, {{ recepcion.relacion_legible|lower }})</span></p>
+  <p class="sub">El certificado de esta tarifada se envía a este número. {% if telefono_ficha %}En la ficha del cliente figura {{ telefono_ficha }}{% else %}La ficha del cliente no tiene teléfono{% endif %}: no se modifica. Para cambiar el contacto de esta operación, corríjalo en la recepción.</p>
+  {% elif telefono %}<p>{{ telefono }} <span class="sub">(ficha del cliente)</span></p>
   {% else %}<p class="mensaje aviso" style="margin-bottom:.5rem">El cliente no tiene un teléfono válido cargado: queda <strong>pendiente de contacto</strong>. El certificado se puede generar igual.</p>{% endif %}
   <form method="post" action="/tarifadas/items/{{ it.id }}/telefono" class="barra-filtros" style="margin:0">{{ m.csrf(request) }}
     <input name="telefono" type="tel" inputmode="tel" placeholder="Código de área y número (ej. 297 4990001)" aria-label="Teléfono" required>

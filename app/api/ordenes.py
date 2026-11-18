@@ -106,7 +106,7 @@ def crear(request: Request, datos: dict = Depends(form_datos), db: Session = Dep
 @router.get("/{id_}")
 def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     o = o404(db, OrdenTrabajo, id_)
-    from app.services import tarifadas
+    from app.services import recepciones, tarifadas
     tarifada = svc.tarifada_vinculada(db, o)
     presup = list(db.scalars(select(Presupuesto).where(Presupuesto.entidad_id == o.entidad_id)
                              .order_by(Presupuesto.id.desc())))
@@ -125,7 +125,7 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
                   tarifada=tarifada, certificados_tarifada=tarifadas.versiones(db, tarifada.id) if tarifada else [],
                   precinto_de_la_orden=svc.precinto_de_la_orden(db, o) if tarifada else None,
                   precinto_historico=svc.precinto_reemplazado_despues(db, o),
-                  etiquetas_certificado=tarifadas.ETIQUETA_ESTADO)
+                  etiquetas_certificado=tarifadas.ETIQUETA_ESTADO, recepcion=recepciones.de_orden(db, id_))
 
 
 def _unidad_actual(db, o) -> str:

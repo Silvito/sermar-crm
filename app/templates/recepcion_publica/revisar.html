@@ -1,0 +1,29 @@
+{% extends "recepcion_publica/base_publica.html" %}
+{% block titulo %}Revisá tus datos{% endblock %}
+{% block publico %}
+<h1>Revisá tus datos</h1>
+<p class="mensaje aviso">{{ texto_revision }}</p>
+{% if error %}<p class="mensaje error" role="alert">{{ error }}</p>{% endif %}
+<dl class="publica-datos">
+  <dt>Licencia</dt><dd>{{ d.licencia }}</dd>
+  <dt>Patente</dt><dd>{{ d.patente }}</dd>
+  <dt>Nombre y apellido</dt><dd>{{ d.nombre }}</dd>
+  <dt>WhatsApp</dt><dd>{{ d.telefono }}</dd>
+  <dt>Relación con el vehículo</dt><dd>{{ relaciones.get(d.relacion, d.relacion) }}</dd>
+  {% if d.relacion == 'otro' %}<dt>Detalle</dt><dd>{{ d.relacion_detalle }}</dd>{% endif %}
+</dl>
+<details class="plegable" open><summary>Aviso de privacidad</summary>
+  <div class="aviso-privacidad">{% for parrafo in aviso.split('\n\n') %}<p>{{ parrafo }}</p>{% endfor %}</div>
+</details>
+<form method="post" action="/recepcion/confirmar" class="publica-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <input type="hidden" name="comprobante" value="{{ comprobante }}">
+  <label class="acepto"><input type="checkbox" name="acepto" value="1" required> {{ texto_aceptacion }}</label>
+  <button type="submit" class="boton grande">Confirmar y enviar</button>
+</form>
+<form method="post" action="/recepcion/corregir" class="publica-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <input type="hidden" name="comprobante" value="{{ comprobante }}">
+  <button type="submit" class="boton sec grande">Volver y corregir</button>
+</form>
+{% endblock %}

@@ -98,13 +98,15 @@ def item(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usu
     it = o404(db, CampanaItem, id_)
     cert = svc.certificado_vigente(db, it.id)
     titular = db.get(Entidad, it.entidad_id)
-    telefono = svc.telefono_de(titular)
+    telefono, origen_telefono = svc.contacto_de(db, it, it.entidad_id)
+    from app.services.recepciones import de_orden
+    recepcion = de_orden(db, it.orden_id) if origen_telefono == svc.ORIGEN_RECEPCION else None
     sirven, en_curso = svc.ordenes_para(db, it) if it.estado == "pendiente" else ([], [])
     return render(request, "tarifadas/item.html", usuario, seccion="tarifadas", it=it, cert=cert, titular=titular,
                   ordenes_sirven=sirven, ordenes_en_curso=en_curso,
                   precinto_orden=svc.precinto_de_orden(db, it.orden_id, it.equipo_id),
                   precinto_distinto=svc.precinto_distinto(db, it),
-                  telefono=telefono, situacion=svc.situacion_de(it, cert, telefono), situaciones=svc.SITUACIONES,
+                  telefono=telefono, origen_telefono=origen_telefono, recepcion=recepcion, telefono_ficha=svc.telefono_de(titular), situacion=svc.situacion_de(it, cert, telefono), situaciones=svc.SITUACIONES,
                   datos=svc.datos_actuales(db, it) if it.estado == "tarifada" and cert is None else {},
                   dominio=svc.dominio_actual(db, it), versiones=svc.versiones(db, it.id),
                   eventos=svc.historial(db, it.id), etiquetas=svc.ETIQUETA_ESTADO, hoy=date.today().isoformat())

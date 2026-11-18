@@ -16,7 +16,7 @@ from app.core.dinero import formatear_pesos as _pesos
 from app.core.errores import ErrorValidacion
 from app.core.texto import normalizar_codigo
 from app.models import (Asignacion, CampanaItem, Entidad, Equipo, Licencia, MovimientoInventario, OrdenItem, OrdenTrabajo, Pago, Precinto,
-                        Presupuesto, TransaccionEquipo, Usuario, Vehiculo)
+                        Presupuesto, Recepcion, TransaccionEquipo, Usuario, Vehiculo)
 from app.models.constantes import EstadoOrden, EstadoPresupuesto, TipoItem, TipoMovimiento, TipoOrden
 from app.services import adjuntos, asignaciones, auditoria, inventario, items as svc_items, pagos as svc_pagos, precintos
 from app.services.comun import Pagina, contiene, fecha_o_none, filtro_palabras, limpiar, paginar, texto_libre
@@ -387,6 +387,7 @@ def resumen_eliminacion(db: Session, orden: OrdenTrabajo) -> dict:
         "compraventas": _contar(db, TransaccionEquipo, TransaccionEquipo.orden_id == orden.id),
         "movimientos": _contar(db, MovimientoInventario, MovimientoInventario.orden_id == orden.id),
         "saldo_pendiente": max(saldo["saldo"], 0), "cerrada": orden.cerrada, "bloqueos": [],
+        "recepciones": _contar(db, Recepcion, Recepcion.orden_id == orden.id),
     }
     if t := tarifada_vinculada(db, orden):
         r["bloqueos"].append(f"La orden respalda la tarifada de «{t.campana.nombre}» y su certificado (es la fuente del "
@@ -425,6 +426,8 @@ def eliminar(db: Session, orden: OrdenTrabajo, actor: Usuario, devolver_stock: b
                 inventario.mover(db, i.producto_id, TipoMovimiento.DEVOLUCION_ORDEN, i.cantidad, actor,
                                  motivo=f"Orden {numero} eliminada: repuestos devueltos")
     # el historial real se conserva, sin orden asociada
+    from app.services.recepciones import desvincular_orden_eliminada
+    desvincular_orden_eliminada(db, oid, numero, actor)        # la recepción vuelve a «lista para generar OT»
     db.execute(update(MovimientoInventario).where(MovimientoInventario.orden_id == oid).values(orden_id=None))
     db.execute(update(Precinto).where(Precinto.orden_id == oid).values(orden_id=None))
     db.execute(update(Asignacion).where(Asignacion.orden_id == oid).values(orden_id=None))

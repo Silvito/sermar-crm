@@ -15,3 +15,16 @@
 document.addEventListener("click", function (e) {
   if (e.target.closest("[data-imprimir]")) window.print();
 });
+// Campo que se muestra solo con cierta opción elegida (p. ej. «Otro» en la recepción digital).
+// Sin JavaScript el campo queda siempre visible; el servidor valida igual.
+(function () {
+  var cajas = document.querySelectorAll("[data-mostrar-si]");
+  Array.prototype.forEach.call(cajas, function (caja) {
+    var form = caja.closest("form");
+    var control = form && form.querySelector('[name="' + caja.getAttribute("data-mostrar-si") + '"]');
+    if (!control) return;
+    var actualizar = function () { caja.hidden = control.value !== caja.getAttribute("data-valor"); };
+    control.addEventListener("change", actualizar);
+    actualizar();
+  });
+})();

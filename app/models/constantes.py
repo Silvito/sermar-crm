@@ -212,3 +212,40 @@ class EventoTarifada:
     EXCLUIDO = "excluido"
     TODOS = (INCORPORADO, TARIFADA, CERTIFICADO, TELEFONO, DATOS, ENVIADO, REENVIADO, PRESENTADO, FIRMADO,
              ENTREGADO, CORREGIDO, EXCLUIDO)
+
+
+class EstadoRecepcion:
+    """Recepción digital (formulario público del QR). Una recepción NO es una orden de trabajo."""
+    PENDIENTE = "pendiente"            # recién recibida, sin observaciones
+    PARA_REVISAR = "para_revisar"      # hay algo que verificar (licencia, patente, teléfono, duplicado)
+    LISTA = "lista_para_ot"            # verificada: se puede generar la orden de trabajo
+    OT_GENERADA = "ot_generada"        # ya tiene su orden (estado final)
+    CANCELADA = "cancelada"            # descartada con motivo (no se borra)
+    TODOS = (PENDIENTE, PARA_REVISAR, LISTA, OT_GENERADA, CANCELADA)
+    ABIERTOS = (PENDIENTE, PARA_REVISAR, LISTA)
+    ETIQUETAS = {PENDIENTE: "Pendiente", PARA_REVISAR: "Para revisar", LISTA: "Lista para generar OT",
+                 OT_GENERADA: "OT generada", CANCELADA: "Cancelada"}
+
+
+class RelacionRecepcion:
+    """Relación con el vehículo de quien entrega el taxímetro (no tiene por qué ser el titular)."""
+    TITULAR = "titular"
+    CHOFER = "chofer"
+    FAMILIAR = "familiar"
+    EMPLEADO = "empleado_representante"
+    OTRO = "otro"
+    TODOS = (TITULAR, CHOFER, FAMILIAR, EMPLEADO, OTRO)
+    ETIQUETAS = {TITULAR: "Titular de la licencia", CHOFER: "Chofer", FAMILIAR: "Familiar del titular",
+                 EMPLEADO: "Empleado / Representante", OTRO: "Otro"}
+
+
+class EventoRecepcion:
+    RECIBIDA = "recibida"
+    ESTADO = "estado"
+    VINCULADA = "licencia_vinculada"
+    CONTACTO = "contacto_corregido"
+    TELEFONO_FICHA = "telefono_en_ficha"
+    OBSERVACIONES = "observaciones"
+    OT_GENERADA = "ot_generada"
+    OT_ELIMINADA = "ot_eliminada"
+    TODOS = (RECIBIDA, ESTADO, VINCULADA, CONTACTO, TELEFONO_FICHA, OBSERVACIONES, OT_GENERADA, OT_ELIMINADA)

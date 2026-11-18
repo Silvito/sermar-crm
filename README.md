@@ -41,6 +41,13 @@ Todo vive en la carpeta `data\` (independiente del código):
   manifiesto con huellas SHA-256. No incluye la clave de sesiones.
 - Si no hay unidad externa conectada, el sistema avisa que el backup quedó **solo en la notebook**.
 - Restaurar con el sistema (`run.bat`) cerrado. También se puede restaurar un ZIP que esté en el pendrive.
+- **Qué configuración viaja en el backup** (`config/settings.json`, sin secretos): carpeta de backups externa,
+  backup automático y retención, horas de sesión, `cookie_https`, IVA por defecto y, de la recepción digital, la
+  dirección pública del QR, `recepcion_cookie_https`, los dos puertos y el identificador del túnel. La
+  **habilitación** de la recepción digital está en la base (también viaja). **No** viajan: la clave de sesiones
+  (`secret.key`), los datos del taller del certificado (`taller.json`), las credenciales del túnel (carpeta
+  `.cloudflared` del usuario) ni ningún programa: restaurar un backup no puede cambiar qué se ejecuta ni qué se
+  publica (los puertos se vuelven a validar antes de usarlos).
 - Migración a otra PC: ver `docs\migracion_a_otra_pc.md`.
 
 ## Uso diario
@@ -133,6 +140,88 @@ publica en Git. Para crearlo, copiar `docs\taller.ejemplo.json` a `data\config\t
 Todos son obligatorios. Si falta el archivo o algún dato, el certificado **no se genera** y la pantalla dice qué falta.
 Los certificados ya emitidos no cambian (el PDF quedó guardado). El backup **no** incluye este archivo: al pasar a otra PC
 hay que copiarlo a mano (ver `docs/migracion_a_otra_pc.md`).
+
+## Recepción digital con QR (versión 0.6.0)
+
+Quien deja un taxímetro para tarifar escanea el QR del cartel y completa, desde el celular, licencia, patente,
+nombre y apellido, WhatsApp y su relación con el vehículo. Revisa los datos, acepta el aviso de privacidad y
+confirma. **No crea órdenes ni toca fichas**: queda una recepción para que el taller la revise.
+
+Menú **Recepciones**:
+1. Abrir la recepción: se ven los datos originales y las coincidencias con SERMAR (licencia, titular, patente,
+   teléfono, posibles duplicados). Si la licencia no existe, cargarla desde Licencias y después **Vincular licencia**.
+2. **Pasar a «Lista para generar OT»** y luego **Generar Orden de Trabajo** (una sola vez). La orden sigue el
+   circuito normal: el precinto se registra desde la orden.
+3. Si esa orden respalda una tarifada, el certificado se envía al **WhatsApp de la recepción** (la ficha del
+   titular no se cambia). Se puede corregir el contacto desde la recepción, con motivo.
+
+**Código QR:** *Recepciones → Código QR del formulario*. Un administrador carga la dirección pública
+(termina en `/recepcion`); después se descarga en PNG o SVG o se imprime el cartel. Antes de imprimirlo,
+probarlo con un celular **sin** el Wi-Fi del taller.
+
+### Dos procesos independientes y dos controles
+
+| | `run.bat` | `run_recepcion.bat` |
+|---|---|---|
+| Qué abre | **Solo SERMAR** (puerto 8000, red local) | **Solo** el formulario público (`127.0.0.1:8001`) **y** el túnel HTTPS que lo publica |
+| Depende del otro | No: SERMAR funciona igual con la recepción cerrada | Necesita que SERMAR haya actualizado la base al menos una vez |
+| Cerrar | Cerrar la ventana | Ctrl+C en su ventana o `stop_recepcion.bat` (cierra el túnel y el servidor, en ese orden) |
+
+Para que un cliente pueda enviar una recepción hacen falta **los dos controles**:
+
+1. **Habilitación en SERMAR** (*Recepciones → Recepción digital*): un administrador la habilita o deshabilita; los
+   operadores solo la consultan. Deshabilitada, el formulario muestra «no disponible» y rechaza todo envío al
+   instante (aunque el servidor y el túnel sigan abiertos). Viene **deshabilitada**. No borra recepciones.
+2. **Servicio abierto en Windows** (`run_recepcion.bat`): si está cerrado no hay formulario, diga lo que diga la
+   habilitación. La misma pantalla muestra si el formulario y el túnel están funcionando.
+
+`run_recepcion.bat` verifica todo antes de abrir y, si algo falla, no abre nada: base actualizada, que no esté ya
+abierto (una sola instancia), puertos válidos y libres, el programa del túnel (oficial y firmado por Cloudflare) y
+sus credenciales (fuera de la carpeta de SERMAR). La configuración del túnel la genera SERMAR (publica **solo**
+`http://127.0.0.1:8001`) y la vigila mientras está abierto. Los procesos van en un grupo de Windows: si la ventana
+se cierra o el programa se corta, Windows cierra también el servidor y el túnel. `stop_recepcion.bat` le pide el
+cierre a la recepción abierta; nunca cierra programas por número de proceso. Si se ejecuta mientras
+`run_recepcion.bat` recién está arrancando, el pedido no se pierde: la recepción se detiene sola antes de abrir el
+formulario. Un `stop_recepcion.bat` anterior no impide volver a abrirla. Si el programa del túnel informa cualquier
+configuración distinta de la que generó SERMAR (otra regla, otra opción, otro túnel), se cierra todo.
+Si uno de los dos se cae, se cierra el otro. Para probar sin publicar: `run_recepcion.bat --sin-tunel`.
+
+### Túnel permanente (una sola vez por notebook)
+
+Se usa **Cloudflare Tunnel con nombre** (dirección fija). No usar los túneles rápidos (`trycloudflare.com`): cambian
+de dirección en cada inicio y el QR dejaría de servir. Hace falta:
+
+1. Una cuenta de Cloudflare y un **dominio propio** administrado ahí (en el ejemplo, `ejemplo.com.ar`).
+2. `cloudflared` instalado **con el instalador oficial** (`winget install Cloudflare.cloudflared`), que lo deja en
+   *Archivos de programa*. SERMAR solo ejecuta ese archivo y solo si su firma digital es válida y de
+   «Cloudflare, Inc.»; no hay ningún ajuste para usar otro programa.
+3. En una ventana de comandos, con el usuario de Windows que va a abrir la recepción:
+   ```
+   cloudflared tunnel login
+   cloudflared tunnel create sermar-recepcion
+   cloudflared tunnel route dns sermar-recepcion recepcion.ejemplo.com.ar
+   ```
+   Eso deja las credenciales (`IDENTIFICADOR.json`) en la carpeta `.cloudflared` del usuario (fuera del proyecto:
+   nunca van a Git ni a los backups). **No hace falta `config.yml`**: SERMAR genera la configuración del túnel en
+   cada inicio (solo el formulario y un 404 para todo lo demás) y no usa ningún otro archivo. Si hay un
+   `config.yml`, lo ignora y lo avisa.
+4. **No migrar el túnel al panel de Cloudflare** («Migrate» / configuración remota). Si cloudflared recibe una
+   configuración remota, SERMAR lo detecta (compara lo que el túnel aplica realmente) y cierra todo.
+5. En `data/config/settings.json`: `"recepcion_cookie_https": true`. Si en `.cloudflared` hay más de un túnel,
+   indicar cuál con `"recepcion_tunel_id": "IDENTIFICADOR"`. Puertos: `recepcion_puerto` (8001) y
+   `recepcion_puerto_metricas` (8002), distintos entre sí y del 8000.
+6. En SERMAR, *Recepciones → Código QR*: dirección `https://recepcion.ejemplo.com.ar/recepcion`. En
+   *Recepciones → Recepción digital* se ve si todo está listo. Abrir `run_recepcion.bat`, habilitar la recepción y
+   probar desde un celular **con datos móviles**. Recién entonces imprimir el cartel.
+
+No instalar el túnel como servicio de Windows (`cloudflared service install`): quedaría siempre abierto y no se
+cerraría con `stop_recepcion.bat`.
+
+La IP de cada visitante (para limitar abusos) sale únicamente de la cabecera `CF-Connecting-IP` que escribe
+Cloudflare; si falta, se aplica solo el límite general y la ventana avisa.
+
+El aviso de privacidad usa los datos de `data/config/taller.json`; **es un texto inicial que debe revisarse
+legalmente antes de usarlo con clientes** (versión en `app/services/recepciones.py: AVISO_VERSION`).
 
 ## Importar el Excel (solo administradores)
 

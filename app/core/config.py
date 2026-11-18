@@ -16,7 +16,7 @@ from app.core.errores import ErrorValidacion
 
 APP_NOMBRE = "SERMAR"
 APP_SUBTITULO = "Gestión integral de taller"
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.6.0"
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -110,14 +110,46 @@ SETTINGS_DEFECTO: dict = {
     # Configuración fiscal por defecto de los presupuestos (revisar con el contador):
     "iva_modo_defecto": "final",    # final | final_discriminado | neto_mas_iva
     "iva_alicuota_bp_defecto": 2100,  # 2100 = 21 %
+    # Recepción digital (formulario público del QR):
+    "recepcion_url_publica": "",    # dirección COMPLETA del formulario que se imprime en el QR (https://.../recepcion)
+    "recepcion_cookie_https": False,  # True cuando el formulario se sirve solo por HTTPS (túnel)
+    "recepcion_puerto": 8001,       # servidor público (solo 127.0.0.1)
+    "recepcion_puerto_metricas": 8002,  # métricas del túnel (solo 127.0.0.1): permite saber si está conectado
+    # Identificador del túnel permanente de Cloudflare (sus credenciales están en la carpeta .cloudflared del usuario,
+    # fuera del proyecto). Vacío = el único que haya. El PROGRAMA del túnel no es configurable: solo se ejecuta el
+    # cloudflared.exe instalado en Archivos de programa y firmado por Cloudflare (ver servicio_recepcion).
+    "recepcion_tunel_id": "",
 }
 MODOS_PRECIO = ("final", "final_discriminado", "neto_mas_iva")
+PUERTO_SERMAR = 8000            # run.bat: el sistema interno. Nunca lo usa ni lo publica la recepción digital
+
+
+def problemas_de_puertos(datos: dict) -> list[str]:
+    """Puertos de la recepción digital: distintos entre sí y distintos del de SERMAR. Se valida al guardar y, como
+    settings.json puede venir de un backup o editarse a mano, también antes de usarlos."""
+    try:
+        puerto, metricas = int(datos["recepcion_puerto"]), int(datos["recepcion_puerto_metricas"])
+    except (KeyError, TypeError, ValueError):
+        return ["Los puertos de la recepción digital no son números válidos."]
+    if isinstance(datos["recepcion_puerto"], bool) or isinstance(datos["recepcion_puerto_metricas"], bool):
+        return ["Los puertos de la recepción digital no son números válidos."]
+    problemas = []
+    for nombre, valor in (("del formulario", puerto), ("de estado del túnel", metricas)):
+        if not 1024 <= valor <= 65535:
+            problemas.append(f"El puerto {nombre} ({valor}) tiene que estar entre 1024 y 65535.")
+        if valor == PUERTO_SERMAR:
+            problemas.append(f"El puerto {nombre} no puede ser {PUERTO_SERMAR}: es el de SERMAR.")
+    if puerto == metricas:
+        problemas.append("El puerto del formulario y el de estado del túnel tienen que ser distintos.")
+    return problemas
 
 _LIMITES = {
     "backup_auto_cada_horas": (1, 720),
     "backup_retencion_auto": (1, 365),
     "sesion_horas": (1, 72),
     "iva_alicuota_bp_defecto": (0, 10000),
+    "recepcion_puerto": (1024, 65535),
+    "recepcion_puerto_metricas": (1024, 65535),
 }
 
 
@@ -153,12 +185,26 @@ def guardar_settings(cambios: dict) -> dict:
             raise ErrorValidacion("Modo de precio inválido")
     datos = cargar_settings()
     datos.update(cambios)
+    if {"recepcion_puerto", "recepcion_puerto_metricas"} & set(cambios):
+        problemas = problemas_de_puertos(datos)
+        if problemas:
+            raise ErrorValidacion(" ".join(problemas))
     rutas = get_rutas()
     rutas.config.mkdir(parents=True, exist_ok=True)
     temporal = rutas.settings_file.with_suffix(".tmp")
     temporal.write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding="utf-8")
     os.replace(temporal, rutas.settings_file)
     return datos
+
+
+def clave_derivada(proposito: str) -> str:
+    """Clave propia para un uso (p. ej. la sesión del formulario público), derivada de la clave principal con HMAC:
+    una cookie o un comprobante de un uso no sirven en otro (el sistema interno y el formulario público no comparten
+    claves)."""
+    import hashlib
+    import hmac
+    return hmac.new(obtener_secret_key().encode("utf-8"), f"sermar:{proposito}".encode("utf-8"),
+                    hashlib.sha256).hexdigest()
 
 
 def obtener_secret_key() -> str:

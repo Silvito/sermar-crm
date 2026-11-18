@@ -21,6 +21,7 @@
     {% if r.presupuestos %}{% set _ = cons.append(r.presupuestos ~ ' presupuesto(s) vinculado(s)') %}{% endif %}
     {% if r.compraventas %}{% set _ = cons.append(r.compraventas ~ ' compraventa(s)') %}{% endif %}
     {% if r.movimientos %}{% set _ = cons.append(r.movimientos ~ ' movimiento(s) de stock') %}{% endif %}
+    {% if r.recepciones %}{% set _ = cons.append('la recepción digital que la originó (vuelve a «Lista para generar OT»)') %}{% endif %}
     {{ cons|join('; ') if cons else 'Nada: la orden no tiene registros asociados.' }}
     {% if cons %}<br><span class="sub">Son historial real del taller (el precinto o el cambio ocurrió): quedan, pero ya no figuran en ninguna orden.</span>{% endif %}</td></tr>
   {% if r.saldo_pendiente %}<tr><td><strong>Atención</strong></td><td>Tiene un saldo pendiente de cobro de <strong>{{ pesos(r.saldo_pendiente) }}</strong> que dejará de reclamarse.</td></tr>{% endif %}

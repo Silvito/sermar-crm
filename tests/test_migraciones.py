@@ -35,6 +35,9 @@ TRIGGERS_ESPERADOS = {
                         "trg_ordenes_tarifada_estado"},
     "certificados": {"trg_certificados_no_borrar", "trg_certificados_datos_fijos", "trg_certificados_reemplazado_fijo"},
     "tarifada_eventos": {"trg_tarifada_eventos_no_modificar", "trg_tarifada_eventos_no_borrar"},
+    # Migración 0006 (recepción digital)
+    "recepciones": {"trg_recepciones_no_borrar", "trg_recepciones_datos_originales"},
+    "recepcion_eventos": {"trg_recepcion_eventos_no_modificar", "trg_recepcion_eventos_no_borrar"},
 }
 
 

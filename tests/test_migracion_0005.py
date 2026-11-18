@@ -64,6 +64,8 @@ def base(sistema):
                                      precinto_numero=f"80000{n}", agregar=True)
             o = ordenes.crear(db, {"tipo": "cambio_tarifa", "unidad": str(a.id)}, admin)
             ordenes.registrar_cambio_precinto(db, o, f"81000{n}", None, None, admin)
+    # Estas pruebas son de la 0005: se fija esa revisión como destino (las migraciones posteriores no cuentan).
+    command.downgrade(_config(), "0005")
     head = _esquema()
     with dbmod.get_engine().connect() as con:                 # SQL real de cada objeto de la 0005, en orden
         sql = {n: s for n, s in con.execute(text("SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL"))}
@@ -126,11 +128,11 @@ def test_error_en_el_medio_no_deja_nada_a_medias_y_el_reintento_funciona(base, m
     else:                                                    # con 4 triggers ya creados
         _cortar_en(monkeypatch, "execute", lambda ll: sum(map(_es_trigger, ll)) == 5)
     with pytest.raises(RuntimeError, match="corte simulado"):
-        command.upgrade(_config(), "head")
+        command.upgrade(_config(), "0005")
     assert _objetos_0005() == set() and _esquema() == base["previo"]      # ROLLBACK completo
     _sin_cambios(base)
     monkeypatch.undo()
-    command.upgrade(_config(), "head")                       # segundo intento
+    command.upgrade(_config(), "0005")                       # segundo intento
     _completa(base)
 
 
@@ -144,7 +146,7 @@ def test_error_en_el_medio_no_deja_nada_a_medias_y_el_reintento_funciona(base, m
 def test_restos_vacios_de_un_intento_anterior_se_limpian_y_se_completa(base, restos):
     _crear(base, restos)
     assert _objetos_0005() == set(restos)
-    command.upgrade(_config(), "head")                       # antes fallaba con «table already exists»
+    command.upgrade(_config(), "0005")                       # antes fallaba con «table already exists»
     _completa(base)
 
 
@@ -153,11 +155,11 @@ def test_segundo_intento_que_tambien_se_corta_no_empeora_el_estado(base, monkeyp
     _crear(base, restos)
     _cortar_en(monkeypatch, "execute", lambda ll: sum(map(_es_trigger, ll)) == 2)
     with pytest.raises(RuntimeError, match="corte simulado"):
-        command.upgrade(_config(), "head")
+        command.upgrade(_config(), "0005")
     assert _objetos_0005() == set(restos)                    # la limpieza también volvió atrás
     _sin_cambios(base)
     monkeypatch.undo()
-    command.upgrade(_config(), "head")                       # tercer intento
+    command.upgrade(_config(), "0005")                       # tercer intento
     _completa(base)
 
 
@@ -169,7 +171,7 @@ def test_restos_con_datos_no_se_tocan(base):
                             "'2026-11-01 10:00:00', '2026-11-01 10:00:00')")
     antes = _esquema()
     with pytest.raises(RuntimeError, match="campanas_tarifa ya tiene datos"):
-        command.upgrade(_config(), "head")
+        command.upgrade(_config(), "0005")
     assert _esquema() == antes                               # no se borró ni se creó nada
     with dbmod.get_engine().connect() as con:
         assert con.execute(text("SELECT nombre FROM campanas_tarifa")).scalar() == "Tarifada ficticia"
@@ -183,7 +185,7 @@ def test_restos_con_otra_estructura_no_se_tocan(base):
                                                                                    "campana_items"))
     antes = _esquema()
     with pytest.raises(RuntimeError, match="campana_items existe con otra estructura"):
-        command.upgrade(_config(), "head")
+        command.upgrade(_config(), "0005")
     assert _esquema() == antes
     _sin_cambios(base)
 
@@ -193,7 +195,7 @@ def test_trigger_con_otra_definicion_no_se_reemplaza(base):
         con.exec_driver_sql("CREATE TRIGGER trg_ordenes_tarifada_no_borrar BEFORE DELETE ON ordenes_trabajo "
                             "BEGIN SELECT 1; END")
     with pytest.raises(RuntimeError, match="trg_ordenes_tarifada_no_borrar existe con otra"):
-        command.upgrade(_config(), "head")
+        command.upgrade(_config(), "0005")
     _sin_cambios(base)
 
 
@@ -201,7 +203,7 @@ def test_trigger_con_otra_definicion_no_se_reemplaza(base):
 
 def test_vuelta_atras_despues_de_recuperar(base):
     _crear(base, TABLAS + INDICES)
-    command.upgrade(_config(), "head")
+    command.upgrade(_config(), "0005")
     _completa(base)
     command.downgrade(_config(), "0004")
     assert _esquema() == base["previo"] and _objetos_0005() == set()
@@ -209,7 +211,7 @@ def test_vuelta_atras_despues_de_recuperar(base):
 
 
 def test_verificacion_final_detecta_estructura_incompleta(base):
-    command.upgrade(_config(), "head")
+    command.upgrade(_config(), "0005")
     with dbmod.get_engine().begin() as con:
         con.exec_driver_sql("DROP TRIGGER trg_ordenes_tarifada_estado")
         con.exec_driver_sql("DROP INDEX uq_campana_items_orden_id")

@@ -1,0 +1,103 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Recepción N.º {{ r.id }}{% endblock %}
+{% block contenido %}
+{% set abierta = r.estado in ('pendiente', 'para_revisar', 'lista_para_ot') %}
+<div class="encabezado"><div><h1>Recepción N.º {{ r.id }} <span class="estado e-{{ r.estado }}">{{ r.estado_legible }}</span></h1>
+  <p class="sub">Recibida el {{ r.creado_en|fechahora }} por el formulario público.{% if r.revisado_en %} Última revisión: {{ r.revisado_en|fechahora }}.{% endif %}</p></div>
+  <a class="boton sec" href="/recepciones">Volver a Recepciones</a></div>
+
+{% if r.estado == 'cancelada' %}<p class="mensaje aviso"><strong>Cancelada.</strong> Motivo: {{ r.motivo_cancelacion }}</p>{% endif %}
+{% if situacion.motivos and abierta %}
+<div class="mensaje aviso"><strong>Para revisar:</strong><ul class="lista-motivos">{% for x in situacion.motivos %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+{% if situacion.avisos %}<div class="mensaje ok"><ul class="lista-motivos">{% for x in situacion.avisos %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+
+<div class="dos">
+<section class="tarjeta"><h2>Lo que informó la persona</h2>
+  <p class="sub">Datos originales: quedan como constancia y no se modifican.</p>
+  <dl class="ficha">
+    <dt>Licencia</dt><dd>{{ r.licencia_informada }}</dd>
+    <dt>Patente</dt><dd>{{ m.chapa(r.patente_informada) }}</dd>
+    <dt>Entregó</dt><dd>{{ r.nombre_informado }}</dd>
+    <dt>Relación con el vehículo</dt><dd>{{ r.relacion_legible }}</dd>
+    <dt>WhatsApp informado</dt><dd>{{ r.telefono_informado }}</dd>
+    <dt>Aviso de privacidad</dt><dd>Aceptado el {{ r.aviso_aceptado_en|fechahora }} (versión {{ r.aviso_version }})</dd>
+  </dl>
+  <details class="plegable" style="margin:.75rem 0 0"><summary>Texto del aviso que aceptó</summary>
+    {% for parrafo in r.aviso_texto.split('\n\n') %}<p class="sub">{{ parrafo }}</p>{% endfor %}
+    <p class="sub">Huella SHA-256: <code>{{ r.aviso_sha256 }}</code></p></details>
+</section>
+
+<section class="tarjeta"><h2>Coincidencias con SERMAR</h2>
+  <dl class="ficha">
+    <dt>Licencia vinculada</dt><dd>{% if r.licencia %}{{ m.chapa(r.licencia.numero, href='/licencias/' ~ r.licencia_id) }}{% else %}<span class="etiqueta ambar">sin vincular</span>{% endif %}</dd>
+    <dt>Titular</dt><dd>{% if r.entidad %}<a href="/clientes/{{ r.entidad_id }}">{{ r.entidad.nombre_completo }}</a>{% else %}<span class="vacio">—</span>{% endif %}</dd>
+    <dt>Vehículo</dt><dd>{% if r.vehiculo %}{{ m.chapa(r.vehiculo.patente, href='/vehiculos/' ~ r.vehiculo_id) }}{% else %}<span class="vacio">no coincide con la licencia</span>{% endif %}</dd>
+    {% if duplicado %}<dt>Posible duplicado de</dt><dd><a href="/recepciones/{{ duplicado.id }}">Recepción N.º {{ duplicado.id }}</a> ({{ duplicado.estado_legible }})</dd>{% endif %}
+  </dl>
+  {% if abierta %}
+  <form method="post" action="/recepciones/{{ r.id }}/vincular" class="barra-filtros" style="margin:1rem 0 0">{{ m.csrf(request) }}
+    <input name="licencia_numero" placeholder="Número de licencia cargada" aria-label="Número de licencia" required value="{{ r.licencia.numero if r.licencia else r.licencia_informada }}">
+    <button class="boton sec" type="submit">{{ 'Cambiar licencia' if r.licencia else 'Vincular licencia' }}</button></form>
+  <p class="sub">Solo vincula una licencia ya cargada (no crea ni cambia fichas). Si no existe, <a href="/licencias/nueva">cárguela</a> primero.</p>
+  {% endif %}
+</section>
+
+<section class="tarjeta"><h2>Contacto para la tarifada y el certificado</h2>
+  <p><strong>{{ r.telefono_contacto }}</strong>{% if r.telefono_contacto != r.telefono_normalizado %} <span class="sub">(corregido; informó {{ r.telefono_informado }})</span>{% endif %}</p>
+  <p class="sub">Si la orden que genera esta recepción respalda una tarifada, el certificado se envía a este WhatsApp. La ficha del titular no se modifica{% if telefono_ficha %} (en la ficha figura {{ telefono_ficha }}){% endif %}.</p>
+  {% if r.estado != 'cancelada' %}
+  <details class="plegable" style="margin:.75rem 0 0"><summary>Corregir el teléfono de contacto</summary>
+  <form method="post" action="/recepciones/{{ r.id }}/contacto" class="cuadricula" style="margin:0">{{ m.csrf(request) }}
+    <label class="campo">Teléfono correcto<input name="telefono" type="tel" inputmode="tel" required placeholder="ej. 297 4990001"></label>
+    <label class="campo">Motivo<input name="motivo" required placeholder="ej. lo confirmó por teléfono"></label>
+    <div><button class="boton sec" type="submit">Corregir</button></div></form></details>
+  {% if r.entidad and not r.entidad.whatsapp and not r.entidad.telefono %}
+  <form method="post" action="/recepciones/{{ r.id }}/telefono-ficha" style="margin-top:.75rem" data-confirmar="¿Incorporar {{ r.telefono_contacto }} a la ficha de {{ r.entidad.nombre_completo }}?">{{ m.csrf(request) }}
+    <button class="boton sec" type="submit">Incorporar este teléfono a la ficha del titular</button>
+    <p class="sub">La ficha no tiene teléfono. Hágalo solo si corresponde (quien entregó puede no ser el titular).</p></form>
+  {% endif %}{% endif %}
+</section>
+
+<section class="tarjeta"><h2>Orden de trabajo</h2>
+  {% if r.orden %}
+  <p>Generada: <a class="boton" href="/ordenes/{{ r.orden_id }}">{{ r.orden.numero }}</a> {{ m.estado(r.orden.estado) }}</p>
+  <p class="sub">El {{ r.ot_generada_en|fechahora }}. El precinto y los demás registros técnicos se cargan desde la orden.</p>
+  {% elif r.estado == 'lista_para_ot' %}
+  <form method="post" action="/recepciones/{{ r.id }}/generar-ot" class="cuadricula" style="margin:0" data-confirmar="¿Generar la orden de trabajo de esta recepción?">{{ m.csrf(request) }}
+    <label class="campo">Tipo de trabajo<select name="tipo">{% for t in tipos %}<option value="{{ t }}" {{ 'selected' if t == tipo_defecto }}>{{ t|replace('_', ' ')|capitalize }}</option>{% endfor %}</select></label>
+    {% if unidades|length > 1 or (unidades and not seleccion) %}
+    <label class="campo">Vehículo / taxímetro<select name="unidad"><option value="">Elegir después en la orden</option>
+      {% for u in unidades %}<option value="{{ u.id }}" {{ 'selected' if seleccion == u.id|string }}>{{ u.vehiculo.patente if u.vehiculo else 'sin vehículo' }} · {{ u.equipo.id_reloj if u.equipo else 'sin taxímetro' }}</option>{% endfor %}</select></label>
+    {% else %}<input type="hidden" name="unidad" value="{{ seleccion }}">{% endif %}
+    <div><button class="boton" type="submit">Generar Orden de Trabajo</button></div></form>
+  <p class="sub">Se crea con el circuito normal de órdenes y queda vinculada a esta recepción. Solo se puede generar una vez.</p>
+  {% elif r.estado == 'cancelada' %}<p class="sub">La recepción está cancelada.</p>
+  {% else %}<p class="sub">Revise los datos y márquela como «Lista para generar OT» para poder crear la orden.</p>{% endif %}
+</section>
+</div>
+
+{% if transiciones %}
+<section class="tarjeta"><h2>Cambiar el estado</h2>
+  <div class="acciones">
+  {% for e in transiciones %}
+  <form method="post" action="/recepciones/{{ r.id }}/estado" class="barra-filtros" style="margin:0">{{ m.csrf(request) }}
+    <input type="hidden" name="estado" value="{{ e }}">
+    {% if e == 'cancelada' or r.estado == 'cancelada' %}<input name="motivo" required placeholder="Motivo" aria-label="Motivo">{% endif %}
+    {% if r.estado == 'cancelada' %}{% set texto = 'Reabrir' %}{% elif e == 'cancelada' %}{% set texto = 'Cancelar la recepción' %}{% else %}{% set texto = 'Pasar a «' ~ etiquetas[e] ~ '»' %}{% endif %}
+    <button class="boton {{ 'peligro' if e == 'cancelada' else ('' if e == 'lista_para_ot' else 'sec') }}" type="submit">{{ texto }}</button></form>
+  {% endfor %}</div>
+</section>{% endif %}
+
+<section class="tarjeta"><h2>Observaciones internas</h2>
+  <form method="post" action="/recepciones/{{ r.id }}/observaciones">{{ m.csrf(request) }}
+    <label class="campo">Solo las ve el personal del taller<textarea name="observaciones">{{ r.observaciones_internas or '' }}</textarea></label>
+    <p><button class="boton sec" type="submit">Guardar observaciones</button></p></form>
+</section>
+
+<h2>Historial</h2>
+<div class="tabla-caja"><table><thead><tr><th>Fecha</th><th>Qué pasó</th><th>Estado</th><th>Usuario</th></tr></thead><tbody>
+{% for ev in eventos %}<tr><td>{{ ev.fecha|fechahora }}</td><td>{{ ev.detalle or ev.tipo|replace('_', ' ') }}</td>
+<td>{% if ev.estado_nuevo %}{% if ev.estado_anterior %}{{ etiquetas.get(ev.estado_anterior, ev.estado_anterior) }} → {% endif %}{{ etiquetas.get(ev.estado_nuevo, ev.estado_nuevo) }}{% endif %}</td><td>{{ ev.usuario_nombre }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -132,3 +132,38 @@ details.plegable[open] summary{margin-bottom:.75rem}
 .pasos li{padding:.2rem .6rem;border:1px solid var(--linea);border-radius:99px;font-size:.85rem;color:var(--apagado)}
 .pasos li.hecho{background:#e0f2e6;border-color:#9fd2ad;color:#14602d}
 .pasos li.actual{border-color:var(--ambar);background:#fff8e6;color:var(--ambar-osc);font-weight:600}
+
+/* ---- Recepción digital: formulario público (pensado primero para celular) ---- */
+.publica{max-width:560px;margin:0 auto;padding:1rem 1rem 2.5rem}
+.publica-cabeza{display:flex;gap:.6rem;align-items:baseline;background:var(--tinta);color:#fff;margin:-1rem -1rem 1.25rem;padding:.9rem 1rem;border-bottom:4px solid var(--ambar)}
+.publica-cabeza strong{letter-spacing:.14em;font-size:1.25rem}
+.publica-cabeza span{color:#c9d3dc;font-size:.95rem}
+.publica h1{font-size:1.45rem}
+.publica-form{display:grid;gap:1.05rem;margin:1rem 0}
+.publica-form label.campo{font-size:1.02rem}
+.publica-form input,.publica-form select{font-size:1.1rem;padding:.8rem .8rem;width:100%}
+.publica-form input[aria-invalid="true"],.publica-form select[aria-invalid="true"]{border-color:var(--error);border-width:2px}
+.publica-form small.error{font-weight:600}
+.boton.grande{width:100%;padding:.9rem 1rem;font-size:1.1rem;text-align:center}
+.aviso-whatsapp{display:block;font-weight:400;font-size:.92rem;background:#fff8e6;border-left:4px solid var(--ambar);padding:.5rem .65rem;border-radius:4px}
+.trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.publica-datos{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1rem;background:var(--superficie);border:1px solid var(--linea);border-radius:var(--radio);padding:1rem;margin:0 0 1rem;font-size:1.05rem}
+.publica-datos dt{color:var(--apagado)} .publica-datos dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.aviso-privacidad{font-size:.9rem;max-height:18rem;overflow:auto} .aviso-privacidad p{margin:0 0 .6rem}
+.acepto{display:flex;gap:.6rem;align-items:flex-start;font-size:1rem;line-height:1.4}
+.acepto input{width:1.5rem;height:1.5rem;flex:none;margin-top:.1rem}
+.publica-listo{background:#eef9f1;border:1px solid #9fd2ad;border-radius:var(--radio);padding:1.25rem}
+@media (max-width:420px){.publica-datos{grid-template-columns:1fr}.publica-datos dt{margin-top:.3rem}}
+
+/* ---- Recepción digital: cartel con el QR para imprimir ---- */
+.cartel-qr{text-align:center;max-width:640px;margin:0 auto}
+.cartel-qr img{width:min(80vw,420px);height:auto;image-rendering:pixelated}
+.cartel-qr .url{font-size:1.1rem;overflow-wrap:anywhere}
+
+/* ---- Recepción digital: panel interno ---- */
+.e-pendiente{background:#e8edf1;color:#1b2733}
+.e-para_revisar{background:#fff1cf;color:#7a4b00}
+.e-lista_para_ot{background:#dfeefa;color:#0b4a7a}
+.e-ot_generada{background:#e0f2e6;color:#14602d}
+.e-cancelada{background:#eceff2;color:#51606d}
+.lista-motivos{margin:.25rem 0 0;padding-left:1.2rem}

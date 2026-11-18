@@ -1,0 +1,14 @@
+{% import "macros.html" as m with context %}
+<div class="tabla-caja">{% if pagina.items %}
+<table><thead><tr><th>N.º</th><th>Recibida</th><th>Licencia</th><th>Patente</th><th>Entregó</th><th>WhatsApp</th><th>Estado</th><th>Orden</th></tr></thead><tbody>
+{% for r in pagina.items %}<tr>
+<td><a href="/recepciones/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.creado_en|fechahora }}</td>
+<td>{% if r.licencia %}{{ m.chapa(r.licencia.numero, href='/licencias/' ~ r.licencia_id) }}{% else %}{{ r.licencia_informada }} <span class="etiqueta ambar">no vinculada</span>{% endif %}</td>
+<td>{{ m.chapa(r.patente_informada) }}</td>
+<td>{{ r.nombre_informado }}<br><span class="sub">{{ r.relacion_legible }}</span></td>
+<td>{{ r.telefono_contacto }}</td>
+<td><span class="estado e-{{ r.estado }}">{{ r.estado_legible }}</span>{% if r.posible_duplicado_de_id and r.estado in ('pendiente', 'para_revisar', 'lista_para_ot') %} <span class="etiqueta ambar">posible duplicado</span>{% endif %}</td>
+<td>{% if r.orden %}<a href="/ordenes/{{ r.orden_id }}">{{ r.orden.numero }}</a>{% else %}<span class="vacio">—</span>{% endif %}</td>
+</tr>{% endfor %}</tbody></table>
+{% else %}<p class="vacia">No hay recepciones que coincidan.</p>{% endif %}</div>
+<p class="sub">{{ pagina.total }} resultado{{ '' if pagina.total == 1 else 's' }}</p>{{ m.paginacion(pagina, request) }}

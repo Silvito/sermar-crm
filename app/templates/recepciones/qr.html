@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Código QR de recepción{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Código QR del formulario de recepción</h1><p class="sub">Para imprimir un cartel y colocarlo en el taller.</p></div>
+  <a class="boton sec" href="/recepciones">Volver a Recepciones</a></div>
+{% if not url %}<p class="mensaje aviso">Todavía no está configurada la dirección pública del formulario. {% if usuario.es_admin %}Escríbala abajo.{% else %}Pídale a un administrador que la configure.{% endif %}</p>
+{% else %}
+  {% for e in errores %}<p class="mensaje error">{{ e }}</p>{% endfor %}
+  {% for a in advertencias %}<p class="mensaje aviso">{{ a }}</p>{% endfor %}
+  {% if not errores %}
+  <section class="tarjeta cartel-qr">
+    <img src="/recepciones/qr.svg" alt="Código QR del formulario de recepción" width="420" height="420">
+    <p class="url">{{ url }}</p>
+    <div class="acciones" style="justify-content:center">
+      <a class="boton" href="/recepciones/cartel">Ver cartel para imprimir</a>
+      <a class="boton sec" href="/recepciones/qr.png?descargar=1">Descargar PNG</a>
+      <a class="boton sec" href="/recepciones/qr.svg?descargar=1">Descargar SVG</a></div>
+  </section>
+  {% endif %}
+{% endif %}
+{% if usuario.es_admin %}
+<section class="tarjeta"><h2>Dirección pública del formulario</h2>
+  <form method="post" action="/recepciones/qr" class="barra-filtros" style="margin:0">{{ m.csrf(request) }}
+    <input type="url" name="url" value="{{ url }}" placeholder="https://recepcion.ejemplo.com.ar/recepcion" aria-label="Dirección pública" style="flex:1;min-width:260px">
+    <button class="boton" type="submit">Guardar</button></form>
+  <p class="sub">La dirección completa por la que se entra al formulario desde Internet (termina en /recepcion). No use direcciones de esta computadora (localhost, 127.0.0.1). Antes de imprimir, pruebe el QR con un celular <strong>sin</strong> el Wi-Fi del taller.</p>
+</section>{% endif %}
+<p class="sub">Aviso de privacidad vigente: versión {{ aviso_version }}. Es un texto inicial: debe revisarse legalmente antes de usar el formulario con clientes.</p>
+{% endblock %}

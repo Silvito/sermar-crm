@@ -887,7 +887,7 @@ def test_migracion_0005_sobre_base_con_datos_preexistentes(sistema):
             o.estado = "listo_para_entregar"                # directo: en 0004 todavía no existe campana_items
     antes = contar()
     command.upgrade(_config(), "head")
-    assert revision_actual() == revision_head() == "0005"
+    assert revision_actual() == revision_head()                # 0005 y las posteriores (0006: recepciones)
     assert contar() == antes                                 # no se tocan los datos existentes
     with dbmod.get_engine().connect() as con:
         assert con.execute(text("PRAGMA integrity_check")).scalar() == "ok"
@@ -914,7 +914,7 @@ def test_migracion_0005_sobre_base_con_datos_preexistentes(sistema):
     assert {k: v for k, v in contar().items() if k != "registro_actividad"} == \
         {k: v for k, v in antes.items() if k != "registro_actividad"}
     command.upgrade(_config(), "head")
-    assert revision_actual() == "0005"
+    assert revision_actual() == revision_head()
 
 
 # ------------------------------------------------------------------ B4: la orden es del titular de la licencia

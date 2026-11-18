@@ -9,7 +9,9 @@ Reglas:
   - La tarifada apunta a una orden de cambio de tarifa del mismo taxímetro y licencia, lista para entregar o entregada,
     con el precinto registrado desde el inicio de la campaña. Una orden respalda un solo renglón.
   - El precinto del certificado sale siempre de esa orden: no se escribe en el formulario.
-  - El teléfono se guarda en la ficha del cliente (entidades.whatsapp). No hay otra base de teléfonos.
+  - El teléfono se guarda en la ficha del cliente (entidades.whatsapp). Excepción (0.6.0): si la orden que respalda
+    la tarifada salió de una recepción digital, el certificado se envía al WhatsApp de esa recepción (contacto de la
+    operación, informado por quien dejó el reloj), sin modificar la ficha. Ver contacto_de.
   - Abrir WhatsApp NO cambia ningún estado. Cada estado es un hecho confirmado por una persona, en orden.
   - Un certificado emitido no cambia nunca (triggers en la base). Corregir = versión nueva con motivo.
   - Numeración «AAAA-0001» transaccional (tabla secuencias), sin duplicados.
@@ -30,7 +32,7 @@ from sqlalchemy.orm import Session, defer
 from app.core.errores import ErrorValidacion
 from app.core.texto import normalizar_codigo, normalizar_texto
 from app.models import (Asignacion, CampanaItem, CampanaTarifa, Certificado, Entidad, Equipo, Licencia,
-                        LicenciaTitular, OrdenTrabajo, Precinto, TarifadaEvento, Usuario)
+                        LicenciaTitular, OrdenTrabajo, Precinto, Recepcion, TarifadaEvento, Usuario)
 from app.models.base import ahora
 from app.models.constantes import (EstadoCertificado as EC, EstadoItemTarifada as EI, EstadoOrden, EventoTarifada as EV,
                                    Origen, TipoOrden)
@@ -84,6 +86,27 @@ def telefono_de(entidad: Entidad) -> str | None:
     return normalizar_telefono(entidad.whatsapp) or normalizar_telefono(entidad.telefono)
 
 
+ORIGEN_RECEPCION = "recepcion"
+ORIGEN_FICHA = "ficha"
+
+
+def _telefono_recepcion(db: Session, orden_id: int | None) -> str | None:
+    if not orden_id:
+        return None
+    return normalizar_telefono(db.scalar(select(Recepcion.telefono_contacto).where(Recepcion.orden_id == orden_id)))
+
+
+def contacto_de(db: Session, item: CampanaItem, entidad_id: int | None = None) -> tuple[str | None, str]:
+    """WhatsApp al que se envía el certificado de esta tarifada -> (número o None, origen).
+    Si la orden que respalda la tarifada salió de una recepción digital, el de la recepción (contacto de esa
+    operación); si no, el de la ficha del titular, como siempre. No modifica nada."""
+    numero = _telefono_recepcion(db, item.orden_id)
+    if numero:
+        return numero, ORIGEN_RECEPCION
+    entidad = db.get(Entidad, entidad_id or item.entidad_id)
+    return (telefono_de(entidad) if entidad else None), ORIGEN_FICHA
+
+
 def guardar_telefono(db: Session, entidad: Entidad, valor: str | None, actor: Usuario,
                      item: CampanaItem | None = None) -> str:
     numero = normalizar_telefono(valor)
@@ -105,8 +128,7 @@ def guardar_telefono(db: Session, entidad: Entidad, valor: str | None, actor: Us
 
 def enlace_whatsapp(db: Session, cert: Certificado) -> str | None:
     """Enlace wa.me con el mensaje preparado. No registra nada: abrirlo NO significa que se envió."""
-    entidad = db.get(Entidad, cert.entidad_id)
-    numero = telefono_de(entidad) if entidad else None
+    numero, _ = contacto_de(db, db.get(CampanaItem, cert.item_id), cert.entidad_id)
     if not numero:
         return None
     d = cert.datos
@@ -564,7 +586,7 @@ def emitir(db: Session, item: CampanaItem, form: dict, actor: Usuario) -> Certif
     numero = f"{anio}-{siguiente_numero(db, CLAVE_CERTIFICADO, anio):04d}"
     cert = _crear_version(db, item, titular.id, numero, 1, datos, origen, actor, _respaldo(db, item, precinto))
     detalle = f"Certificado {cert.identificador}"
-    if not telefono_de(titular):
+    if not contacto_de(db, item, titular.id)[0]:
         detalle += " — sin teléfono: pendiente de contacto"
     _evento(db, item, EV.CERTIFICADO, actor, cert=cert, nuevo=EC.GENERADO, detalle=detalle)
     auditoria.registrar(db, accion="certificado.emitir", usuario=actor, entidad_tipo="certificado", entidad_id=cert.id,
@@ -631,7 +653,7 @@ def avanzar(db: Session, cert: Certificado, accion: str, actor: Usuario, nota: s
         return cert
     if cert.estado not in requeridos:
         raise ErrorValidacion(_mensaje_orden(cert.estado, accion))
-    if accion == EC.ENVIADO and not telefono_de(db.get(Entidad, cert.entidad_id)):
+    if accion == EC.ENVIADO and not contacto_de(db, item, cert.entidad_id)[0]:
         raise ErrorValidacion("El cliente no tiene un teléfono válido: cárguelo antes de registrar el envío")
     anterior = cert.estado
     hecho = db.execute(update(Certificado).where(Certificado.id == cert.id, Certificado.estado == anterior,
@@ -716,9 +738,12 @@ def filas(db: Session, campana_id: int | None = None, entidad_id: int | None = N
     if campana_id:
         vigentes = vigentes.where(Certificado.item_id.in_(select(CampanaItem.id).where(CampanaItem.campana_id == campana_id)))
     certs = {c.item_id: c for c in db.scalars(vigentes)}
+    # contacto de la operación (recepción digital), en una sola consulta: misma regla que contacto_de
+    de_recepcion = {o: normalizar_telefono(t) for o, t in db.execute(
+        select(Recepcion.orden_id, Recepcion.telefono_contacto).where(Recepcion.orden_id.is_not(None)))}
     resultado = []
     for item, titular in db.execute(stmt.order_by(CampanaItem.ultima_accion_en.desc(), CampanaItem.id.desc())):
-        tel = telefono_de(titular)
+        tel = (de_recepcion.get(item.orden_id) if item.orden_id else None) or telefono_de(titular)
         cert = certs.get(item.id)
         resultado.append(Fila(item, titular, cert, tel, situacion_de(item, cert, tel)))
     return resultado

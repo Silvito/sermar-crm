@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Recepciones{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Recepciones</h1><p class="sub">Lo que cargan los clientes con el QR del taller. Una recepción no es una orden: se revisa y después se genera la orden.</p></div>
+  <div class="acciones"><a class="boton sec" href="/recepciones/servicio">Recepción digital: <span class="estado {{ 'e-ot_generada' if habilitada else 'e-cancelada' }}">{{ 'habilitada' if habilitada else 'deshabilitada' }}</span></a>
+  <a class="boton sec" href="/recepciones/qr">Código QR del formulario</a></div></div>
+<div class="rejilla">
+  {% for clave in ('pendiente', 'para_revisar', 'lista_para_ot') %}<a class="dato {{ 'alerta' if clave == 'para_revisar' and abiertas.get(clave) }}" href="/recepciones?estado={{ clave }}"><b>{{ abiertas.get(clave, 0) }}</b><span>{{ estados[clave] }}</span></a>{% endfor %}
+</div>
+<form class="barra-filtros" method="get" action="/recepciones" hx-get="/recepciones" hx-target="#tabla" hx-push-url="true" hx-trigger="input delay:300ms, change">
+  <input type="search" name="q" value="{{ q }}" placeholder="Licencia, patente, teléfono o nombre" aria-label="Buscar">
+  <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>{% for e, texto in estados.items() %}<option value="{{ e }}" {{ 'selected' if e == estado }}>{{ texto }}</option>{% endfor %}</select>
+  <noscript><button class="boton">Buscar</button></noscript>
+</form>
+<div id="tabla">{% include "recepciones/_tabla.html" %}</div>
+{% endblock %}

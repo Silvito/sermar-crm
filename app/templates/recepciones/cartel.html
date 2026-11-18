@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% block titulo %}Cartel de recepción{% endblock %}
+{% block contenido %}
+<p class="no-imprimir acciones"><button type="button" class="boton" data-imprimir>Imprimir</button> <a class="boton sec" href="/recepciones/qr">Volver</a></p>
+<div class="hoja cartel-qr">
+  <h1 style="font-size:2rem">{{ APP_NOMBRE }}</h1>
+  <p style="font-size:1.4rem;margin:.5rem 0 1rem"><strong>¿Dejás tu taxímetro para tarifar?</strong><br>Escaneá el código con la cámara del celular y completá tus datos.</p>
+  <img src="/recepciones/qr.svg" alt="Código QR del formulario de recepción" width="420" height="420">
+  <p class="url">{{ url }}</p>
+  <p class="sub">Te lleva menos de un minuto. No hace falta instalar nada.</p>
+</div>
+{% endblock %}

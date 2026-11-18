@@ -1,0 +1,53 @@
+{% extends "recepcion_publica/base_publica.html" %}
+{% block titulo %}Recepción de taxímetro{% endblock %}
+{% macro error_de(campo) -%}{% if errores.get(campo) %}<small class="error" id="error-{{ campo }}">{{ errores[campo] }}</small>{% endif %}{%- endmacro %}
+{% block publico %}
+<h1>Dejá tu taxímetro para tarifar</h1>
+<p class="sub">Completá tus datos. Te lleva menos de un minuto.</p>
+{% if error %}<p class="mensaje error" role="alert">{{ error }}</p>{% endif %}
+{% if errores %}<p class="mensaje error" role="alert">Revisá los datos marcados.</p>{% endif %}
+<form method="post" action="/recepcion/revisar" class="publica-form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <input type="hidden" name="inicio" value="{{ inicio }}">
+  <div class="trampa" aria-hidden="true"><label>No completar este campo <input name="{{ campo_trampa }}" tabindex="-1" autocomplete="off"></label></div>
+
+  <label class="campo">Número de licencia *
+    <input name="licencia" value="{{ datos.get('licencia', '') }}" inputmode="numeric" autocomplete="off" maxlength="20" required
+           {% if errores.get('licencia') %}aria-invalid="true" aria-describedby="error-licencia"{% endif %}>
+    {{ error_de('licencia') }}</label>
+
+  <label class="campo">Patente del vehículo *
+    <input name="patente" value="{{ datos.get('patente', '') }}" autocapitalize="characters" autocomplete="off" maxlength="15" placeholder="Ej.: AB 123 CD" required
+           {% if errores.get('patente') %}aria-invalid="true" aria-describedby="error-patente"{% endif %}>
+    {{ error_de('patente') }}</label>
+
+  <label class="campo">Tu nombre y apellido *
+    <input name="nombre" value="{{ datos.get('nombre', '') }}" autocomplete="name" autocapitalize="words" maxlength="120" required
+           {% if errores.get('nombre') %}aria-invalid="true" aria-describedby="error-nombre"{% endif %}>
+    <small>Quien entrega el taxímetro (no hace falta que sea el titular).</small>
+    {{ error_de('nombre') }}</label>
+
+  <label class="campo">Tu número de WhatsApp *
+    <input name="telefono" type="tel" value="{{ datos.get('telefono', '') }}" inputmode="tel" autocomplete="tel" maxlength="40" placeholder="Código de área y número. Ej.: 297 4990001" required
+           aria-describedby="aviso-whatsapp{% if errores.get('telefono') %} error-telefono{% endif %}" {% if errores.get('telefono') %}aria-invalid="true"{% endif %}>
+    <span class="aviso-whatsapp" id="aviso-whatsapp">{{ aviso_whatsapp }}</span>
+    {{ error_de('telefono') }}</label>
+
+  <label class="campo">Tu relación con el vehículo *
+    <select name="relacion" required {% if errores.get('relacion') %}aria-invalid="true" aria-describedby="error-relacion"{% endif %}>
+      <option value="">Elegí una opción</option>
+      {% for valor, texto in relaciones.items() %}<option value="{{ valor }}" {{ 'selected' if datos.get('relacion') == valor }}>{{ texto }}</option>{% endfor %}
+    </select>
+    {{ error_de('relacion') }}</label>
+
+  <div data-mostrar-si="relacion" data-valor="otro">
+  <label class="campo">Si elegiste «Otro», contanos cuál
+    <input name="relacion_detalle" value="{{ datos.get('relacion_detalle', '') }}" maxlength="80" autocomplete="off"
+           {% if errores.get('relacion_detalle') %}aria-invalid="true" aria-describedby="error-relacion_detalle"{% endif %}>
+    {{ error_de('relacion_detalle') }}</label>
+  </div>
+
+  <button type="submit" class="boton grande">Continuar y revisar</button>
+  <p class="sub">Antes de enviar vas a poder revisar todo.</p>
+</form>
+{% endblock %}

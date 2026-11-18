@@ -15,6 +15,7 @@
   <div><dt>Total de la orden</dt><dd>{{ pesos(saldo.total) }} <span class="sub">(suma de los renglones)</span></dd></div>
   {% if presupuestos_vinculados %}<div><dt>Presupuestado</dt><dd>{% for p in presupuestos_vinculados %}<a href="/presupuestos/{{ p.id }}">{{ p.numero }}</a> {{ pesos(p.total_centavos) }} ({{ p.estado }}){{ '; ' if not loop.last }}{% endfor %}</dd></div>{% endif %}
   <div><dt>Pagado</dt><dd>{{ pesos(saldo.pagado) }}</dd></div>
+  {% if recepcion %}<div><dt>Recepción digital</dt><dd><a href="/recepciones/{{ recepcion.id }}">N.º {{ recepcion.id }}</a> · entregó {{ recepcion.nombre_informado }} ({{ recepcion.relacion_legible|lower }}) · WhatsApp {{ recepcion.telefono_contacto }}</dd></div>{% endif %}
   {% if tarifada %}<div><dt>Tarifada</dt><dd><a href="/tarifadas/items/{{ tarifada.id }}">{{ tarifada.campana.nombre }}</a>
     <span class="sub">(esta orden es la fuente del precinto; no se puede cancelar ni eliminar, y solo pasa entre «listo para entregar» y «entregado». Para corregir el precinto, un administrador la reabre como «listo para entregar» y después se genera una versión nueva del certificado)</span></dd></div>
   <div><dt>Precinto de la tarifada</dt><dd>{{ m.chapa(precinto_de_la_orden.numero) if precinto_de_la_orden else '—' }}{% if precinto_historico %} <span class="sub">(ya lo retiró un trabajo posterior: mientras el precinto instalado sea otro, no se emite el certificado)</span>{% endif %}</dd></div>

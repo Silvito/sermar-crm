@@ -1,0 +1,7 @@
+{% extends "recepcion_publica/base_publica.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block publico %}
+<h1>{{ titulo }}</h1>
+<p class="mensaje aviso">{{ mensaje }}</p>
+{% if not sin_volver %}<p><a class="boton sec grande" href="/recepcion">Volver al formulario</a></p>{% endif %}
+{% endblock %}
