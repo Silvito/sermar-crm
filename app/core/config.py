@@ -74,6 +74,11 @@ class Rutas:
         return self.config / "settings.json"
 
     @property
+    def taller_file(self) -> Path:
+        """Datos del taller que imprime el certificado (nombre, domicilio, CUIT…). Local: nunca se versiona."""
+        return self.config / "taller.json"
+
+    @property
     def secret_file(self) -> Path:
         return self.config / "secret.key"
 

@@ -59,7 +59,7 @@ NOMBRES_CAMPOS = {"fecha": "Fecha", "vehiculo_marca": "Marca del vehículo", "do
 
 def normalizar_telefono(valor: str | None) -> str | None:
     """Número argentino -> 10 cifras (código de área + número, sin 0 ni 15). None si no se puede interpretar.
-    Acepta: «297 621-0366», «0297 15 621 0366», «+54 9 297 621 0366», «5492976210366»."""
+    Acepta: «297 499-0001», «0297 15 499 0001», «+54 9 297 499 0001», «5492974990001» (ejemplos ficticios)."""
     cifras = re.sub(r"\D", "", valor or "")
     if cifras.startswith("00"):
         cifras = cifras[2:]
@@ -89,7 +89,7 @@ def guardar_telefono(db: Session, entidad: Entidad, valor: str | None, actor: Us
     numero = normalizar_telefono(valor)
     if not numero:
         raise ErrorValidacion("El teléfono no es válido. Escriba el código de área y el número, por ejemplo "
-                              "297 4123456 (sin 0 ni 15).")
+                              "297 4990001 (sin 0 ni 15).")
     if entidad.es_propia:
         raise ErrorValidacion("No se puede cargar el teléfono del taller como teléfono de un cliente")
     anterior = entidad.whatsapp
@@ -110,10 +110,11 @@ def enlace_whatsapp(db: Session, cert: Certificado) -> str | None:
     if not numero:
         return None
     d = cert.datos
-    mensaje = (f"Hola, le escribimos de SER-MAR. Le enviamos el certificado técnico {cert.identificador} del reloj "
+    taller = certificado_pdf.datos_taller()               # ErrorValidacion clara si falta la configuración local
+    mensaje = (f"Hola, le escribimos de {taller.nombre}. Le enviamos el certificado técnico {cert.identificador} del reloj "
                f"taxímetro de la licencia {d.get('licencia') or ''}"
                + (f" (dominio {d['dominio']})" if d.get("dominio") else "") +
-               f". Por favor imprímalo y tráigalo al taller ({certificado_pdf.DIRECCION.title()}) para la firma y el "
+               f". Por favor imprímalo y tráigalo al taller ({taller.direccion.title()}) para la firma y el "
                "sello. Gracias.")
     return f"https://wa.me/549{numero}?text={quote(mensaje)}"
 

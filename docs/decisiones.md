@@ -27,6 +27,7 @@
 | Fecha de inicio de campaña | No se implementa una corrección administrativa; se mantiene el rechazo de fechas futuras | **Usuario** (17/11/2026) |
 | Unidad del certificado | Uno por taxímetro en servicio | Propuesta del agente, **pendiente de confirmar** |
 | Corrección | Mismo número con versión («2026-0001 v2») | Propuesta del agente, **pendiente de confirmar** |
+| Datos del taller en el certificado (18/11/2026) | Fuera del código: configuración local `data/config/taller.json` (excluida de Git; modelo vacío en `docs/taller.ejemplo.json`). Todos los campos obligatorios: si falta alguno no se genera el certificado y se nombra el campo, nunca el valor. Se lee en cada emisión (sin caché). No viaja en el backup | Pedido del usuario (etapa 2 de cierre) |
 | Generador de PDF | Propio, sin dependencias nuevas (fuentes estándar del PDF), tamaño A4 (el modelo original era Carta) | Agente |
 | PDF guardado | Dentro de la base (columna `certificados.pdf`): atómico con el resto y viaja en los backups | Agente |
 

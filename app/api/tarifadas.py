@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.comun import ejecutar, es_htmx, flash, form_datos, intentar, o404, pagina_de, render
 from app.api.deps import usuario_actual, verificar_csrf
 from app.core.db import get_db
+from app.core.errores import ErrorValidacion
 from app.models import CampanaItem, CampanaTarifa, Certificado, Entidad, OrdenTrabajo, Usuario
 from app.services import tarifadas as svc
 
@@ -178,7 +179,10 @@ def pdf(id_: int, descargar: str = "", db: Session = Depends(get_db)):
 def whatsapp(id_: int, db: Session = Depends(get_db)):
     """Abre WhatsApp con el mensaje preparado. NO registra el envío: eso lo confirma el operador después."""
     cert = o404(db, Certificado, id_)
-    enlace = svc.enlace_whatsapp(db, cert)
+    try:
+        enlace = svc.enlace_whatsapp(db, cert)
+    except ErrorValidacion as error:                    # p. ej., faltan los datos del taller (configuración local)
+        raise HTTPException(409, error.mensaje) from None
     if not enlace:
         raise HTTPException(404, "El cliente no tiene un teléfono válido cargado")
     return RedirectResponse(enlace, 303)

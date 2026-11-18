@@ -113,6 +113,27 @@ El PDF se guarda en la base al emitirlo y **nunca se regenera**: si después cam
 precinto, los certificados anteriores siguen igual. Se ven también en la ficha del cliente («Certificados de tarifa»).
 El sistema **no imprime** ni se conecta a WhatsApp Business: el cliente imprime el PDF por su cuenta.
 
+### Datos del taller en el certificado (configuración local, una vez por PC)
+
+El nombre, el titular, la habilitación, el domicilio, el teléfono, Ingresos Brutos y el CUIT del taller **no están en el
+programa**: se leen del archivo `data\config\taller.json` de cada PC. Ese archivo está dentro de `data\`, así que no se
+publica en Git. Para crearlo, copiar `docs\taller.ejemplo.json` a `data\config\taller.json` y completar los valores
+(se imprimen en mayúsculas):
+
+| Campo | Qué va | Cómo sale en el PDF |
+|---|---|---|
+| `nombre` | Nombre del taller | Título grande |
+| `subtitulo` | Renglón debajo del nombre (titular del taller, p. ej. «DE …») | Debajo del título |
+| `habilitacion` | Solo el número de habilitación municipal | `HABILITACIÓN MUNICIPAL N.º …` |
+| `direccion` | Domicilio del taller | Encabezado (y en el mensaje de WhatsApp) |
+| `telefono` | Teléfono del taller | `TEL. …` |
+| `ingresos_brutos` | Solo el número | `I.B. …` |
+| `cuit` | CUIT con guiones | `CUIT …` |
+
+Todos son obligatorios. Si falta el archivo o algún dato, el certificado **no se genera** y la pantalla dice qué falta.
+Los certificados ya emitidos no cambian (el PDF quedó guardado). El backup **no** incluye este archivo: al pasar a otra PC
+hay que copiarlo a mano (ver `docs/migracion_a_otra_pc.md`).
+
 ## Importar el Excel (solo administradores)
 
 `Importar Excel` → subir archivo → elegir hoja y columnas → *Revisar los datos* → *Importar ahora*.

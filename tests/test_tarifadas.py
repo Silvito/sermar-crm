@@ -15,7 +15,7 @@ from app.models import Asignacion, Certificado, Entidad, OrdenTrabajo, Precinto,
 from app.services import (asignaciones, certificado_pdf, entidades, equipos, licencias, ordenes, precintos,
                           tarifadas as svc, vehiculos)
 from app.services.secuencias import siguiente_numero
-from tests.conftest import hacer_login, token_csrf
+from tests.conftest import TALLER_PRUEBA, escribir_taller, hacer_login, token_csrf
 
 HOY = date.today()
 ANTES = HOY - timedelta(days=90)
@@ -441,14 +441,19 @@ def test_generar_certificado_con_datos_existentes(db, admin):
     assert cert.numero == f"{HOY.year}-0001" and cert.version == 1 and cert.estado == "generado"
     assert cert.entidad_id == t.id and cert.equipo_id == e.id and cert.licencia_id == lic.id
     assert cert.pdf.startswith(b"%PDF-1.4") and cert.pdf.rstrip().endswith(b"%%EOF")
-    fijos = [getattr(certificado_pdf, k) for k in ("NOMBRE", "SUBNOMBRE", "TITULO_1", "TITULO_2", "ORDENANZA",
-                                                    "HABILITACION", "DIRECCION", "TELEFONO", "IB", "CUIT",
-                                                    "LEYENDA_FIRMA", "LEYENDA_SELLO")]
-    for valor in [f.encode("cp1252") for f in fijos] + [b"ZZ111ZZ", b"90001", b"810001", b"CAMBIO DE TARIFA",
-                                                        b"LA VIOLACI\xd3N DEL PRECINTO DEL RELOJ ES RESPONSABILIDAD"]:
+    fijos = [getattr(certificado_pdf, k) for k in ("TITULO_1", "TITULO_2", "ORDENANZA", "LEYENDA_FIRMA",
+                                                    "LEYENDA_SELLO")]
+    del_taller = [TALLER_PRUEBA["nombre"].upper(), TALLER_PRUEBA["direccion"].upper(),
+                  f"HABILITACIÓN MUNICIPAL N.º {TALLER_PRUEBA['habilitacion']}", f"TEL. {TALLER_PRUEBA['telefono']}",
+                  f"I.B. {TALLER_PRUEBA['ingresos_brutos']}", f"CUIT {TALLER_PRUEBA['cuit']}"]
+    for valor in [f.encode("cp1252") for f in fijos + del_taller] + [
+            b"ZZ111ZZ", b"90001", b"810001", b"CAMBIO DE TARIFA",
+            b"LA VIOLACI\xd3N DEL PRECINTO DEL RELOJ ES RESPONSABILIDAD"]:
         assert valor in cert.pdf, valor
-    for prohibido in (b"INTI", b"HOMOLOGACI", b"FIRMA TITULAR", b"TARIFA APLICADA", b"MIGUEL MARTINEZ\n"):
+    for prohibido in (b"INTI", b"HOMOLOGACI", b"FIRMA TITULAR", b"TARIFA APLICADA"):
         assert prohibido not in cert.pdf
+    # El titular del taller figura solo en el renglón del encabezado: no hay un firmante con nombre propio.
+    assert cert.pdf.count(TALLER_PRUEBA["subtitulo"].upper().encode("cp1252")) == 1
     with pytest.raises(ErrorValidacion, match="ya tiene un certificado"):
         svc.emitir(db, item, datos, admin)
 
@@ -703,8 +708,8 @@ def test_excluir_de_la_campana_con_motivo(db, admin):
         svc.registrar_tarifada(db, item, orden_id=None, actor=admin)
 
 
-def test_pdf_textos_fijos_del_modelo():
-    pdf = certificado_pdf.generar({"numero": "2026-0001", "fecha": "01/12/2026", "observaciones": "(prueba) \\ x"})
+def test_pdf_textos_fijos_del_modelo(sistema):                       # sistema: datos del taller de prueba
+    pdf =certificado_pdf.generar({"numero": "2026-0001", "fecha": "01/12/2026", "observaciones": "(prueba) \\ x"})
     assert b"\\(PRUEBA\\) \\\\ X" in pdf                                                   # texto escapado
     assert pdf.count(b"/Type /Page ") == 1                                                 # una sola página
 

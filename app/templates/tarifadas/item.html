@@ -43,7 +43,7 @@
   {% if telefono %}<p>{{ telefono }} <span class="sub">(ficha del cliente)</span></p>
   {% else %}<p class="mensaje aviso" style="margin-bottom:.5rem">El cliente no tiene un teléfono válido cargado: queda <strong>pendiente de contacto</strong>. El certificado se puede generar igual.</p>{% endif %}
   <form method="post" action="/tarifadas/items/{{ it.id }}/telefono" class="barra-filtros" style="margin:0">{{ m.csrf(request) }}
-    <input name="telefono" type="tel" inputmode="tel" placeholder="Código de área y número (ej. 297 4123456)" aria-label="Teléfono" required>
+    <input name="telefono" type="tel" inputmode="tel" placeholder="Código de área y número (ej. 297 4990001)" aria-label="Teléfono" required>
     <button class="boton sec" type="submit">{{ 'Cambiar' if telefono else 'Guardar en la ficha' }}</button></form>
   <p class="sub" style="margin-bottom:0">Se guarda en la ficha del cliente y sirve para las próximas campañas.</p>
 </section>
@@ -95,7 +95,7 @@
   <p style="margin-top:0" class="sub">Los datos vienen de las fichas. Si falta o está mal algo, corríjalo acá: queda en el certificado
     (si la ficha no tenía la marca del vehículo o del taxímetro, también se guarda en la ficha).</p>
   {{ campos_certificado(datos) }}
-  {% if not telefono %}<label class="campo">Teléfono para WhatsApp (opcional)<input name="telefono" type="tel" inputmode="tel" placeholder="ej. 297 4123456"><small>Si lo carga, se guarda en la ficha del cliente.</small></label>{% endif %}
+  {% if not telefono %}<label class="campo">Teléfono para WhatsApp (opcional)<input name="telefono" type="tel" inputmode="tel" placeholder="ej. 297 4990001"><small>Si lo carga, se guarda en la ficha del cliente.</small></label>{% endif %}
   <button class="boton" type="submit">Generar certificado PDF</button>
 </form>
 {% endif %}

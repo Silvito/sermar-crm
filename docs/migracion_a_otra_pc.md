@@ -13,6 +13,8 @@
 3. `scripts\sermar.bat estado` → comprobar usuarios y cantidad de datos.
 4. `run.bat` y entrar con los usuarios existentes (las contraseñas viajan en el backup, ya cifradas).
 5. Configurar de nuevo el destino externo: `scripts\sermar.bat config-backup --externo F:\SERMAR_BACKUPS`
+   Copiar también `data\config\taller.json` de la PC vieja (datos del taller del certificado; el backup no lo
+   incluye). Sin ese archivo no se pueden generar certificados (ver README, «Datos del taller en el certificado»).
 6. Fijar la IP de la nueva PC en el router y habilitar el Firewall solo en red privada.
 7. Verificar unos clientes y fotos, hacer un backup nuevo y recién entonces retirar la PC vieja.
 

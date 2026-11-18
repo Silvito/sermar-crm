@@ -19,32 +19,89 @@ metadatos personales). Respecto del original, por decisión expresa:
     firma digital, ni el nombre de una única persona como firmante.
   - Lleva un único bloque centrado de firma del responsable técnico y espacio para el sello del taller
     (firma y sello físicos, en el taller).
-Los datos institucionales y los textos fijos están SOLO en este archivo. No modificarlos sin el usuario.
+Los textos fijos del modelo están SOLO en este archivo. No modificarlos sin el usuario.
+
+Los datos que identifican al taller (nombre, titular, habilitación, domicilio, teléfono, Ingresos Brutos y CUIT) NO
+están en el código: se leen de la configuración local `data/config/taller.json` (carpeta excluida de Git; ver
+`docs/taller.ejemplo.json` y el README). Si falta algún dato, el certificado NO se genera y se avisa cuál falta.
+Los mensajes de error nombran los campos, nunca sus valores.
 """
 from __future__ import annotations
 
+import json
 import unicodedata
+from dataclasses import dataclass
 
+from app.core.config import get_rutas
 from app.core.errores import ErrorValidacion
 
 # ---- Textos fijos del modelo acordado (no inventar ni modificar) ----
-NOMBRE = "SER-MAR"
-SUBNOMBRE = "DE MIGUEL MARTÍNEZ"
 TITULO_1 = "CERTIFICADO TÉCNICO"
 TITULO_2 = "RELOJ TAXÍMETRO"
-# Referencia normativa del certificado original. El usuario confirmó que es la vigente (17/11/2026).
+# Referencia normativa del certificado original (norma pública). El usuario confirmó que es la vigente (17/11/2026).
 # Vacío = no se imprime.
 ORDENANZA = "ORDENANZA MUNICIPAL N.º 9871/2011"
-HABILITACION = "HABILITACIÓN MUNICIPAL N.º 975/13"
-DIRECCION = "B. MILJUKOW 679"
-TELEFONO = "2976210366"
-IB = "I.B. 88319"
-CUIT = "CUIT 20-12593920-2"
 DECLARACION = "CERTIFICO: QUE EL RELOJ TAXÍMETRO CUMPLE CON LAS DISPOSICIONES DE REGLAMENTACIÓN MUNICIPAL."
 LEYENDA_PRECINTO = "(LA VIOLACIÓN DEL PRECINTO DEL RELOJ ES RESPONSABILIDAD DEL TITULAR)"
 LEYENDA_FIRMA = "FIRMA DEL RESPONSABLE TÉCNICO"
 LEYENDA_SELLO = "SELLO DEL TALLER"
 OBSERVACIONES_DEFECTO = "CAMBIO DE TARIFA"
+
+# ---- Datos del taller: configuración local (data/config/taller.json), todos obligatorios ----
+# clave del archivo -> descripción para los mensajes
+CAMPOS_TALLER = {
+    "nombre": "nombre del taller",
+    "subtitulo": "renglón debajo del nombre, con el titular del taller",
+    "habilitacion": "número de habilitación municipal",
+    "direccion": "domicilio del taller",
+    "telefono": "teléfono del taller",
+    "ingresos_brutos": "número de Ingresos Brutos",
+    "cuit": "CUIT del taller",
+}
+
+
+@dataclass(frozen=True)
+class DatosTaller:
+    nombre: str
+    subtitulo: str
+    habilitacion: str
+    direccion: str
+    telefono: str
+    ingresos_brutos: str
+    cuit: str
+
+
+def datos_taller() -> DatosTaller:
+    """Lee y valida la configuración local del taller. Se lee en cada uso (sin caché): un cambio en el archivo vale
+    para el próximo certificado. ErrorValidacion con los campos que faltan; nunca muestra los valores."""
+    archivo = get_rutas().taller_file
+    ayuda = (f"Complete el archivo {archivo} (hay un modelo en docs/taller.ejemplo.json) y vuelva a intentar. "
+             "El certificado no se generó.")
+    try:
+        leido = json.loads(archivo.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ErrorValidacion("Faltan los datos del taller para el certificado: no existe el archivo de "
+                              f"configuración. {ayuda}") from None
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        raise ErrorValidacion("No se pudo leer la configuración de los datos del taller (el archivo está dañado o "
+                              f"mal escrito). {ayuda}") from None
+    if not isinstance(leido, dict):
+        raise ErrorValidacion(f"La configuración de los datos del taller tiene un formato incorrecto. {ayuda}")
+    valores, faltan, invalidos = {}, [], []
+    for clave, descripcion in CAMPOS_TALLER.items():
+        valor = leido.get(clave)
+        valor = " ".join(valor.split()) if isinstance(valor, str) else ""
+        if not valor:
+            faltan.append(f"{clave} ({descripcion})")
+        elif caracteres_no_imprimibles(valor):
+            invalidos.append(f"{clave} ({descripcion})")
+        valores[clave] = valor
+    if faltan:
+        raise ErrorValidacion(f"Faltan datos del taller para el certificado: {', '.join(faltan)}. {ayuda}")
+    if invalidos:
+        raise ErrorValidacion("Datos del taller con caracteres que el certificado no puede imprimir: "
+                              f"{', '.join(invalidos)}. {ayuda}")
+    return DatosTaller(**valores)
 
 ANCHO, ALTO = 595.28, 841.89      # A4 en puntos
 MARGEN = 56.0
@@ -192,7 +249,10 @@ def _armar_pdf(contenido: bytes, titulo: str) -> bytes:
 
 def generar(datos: dict) -> bytes:
     """datos: numero, version, fecha (dd/mm/aaaa), vehiculo_marca, dominio, reloj_numero, reloj_marca, titular,
-    licencia, precinto, observaciones. Los vacíos se imprimen como raya para completarlos a mano si hiciera falta."""
+    licencia, precinto, observaciones. Los vacíos se imprimen como raya para completarlos a mano si hiciera falta.
+    Los datos del taller salen de la configuración local: si falta alguno, ErrorValidacion y no se genera nada."""
+    taller = datos_taller()
+
     def v(clave: str) -> str:
         valor = " ".join(preparar(datos.get(clave)).split())
         return valor.upper() if valor else "—"
@@ -200,9 +260,9 @@ def generar(datos: dict) -> bytes:
     c = _Lienzo()
     izq, der = MARGEN, ANCHO - MARGEN
     y = ALTO - 70
-    c.centrado(y, NOMBRE, 30, True)
+    c.centrado(y, taller.nombre.upper(), 30, True)
     y -= 20
-    c.centrado(y, SUBNOMBRE, 12, True)
+    c.centrado(y, taller.subtitulo.upper(), 12, True)
     y -= 14
     c.linea(izq + 120, y, der - 120, y, 1.2)
     y -= 26
@@ -210,10 +270,11 @@ def generar(datos: dict) -> bytes:
     y -= 20
     c.centrado(y, TITULO_2, 13, True)
     y -= 22
-    institucional = [l for l in (ORDENANZA, HABILITACION) if l]
+    institucional = [l for l in (ORDENANZA, f"HABILITACIÓN MUNICIPAL N.º {taller.habilitacion}".upper()) if l]
     c.centrado(y, "  ·  ".join(institucional), 8.5)
     y -= 12
-    c.centrado(y, f"{DIRECCION}  ·  TEL. {TELEFONO}  ·  {IB}  ·  {CUIT}", 8.5)
+    c.centrado(y, f"{taller.direccion}  ·  TEL. {taller.telefono}  ·  I.B. {taller.ingresos_brutos}  ·  "
+                  f"CUIT {taller.cuit}".upper(), 8.5)
 
     # Número y fecha
     y -= 34
