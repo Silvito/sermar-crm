@@ -111,37 +111,30 @@ SETTINGS_DEFECTO: dict = {
     "iva_modo_defecto": "final",    # final | final_discriminado | neto_mas_iva
     "iva_alicuota_bp_defecto": 2100,  # 2100 = 21 %
     # Recepción digital (formulario público del QR):
-    "recepcion_url_publica": "",    # dirección COMPLETA del formulario que se imprime en el QR (https://.../recepcion)
-    "recepcion_cookie_https": False,  # True cuando el formulario se sirve solo por HTTPS (túnel)
-    "recepcion_puerto": 8001,       # servidor público (solo 127.0.0.1)
-    "recepcion_puerto_metricas": 8002,  # métricas del túnel (solo 127.0.0.1): permite saber si está conectado
-    # Identificador del túnel permanente de Cloudflare (sus credenciales están en la carpeta .cloudflared del usuario,
-    # fuera del proyecto). Vacío = el único que haya. El PROGRAMA del túnel no es configurable: solo se ejecuta el
-    # cloudflared.exe instalado en Archivos de programa y firmado por Cloudflare (ver servicio_recepcion).
-    "recepcion_tunel_id": "",
+    # Nombre de ESTA PC en Tailscale (NOMBRE.RED.ts.net), verificado por un administrador desde SERMAR (no se escribe a
+    # mano). El QR apunta a https://NOMBRE/recepcion. Solo el nombre: ningún dato de la cuenta de Tailscale.
+    "recepcion_hostname": "",
+    "recepcion_puerto": 8001,       # servidor público (solo 127.0.0.1); lo único que publica Tailscale Funnel
+    # «Secure» de la cookie del formulario: NO es un ajuste. Lo decide el supervisor (SERMAR_RECEPCION_HTTPS). Un
+    # «recepcion_cookie_https» viejo (de la época de Cloudflare) en settings.json se ignora y se borra al guardar.
 }
 MODOS_PRECIO = ("final", "final_discriminado", "neto_mas_iva")
 PUERTO_SERMAR = 8000            # run.bat: el sistema interno. Nunca lo usa ni lo publica la recepción digital
 
 
 def problemas_de_puertos(datos: dict) -> list[str]:
-    """Puertos de la recepción digital: distintos entre sí y distintos del de SERMAR. Se valida al guardar y, como
-    settings.json puede venir de un backup o editarse a mano, también antes de usarlos."""
-    try:
-        puerto, metricas = int(datos["recepcion_puerto"]), int(datos["recepcion_puerto_metricas"])
-    except (KeyError, TypeError, ValueError):
-        return ["Los puertos de la recepción digital no son números válidos."]
-    if isinstance(datos["recepcion_puerto"], bool) or isinstance(datos["recepcion_puerto_metricas"], bool):
-        return ["Los puertos de la recepción digital no son números válidos."]
+    """Puerto de la recepción digital: válido y distinto del de SERMAR. Se valida al guardar y, como settings.json
+    puede venir de un backup o editarse a mano, también antes de usarlo."""
+    valor = datos.get("recepcion_puerto")
+    if isinstance(valor, bool) or not isinstance(valor, int):
+        return ["El puerto de la recepción digital no es un número válido."]
     problemas = []
-    for nombre, valor in (("del formulario", puerto), ("de estado del túnel", metricas)):
-        if not 1024 <= valor <= 65535:
-            problemas.append(f"El puerto {nombre} ({valor}) tiene que estar entre 1024 y 65535.")
-        if valor == PUERTO_SERMAR:
-            problemas.append(f"El puerto {nombre} no puede ser {PUERTO_SERMAR}: es el de SERMAR.")
-    if puerto == metricas:
-        problemas.append("El puerto del formulario y el de estado del túnel tienen que ser distintos.")
+    if not 1024 <= valor <= 65535:
+        problemas.append(f"El puerto del formulario ({valor}) tiene que estar entre 1024 y 65535.")
+    if valor == PUERTO_SERMAR:
+        problemas.append(f"El puerto del formulario no puede ser {PUERTO_SERMAR}: es el de SERMAR.")
     return problemas
+
 
 _LIMITES = {
     "backup_auto_cada_horas": (1, 720),
@@ -149,7 +142,6 @@ _LIMITES = {
     "sesion_horas": (1, 72),
     "iva_alicuota_bp_defecto": (0, 10000),
     "recepcion_puerto": (1024, 65535),
-    "recepcion_puerto_metricas": (1024, 65535),
 }
 
 
@@ -183,9 +175,13 @@ def guardar_settings(cambios: dict) -> dict:
             raise ErrorValidacion(f"{clave} debe ser texto")
         if clave == "iva_modo_defecto" and valor not in MODOS_PRECIO:
             raise ErrorValidacion("Modo de precio inválido")
+        if clave == "recepcion_hostname" and valor:
+            from app.services.tailscale import hostname_valido
+            if hostname_valido(valor) != valor:
+                raise ErrorValidacion("El nombre de Tailscale no es válido.")
     datos = cargar_settings()
     datos.update(cambios)
-    if {"recepcion_puerto", "recepcion_puerto_metricas"} & set(cambios):
+    if "recepcion_puerto" in cambios:
         problemas = problemas_de_puertos(datos)
         if problemas:
             raise ErrorValidacion(" ".join(problemas))

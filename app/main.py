@@ -114,7 +114,6 @@ def crear_app_publica() -> FastAPI:
     from app.core.migraciones import hay_pendientes
     from app.services.limite import ProteccionFormulario
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    ajustes = cargar_settings()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -127,9 +126,10 @@ def crear_app_publica() -> FastAPI:
     app = FastAPI(title=f"{APP_NOMBRE} recepción", version=APP_VERSION, lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.state.proteccion_recepcion = ProteccionFormulario()
-    # Clave de sesión PROPIA (derivada): una cookie del formulario no sirve en SERMAR ni al revés. «Secure» cuando se
-    # publica por HTTPS: el supervisor lo indica al abrir el túnel (o el ajuste recepcion_cookie_https).
-    segura = bool(ajustes["recepcion_cookie_https"]) or os.environ.get("SERMAR_RECEPCION_HTTPS") == "1"
+    # Clave de sesión PROPIA (derivada): una cookie del formulario no sirve en SERMAR ni al revés. «Secure» solo lo
+    # decide el supervisor, que es quien sabe cómo se sirve: SERMAR_RECEPCION_HTTPS=1 con Tailscale Funnel (HTTPS) y
+    # =0 con --sin-tunel (HTTP en esta PC). Ningún ajuste de settings.json (que puede venir de un backup) lo cambia.
+    segura = os.environ.get("SERMAR_RECEPCION_HTTPS") == "1"
     app.add_middleware(
         SessionMiddleware, secret_key=clave_derivada("recepcion-sesion"), session_cookie="sermar_recepcion",
         max_age=2 * 3600, same_site="lax", https_only=segura,

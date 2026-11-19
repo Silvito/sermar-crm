@@ -2,6 +2,7 @@
 {% import "macros.html" as m with context %}
 {% block titulo %}Recepción digital: servicio{% endblock %}
 {% block contenido %}
+{% set d = procesos.direccion %}
 <div class="encabezado"><div><h1>Recepción digital: servicio</h1>
   <p class="sub">Son dos controles independientes: la <strong>habilitación</strong> (acá, la decide un administrador) y el <strong>servicio</strong> (los programas que se abren y cierran en Windows). Para que un cliente pueda enviar una recepción tienen que estar los dos.</p></div>
   <a class="boton sec" href="/recepciones">Volver a Recepciones</a></div>
@@ -9,7 +10,7 @@
 <div class="dos">
 <section class="tarjeta"><h2>1. Habilitación en SERMAR</h2>
   <p style="font-size:1.25rem"><span class="estado {{ 'e-ot_generada' if habilitada else 'e-cancelada' }}" style="font-size:1.1rem">{{ 'HABILITADA' if habilitada else 'DESHABILITADA' }}</span></p>
-  <p class="sub">{% if habilitada %}Si el servicio está abierto, el formulario acepta recepciones nuevas.{% else %}El formulario no se muestra ni acepta envíos, aunque el servicio esté abierto.{% endif %}
+  <p class="sub">{% if habilitada %}Si el servicio está abierto, el formulario acepta recepciones nuevas.{% else %}El formulario no se muestra ni acepta envíos, aunque el servicio esté abierto y alguien conozca la dirección.{% endif %}
   {% if cambio %} Último cambio: {{ cambio.fecha|fechahora }} por {{ cambio.usuario_nombre }}.{% endif %}</p>
   {% if usuario.es_admin %}
   <form method="post" action="/recepciones/servicio" style="margin-top:.75rem" data-confirmar="{{ '¿Deshabilitar la recepción digital? El formulario dejará de aceptar envíos en este mismo momento.' if habilitada else '¿Habilitar la recepción digital?' }}">{{ m.csrf(request) }}
@@ -22,10 +23,11 @@
 <section class="tarjeta"><h2>2. Servicio en esta PC</h2>
   <dl class="ficha">
     <dt>Formulario público (127.0.0.1:{{ procesos.puerto }})</dt><dd>{% if procesos.servidor %}<span class="estado e-ot_generada">funcionando</span>{% else %}<span class="estado e-cancelada">detenido</span>{% endif %}</dd>
-    <dt>Túnel a Internet</dt><dd>{% if procesos.sin_tunel %}<span class="estado e-para_revisar">sin túnel (prueba local)</span>{% elif procesos.tunel == 'conectado' %}<span class="estado e-ot_generada">conectado y verificado</span>{% elif procesos.tunel == 'iniciado' %}<span class="estado e-para_revisar">iniciado, sin conexión</span>{% elif procesos.tunel == 'error' %}<span class="estado e-para_revisar">error</span>{% else %}<span class="estado e-cancelada">detenido</span>{% endif %}
-      {% if procesos.tunel_detalle and not procesos.sin_tunel %}<br><span class="sub">{{ procesos.tunel_detalle }}</span>{% endif %}</dd>
+    <dt>Túnel a Internet</dt><dd><span class="estado {{ 'e-ot_generada' if procesos.tunel == 'activo' else ('e-cancelada' if procesos.tunel == 'detenido' else 'e-para_revisar') }}" data-tunel="{{ procesos.tunel }}">{{ procesos.tunel_texto }}</span>
+      {% if procesos.tunel == 'activo' %}<br><span class="sub">Tailscale Funnel publica solo el formulario (verificado hace instantes).</span>
+      {% elif procesos.tunel == 'sin_conexion' %}<br><span class="sub">Tailscale está desconectado: desde Internet no se puede entrar.</span>
+      {% elif procesos.tunel == 'sin_verificar' %}<br><span class="sub">No se pudo confirmar la publicación en los últimos segundos.</span>{% endif %}</dd>
     {% if procesos.desde %}<dt>Abierto desde</dt><dd>{{ procesos.desde|replace('T', ' ') }}</dd>{% endif %}
-    <dt>Dirección del QR</dt><dd>{{ url or 'sin configurar' }}</dd>
   </dl>
   <p class="sub" style="margin-top:.75rem">Se consulta al abrir esta página: <a href="/recepciones/servicio">actualizar</a>.</p>
   {% for p in procesos.problemas_puertos %}<p class="mensaje error" style="margin:.75rem 0 0">{{ p }} La recepción digital no se va a abrir hasta corregirlo en settings.json.</p>{% endfor %}
@@ -35,23 +37,33 @@
 </section>
 </div>
 
-<section class="tarjeta"><h2>Abrir y cerrar el servicio (en la notebook del taller)</h2>
-  <ul class="lista-motivos">
-    <li><strong>Abrir:</strong> doble clic en <code>run_recepcion.bat</code> (carpeta de SERMAR). Abre el formulario público y el túnel; la ventana muestra el estado de los dos. Dejarla abierta mientras se reciben taxímetros.</li>
-    <li><strong>Cerrar:</strong> Ctrl+C en esa ventana, o doble clic en <code>stop_recepcion.bat</code>. Se cierran los dos programas.</li>
-    <li>SERMAR (<code>run.bat</code>) funciona igual con la recepción cerrada.</li>
-  </ul>
+<section class="tarjeta"><h2>Dirección pública (Tailscale)</h2>
+  {% if verificacion and verificacion.resultado == 'cambio' %}
+  <p class="mensaje error">La identidad de Tailscale de esta PC cambió. Dirección guardada: <strong>{{ verificacion.anterior or 'no válida' }}</strong>. Esta PC ahora es: <strong>{{ verificacion.detectado }}</strong>. No se reemplazó.</p>
+  <p class="sub">Si la reemplaza, el QR impreso con la dirección anterior deja de funcionar y hay que imprimir uno nuevo. La recepción digital no se abre hasta resolverlo.</p>
+  <form method="post" action="/recepciones/direccion" style="margin:.5rem 0" data-confirmar="¿Reemplazar la dirección pública por {{ verificacion.detectado }}? El QR impreso anterior dejará de funcionar.">{{ m.csrf(request) }}
+    <input type="hidden" name="reemplazar" value="{{ verificacion.detectado }}">
+    <button class="boton peligro" type="submit">Reemplazar por la nueva dirección</button></form>
+  {% endif %}
+  <dl class="ficha">
+    <dt>Dirección del QR</dt><dd>{% if d.url %}<code>{{ d.url }}</code>{% elif d.invalida %}<span class="estado e-cancelada">la guardada no es válida</span>{% else %}sin verificar{% endif %}</dd>
+    <dt>Estado</dt><dd>{% if d.url and procesos.tunel == 'activo' %}<span class="estado e-ot_generada">Túnel activo</span>{% elif d.url %}<span class="estado e-cancelada">{{ procesos.tunel_texto }}</span> <span class="sub">La dirección está guardada, pero eso no significa que el formulario esté disponible.</span>{% else %}—{% endif %}</dd>
+    <dt>Tailscale</dt><dd>{{ 'instalado' if tailscale_instalado else 'no está instalado en esta PC' }}</dd>
+  </dl>
+  {% if usuario.es_admin %}
+  <form method="post" action="/recepciones/direccion" style="margin-top:.75rem">{{ m.csrf(request) }}
+    <button class="boton sec" type="submit">Verificar con Tailscale</button></form>
+  <p class="sub">Consulta a Tailscale el nombre de esta PC (no publica nada). La primera vez lo guarda; si cambió, lo muestra y pide confirmación. Solo se guarda el nombre de la PC, ningún dato de la cuenta.</p>
+  {% else %}<p class="sub">Solo un administrador puede verificarla.</p>{% endif %}
+  <p class="sub">La dirección corresponde a la PC donde se verifica: el QR del taller tiene que generarse y verificarse en la notebook del taller.</p>
 </section>
 
-<section class="tarjeta"><h2>Túnel</h2>
-  <dl class="ficha">
-    <dt>Programa del túnel</dt><dd>{% if tunel_exe %}{{ tunel_exe }} <span class="sub">(firmado por Cloudflare, verificado)</span>{% else %}no verificado{% endif %}</dd>
-    <dt>Credenciales</dt><dd><code>{{ carpeta_tunel }}</code>{% if plan.tunel_id %} <span class="sub">(túnel {{ plan.tunel_id }})</span>{% endif %}</dd>
-    {% if plan.hostname %}<dt>Publica</dt><dd>{{ plan.hostname }} → solo el formulario (127.0.0.1:{{ procesos.puerto }})</dd>{% endif %}
-  </dl>
-  {% for e in errores_tunel %}<p class="mensaje error" style="margin:.5rem 0 0">{{ e }}</p>{% endfor %}
-  {% for a in advertencias_tunel %}<p class="mensaje aviso" style="margin:.5rem 0 0">{{ a }}</p>{% endfor %}
-  {% if not errores_tunel %}<p class="mensaje ok" style="margin:.5rem 0 0">Listo para abrir: SERMAR genera la configuración del túnel (solo el formulario) y la verifica mientras está abierto.</p>{% endif %}
-  <p class="sub" style="margin-top:.5rem">Solo se ejecuta el cloudflared instalado en Archivos de programa y firmado por Cloudflare. Las credenciales quedan fuera de la carpeta de SERMAR (no van al repositorio ni a los backups). Pasos: README, «Túnel permanente».</p>
+<section class="tarjeta"><h2>Abrir y cerrar el servicio (en la notebook del taller)</h2>
+  <ul class="lista-motivos">
+    <li><strong>Abrir:</strong> doble clic en <code>run_recepcion.bat</code> (carpeta de SERMAR). Abre el formulario público y la publicación con Tailscale Funnel; la ventana muestra el estado de los dos. Dejarla abierta mientras se reciben taxímetros.</li>
+    <li><strong>Cerrar:</strong> Ctrl+C en esa ventana, o doble clic en <code>stop_recepcion.bat</code>. Se cierran los dos programas y Tailscale deja de publicar el formulario.</li>
+    <li>SERMAR (<code>run.bat</code>) funciona igual con la recepción cerrada y nunca se publica en Internet.</li>
+  </ul>
+  <p class="sub">Solo se ejecuta el Tailscale instalado en Archivos de programa y firmado por Tailscale Inc. Si en esta PC ya hay otra publicación de Tailscale (Serve o Funnel), SERMAR no la toca y no abre. Pasos: README, «Publicación con Tailscale Funnel».</p>
 </section>
 {% endblock %}

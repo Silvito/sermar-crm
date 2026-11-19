@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.errores import ErrorValidacion
 from app.models import Recepcion, Usuario
 from app.models.constantes import EstadoRecepcion, TipoOrden
-from app.services import qr, recepciones as svc, servicio_recepcion
+from app.services import qr, recepciones as svc, servicio_recepcion, tailscale
 from app.services.tarifadas import telefono_de
 
 router = APIRouter(prefix="/recepciones", dependencies=[Depends(usuario_actual)])
@@ -32,17 +32,44 @@ def lista(request: Request, q: str = "", estado: str = "", db: Session = Depends
 
 # ---------------------------------------------------------------- habilitación y estado del servicio
 
-@router.get("/servicio")
-def servicio(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
-    """Dos controles independientes: la habilitación (acá, administradores) y los procesos (archivos .bat)."""
-    puerto, _ = servicio_recepcion.puertos()
-    errores_tunel, advertencias_tunel, plan = servicio_recepcion.preparar_tunel(puerto)
-    exe, errores_exe = servicio_recepcion.resolver_cloudflared()
+def _pagina_servicio(request: Request, db: Session, usuario: Usuario, verificacion: dict | None = None):
     return render(request, "recepciones/servicio.html", usuario, seccion="recepciones",
                   habilitada=servicio_recepcion.habilitada(db), cambio=servicio_recepcion.ultimo_cambio(db),
-                  procesos=servicio_recepcion.estado_procesos(), url=qr.url_publica(), tunel_exe=exe,
-                  carpeta_tunel=servicio_recepcion.carpeta_cloudflared(), plan=plan,
-                  errores_tunel=errores_exe + errores_tunel, advertencias_tunel=advertencias_tunel)
+                  procesos=servicio_recepcion.estado_procesos(), tailscale_instalado=tailscale.instalado(),
+                  verificacion=verificacion)
+
+
+@router.get("/servicio")
+def servicio(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    """Dos controles independientes: la habilitación (acá, administradores) y los procesos (archivos .bat). No
+    ejecuta Tailscale: muestra lo que verificó el supervisor."""
+    return _pagina_servicio(request, db, usuario)
+
+
+@router.post("/direccion", dependencies=CSRF)
+def verificar_direccion(request: Request, datos: dict = Depends(form_datos), db: Session = Depends(get_db),
+                        usuario: Usuario = Depends(requiere_admin)):
+    """Consulta a Tailscale el nombre de esta PC. Un cambio de identidad se muestra y se confirma aparte."""
+    try:
+        # El servicio guarda el nombre y confirma su registro; si algo falla, vuelve al nombre anterior.
+        r = servicio_recepcion.verificar_direccion(db, usuario, reemplazar=datos.get("reemplazar") or None)
+    except ErrorValidacion as error:
+        db.rollback()
+        flash(request, error.mensaje, "error")
+        return RedirectResponse("/recepciones/servicio", 303)
+    except SQLAlchemyError:
+        db.rollback()
+        flash(request, "No se pudo registrar el cambio (la base está ocupada o dio un error). Vuelva a intentar.",
+              "error")
+        return RedirectResponse("/recepciones/servicio", 303)
+    if r["resultado"] == "cambio":
+        return _pagina_servicio(request, db, usuario, verificacion=r)
+    textos = {"coincide": "Verificado: la dirección guardada corresponde a esta PC en Tailscale.",
+              "guardada": "Dirección pública verificada con Tailscale y guardada.",
+              "reemplazada": "Dirección pública reemplazada por la nueva identidad de Tailscale. El QR impreso "
+                             "anterior deja de funcionar: imprima el nuevo."}
+    flash(request, textos[r["resultado"]])
+    return RedirectResponse("/recepciones/servicio", 303)
 
 
 @router.post("/servicio", dependencies=CSRF)
@@ -72,26 +99,16 @@ def cambiar_servicio(request: Request, datos: dict = Depends(form_datos), db: Se
 
 @router.get("/qr")
 def pagina_qr(request: Request, usuario: Usuario = Depends(usuario_actual)):
-    url = qr.url_publica()
-    errores, advertencias = qr.problemas_de_url(url) if url else ([], [])
-    return render(request, "recepciones/qr.html", usuario, seccion="recepciones", url=url, errores=errores,
-                  advertencias=advertencias, aviso_version=svc.AVISO_VERSION)
-
-
-@router.post("/qr", dependencies=CSRF)
-def guardar_qr(request: Request, datos: dict = Depends(form_datos), usuario: Usuario = Depends(requiere_admin)):
-    try:
-        qr.guardar_url(datos.get("url"))
-        flash(request, "Dirección del formulario guardada.")
-    except ErrorValidacion as error:
-        flash(request, error.mensaje, "error")
-    return RedirectResponse("/recepciones/qr", 303)
+    procesos = servicio_recepcion.estado_procesos()
+    return render(request, "recepciones/qr.html", usuario, seccion="recepciones", url=qr.url_publica(),
+                  direccion=procesos["direccion"], procesos=procesos, aviso_version=svc.AVISO_VERSION)
 
 
 def _url_valida() -> str:
     url = qr.url_publica()
-    if not url or qr.problemas_de_url(url)[0]:
-        raise HTTPException(409, "Primero configure una dirección pública válida para el formulario")
+    if not url:
+        raise HTTPException(409, "Primero verifique la dirección pública con Tailscale (Recepciones → Recepción "
+                                 "digital)")
     return url
 
 

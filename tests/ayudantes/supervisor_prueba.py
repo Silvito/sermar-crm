@@ -1,7 +1,7 @@
-"""Supervisor para las PRUEBAS: el mismo de producción, con el túnel simulado inyectado desde código.
+"""Supervisor para las PRUEBAS: el mismo de producción, con Tailscale SIMULADO inyectado desde código.
 
-Es la única forma de usar el túnel simulado: scripts/recepcion.py (producción) no tiene ninguna opción para cambiar
-el programa del túnel, y settings.json / los backups tampoco. Uso:
+Es la única forma de usar el Tailscale simulado: scripts/recepcion.py (producción) no tiene ninguna opción para
+cambiar el programa, y settings.json / los backups tampoco. Nunca se ejecuta el Tailscale real. Uso:
   supervisor_prueba.py [--sin-tunel] [--demora SEGUNDOS] [--ignorar-cierre] [--pausa PUNTO ...]
 
 --pausa PUNTO (antes_instancia | grupo | antes_servidor | antes_tunel): al llegar a ese punto del arranque escribe
@@ -19,7 +19,7 @@ sys.path.insert(0, str(RAIZ))
 
 from app.services.servicio_recepcion import Supervisor  # noqa: E402
 
-TUNEL_FALSO = Path(__file__).with_name("tunel_falso.py")
+TAILSCALE_FALSO = Path(__file__).with_name("tailscale_falso.py")
 
 
 def pausas(nombres: list[str]):
@@ -44,11 +44,11 @@ def main() -> int:
     p.add_argument("--ignorar-cierre", action="store_true")
     p.add_argument("--pausa", action="append", default=[])
     a = p.parse_args()
-    # Intérprete BASE (no el lanzador del .venv): así el proceso que escucha en el puerto del túnel es exactamente
-    # el que lanzó el supervisor, como pasa con cloudflared.exe (la verificación de identidad se aplica igual).
+    # Intérprete BASE (no el lanzador del .venv): así el proceso de Funnel que queda corriendo es exactamente el que
+    # lanzó el supervisor, como pasa con tailscale.exe (la verificación de identidad se aplica igual).
     base = getattr(sys, "_base_executable", sys.executable)
     return Supervisor(sin_tunel=a.sin_tunel, salida=lambda t: print(t, flush=True),
-                      _tunel_prueba=[base, "-I", str(TUNEL_FALSO)], _demora_arranque=a.demora,
+                      _tailscale_prueba=[base, "-I", str(TAILSCALE_FALSO)], _demora_arranque=a.demora,
                       _ignorar_cierre=a.ignorar_cierre, _punto=pausas(a.pausa)).iniciar()
 
 

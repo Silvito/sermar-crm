@@ -42,12 +42,13 @@ Todo vive en la carpeta `data\` (independiente del código):
 - Si no hay unidad externa conectada, el sistema avisa que el backup quedó **solo en la notebook**.
 - Restaurar con el sistema (`run.bat`) cerrado. También se puede restaurar un ZIP que esté en el pendrive.
 - **Qué configuración viaja en el backup** (`config/settings.json`, sin secretos): carpeta de backups externa,
-  backup automático y retención, horas de sesión, `cookie_https`, IVA por defecto y, de la recepción digital, la
-  dirección pública del QR, `recepcion_cookie_https`, los dos puertos y el identificador del túnel. La
+  backup automático y retención, horas de sesión, `cookie_https`, IVA por defecto y, de la recepción digital, el
+  nombre de Tailscale verificado (si se restaura en otra PC, la recepción no abre hasta volver a verificarlo),
+  y el puerto. La
   **habilitación** de la recepción digital está en la base (también viaja). **No** viajan: la clave de sesiones
-  (`secret.key`), los datos del taller del certificado (`taller.json`), las credenciales del túnel (carpeta
-  `.cloudflared` del usuario) ni ningún programa: restaurar un backup no puede cambiar qué se ejecuta ni qué se
-  publica (los puertos se vuelven a validar antes de usarlos).
+  (`secret.key`), los datos del taller del certificado (`taller.json`), nada de la cuenta de Tailscale ni ningún
+  programa: restaurar un backup no puede cambiar qué se ejecuta ni qué se publica (el puerto y el nombre se vuelven
+  a validar antes de usarlos).
 - Migración a otra PC: ver `docs\migracion_a_otra_pc.md`.
 
 ## Uso diario
@@ -155,17 +156,19 @@ Menú **Recepciones**:
 3. Si esa orden respalda una tarifada, el certificado se envía al **WhatsApp de la recepción** (la ficha del
    titular no se cambia). Se puede corregir el contacto desde la recepción, con motivo.
 
-**Código QR:** *Recepciones → Código QR del formulario*. Un administrador carga la dirección pública
-(termina en `/recepcion`); después se descarga en PNG o SVG o se imprime el cartel. Antes de imprimirlo,
-probarlo con un celular **sin** el Wi-Fi del taller.
+**Código QR:** *Recepciones → Código QR del formulario*. La dirección **no se escribe a mano**: un administrador la
+verifica con Tailscale en *Recepciones → Recepción digital* («Verificar con Tailscale») y SERMAR arma
+`https://NOMBRE-DE-LA-PC.RED.ts.net/recepcion`. Después se descarga en PNG o SVG o se imprime el cartel, aunque el
+túnel esté cerrado (la pantalla dice si está activo o detenido). Antes de imprimirlo, probarlo con un celular **con
+datos móviles** (sin el Wi-Fi del taller).
 
 ### Dos procesos independientes y dos controles
 
 | | `run.bat` | `run_recepcion.bat` |
 |---|---|---|
-| Qué abre | **Solo SERMAR** (puerto 8000, red local) | **Solo** el formulario público (`127.0.0.1:8001`) **y** el túnel HTTPS que lo publica |
+| Qué abre | **Solo SERMAR** (puerto 8000, red local) | **Solo** el formulario público (`127.0.0.1:8001`) **y** Tailscale Funnel, que lo publica por HTTPS |
 | Depende del otro | No: SERMAR funciona igual con la recepción cerrada | Necesita que SERMAR haya actualizado la base al menos una vez |
-| Cerrar | Cerrar la ventana | Ctrl+C en su ventana o `stop_recepcion.bat` (cierra el túnel y el servidor, en ese orden) |
+| Cerrar | Cerrar la ventana | Ctrl+C en su ventana o `stop_recepcion.bat` (cierra Funnel y el servidor, en ese orden) |
 
 Para que un cliente pueda enviar una recepción hacen falta **los dos controles**:
 
@@ -176,49 +179,43 @@ Para que un cliente pueda enviar una recepción hacen falta **los dos controles*
    habilitación. La misma pantalla muestra si el formulario y el túnel están funcionando.
 
 `run_recepcion.bat` verifica todo antes de abrir y, si algo falla, no abre nada: base actualizada, que no esté ya
-abierto (una sola instancia), puertos válidos y libres, el programa del túnel (oficial y firmado por Cloudflare) y
-sus credenciales (fuera de la carpeta de SERMAR). La configuración del túnel la genera SERMAR (publica **solo**
-`http://127.0.0.1:8001`) y la vigila mientras está abierto. Los procesos van en un grupo de Windows: si la ventana
-se cierra o el programa se corta, Windows cierra también el servidor y el túnel. `stop_recepcion.bat` le pide el
-cierre a la recepción abierta; nunca cierra programas por número de proceso. Si se ejecuta mientras
-`run_recepcion.bat` recién está arrancando, el pedido no se pierde: la recepción se detiene sola antes de abrir el
-formulario. Un `stop_recepcion.bat` anterior no impide volver a abrirla. Si el programa del túnel informa cualquier
-configuración distinta de la que generó SERMAR (otra regla, otra opción, otro túnel), se cierra todo.
-Si uno de los dos se cae, se cierra el otro. Para probar sin publicar: `run_recepcion.bat --sin-tunel`.
+abierto (una sola instancia), puerto válido y libre, Tailscale (el oficial, firmado por Tailscale Inc.) conectado,
+con HTTPS y Funnel permitidos, que la identidad de la PC coincida con la dirección verificada en SERMAR y que **no
+haya ninguna otra publicación de Tailscale** (Serve o Funnel) en la PC. Recién entonces abre el servidor y
+`tailscale funnel http://127.0.0.1:8001` **en primer plano**, que publica **solo** el formulario. Comprueba que
+Tailscale lo confirme y lo vuelve a verificar cada 2 segundos: si aparece otro destino, otra regla, el puerto 8000 u
+otra publicación, se cierra todo. Los procesos van en un grupo de Windows: si la ventana se cierra o el programa se
+corta, Windows cierra también el servidor y Funnel, y Tailscale deja de publicar. `stop_recepcion.bat` le pide el
+cierre a la recepción abierta; nunca cierra programas por número de proceso ni toca la configuración de Tailscale.
+Si se ejecuta mientras `run_recepcion.bat` recién está arrancando, el pedido no se pierde: la recepción se detiene
+sola antes de abrir el formulario. Un `stop_recepcion.bat` anterior no impide volver a abrirla. Si uno de los dos se
+cae, se cierra el otro. Para probar sin publicar: `run_recepcion.bat --sin-tunel` (no usa Tailscale).
 
-### Túnel permanente (una sola vez por notebook)
+### Publicación con Tailscale Funnel (una sola vez por notebook)
 
-Se usa **Cloudflare Tunnel con nombre** (dirección fija). No usar los túneles rápidos (`trycloudflare.com`): cambian
-de dirección en cada inicio y el QR dejaría de servir. Hace falta:
+Se usa **Tailscale Funnel** con la cuenta gratuita: la dirección es el nombre de la PC en Tailscale
+(`NOMBRE.RED.ts.net`) y no cambia mientras se conserve la identidad de esa PC. No hace falta dominio propio. Pasos:
 
-1. Una cuenta de Cloudflare y un **dominio propio** administrado ahí (en el ejemplo, `ejemplo.com.ar`).
-2. `cloudflared` instalado **con el instalador oficial** (`winget install Cloudflare.cloudflared`), que lo deja en
-   *Archivos de programa*. SERMAR solo ejecuta ese archivo y solo si su firma digital es válida y de
-   «Cloudflare, Inc.»; no hay ningún ajuste para usar otro programa.
-3. En una ventana de comandos, con el usuario de Windows que va a abrir la recepción:
-   ```
-   cloudflared tunnel login
-   cloudflared tunnel create sermar-recepcion
-   cloudflared tunnel route dns sermar-recepcion recepcion.ejemplo.com.ar
-   ```
-   Eso deja las credenciales (`IDENTIFICADOR.json`) en la carpeta `.cloudflared` del usuario (fuera del proyecto:
-   nunca van a Git ni a los backups). **No hace falta `config.yml`**: SERMAR genera la configuración del túnel en
-   cada inicio (solo el formulario y un 404 para todo lo demás) y no usa ningún otro archivo. Si hay un
-   `config.yml`, lo ignora y lo avisa.
-4. **No migrar el túnel al panel de Cloudflare** («Migrate» / configuración remota). Si cloudflared recibe una
-   configuración remota, SERMAR lo detecta (compara lo que el túnel aplica realmente) y cierra todo.
-5. En `data/config/settings.json`: `"recepcion_cookie_https": true`. Si en `.cloudflared` hay más de un túnel,
-   indicar cuál con `"recepcion_tunel_id": "IDENTIFICADOR"`. Puertos: `recepcion_puerto` (8001) y
-   `recepcion_puerto_metricas` (8002), distintos entre sí y del 8000.
-6. En SERMAR, *Recepciones → Código QR*: dirección `https://recepcion.ejemplo.com.ar/recepcion`. En
-   *Recepciones → Recepción digital* se ve si todo está listo. Abrir `run_recepcion.bat`, habilitar la recepción y
-   probar desde un celular **con datos móviles**. Recién entonces imprimir el cartel.
+1. Instalar Tailscale **con el instalador oficial** (queda en *Archivos de programa\Tailscale*). SERMAR solo
+   ejecuta ese `tailscale.exe` y solo si su firma digital es válida y de «Tailscale Inc.»; no hay ningún ajuste
+   para usar otro programa.
+2. Iniciar sesión en Tailscale y dejarlo conectado. En la consola de Tailscale: **MagicDNS** y **HTTPS
+   Certificates** habilitados, y **Funnel** permitido para esa PC (Access controls, atributo `funnel`).
+3. **No** dejar abierto ningún `tailscale funnel` ni `tailscale serve` propio: si hay alguno, SERMAR no lo toca y no
+   abre (lo informa). SERMAR nunca usa `--bg` ni `tailscale funnel reset`.
+4. En SERMAR, *Recepciones → Recepción digital* → **Verificar con Tailscale** (administrador). Guarda solo el nombre
+   de la PC. **Hacerlo en la notebook del taller**: cada PC tiene su propio nombre, y el QR del taller tiene que salir
+   de la notebook del taller. Si más adelante la identidad cambia (otra cuenta, PC reinstalada, nombre cambiado),
+   SERMAR no la reemplaza sola: la recepción no abre hasta que un administrador confirme el cambio (y el QR impreso
+   anterior deja de servir).
+5. Puerto: `recepcion_puerto` (8001) en `data/config/settings.json`, nunca el 8000. La cookie del formulario va con
+   `Secure` sola cuando se publica con Funnel (lo decide `run_recepcion.bat`); no hay ningún ajuste para eso.
+6. Abrir `run_recepcion.bat`, habilitar la recepción y probar desde un celular **con datos móviles**. Recién entonces
+   imprimir el cartel.
 
-No instalar el túnel como servicio de Windows (`cloudflared service install`): quedaría siempre abierto y no se
-cerraría con `stop_recepcion.bat`.
-
-La IP de cada visitante (para limitar abusos) sale únicamente de la cabecera `CF-Connecting-IP` que escribe
-Cloudflare; si falta, se aplica solo el límite general y la ventana avisa.
+La IP de cada visitante (para limitar abusos) sale únicamente de `X-Forwarded-For` **cuando** la solicitud trae la
+marca `Tailscale-Funnel-Request: ?1` (Tailscale borra la que mande el visitante y reemplaza `X-Forwarded-For` por la
+IP de origen). Cualquier otra cabecera se ignora; si falta, se aplica solo el límite general y la ventana avisa.
 
 El aviso de privacidad usa los datos de `data/config/taller.json`; **es un texto inicial que debe revisarse
 legalmente antes de usarlo con clientes** (versión en `app/services/recepciones.py: AVISO_VERSION`).

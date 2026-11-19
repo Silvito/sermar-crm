@@ -1,6 +1,7 @@
 """Recepción digital por HTTP: formulario público (sin login), aplicación pública separada y panel interno.
 Datos ficticios: patentes ZZ…, teléfonos con 499 después del código de área."""
 import html
+import json
 import re
 
 import pytest
@@ -295,31 +296,60 @@ def test_panel_operador_no_reabre_canceladas_ni_configura_el_qr(client, db, admi
     client.post("/recepciones/1/estado", data={"estado": ER.CANCELADA, "motivo": "Prueba", "csrf_token": csrf})
     r = client.post("/recepciones/1/estado", data={"estado": ER.PARA_REVISAR, "motivo": "x", "csrf_token": csrf})
     assert "Solo un administrador" in r.text
-    r = client.post("/recepciones/qr", data={"url": "https://recepcion.ejemplo.invalid/recepcion", "csrf_token": csrf})
-    assert r.status_code == 403 and cargar_settings()["recepcion_url_publica"] == ""
+    r = client.post("/recepciones/direccion", data={"csrf_token": csrf})
+    assert r.status_code == 403 and cargar_settings()["recepcion_hostname"] == ""
+    assert client.post("/recepciones/qr", data={"url": "https://panel.ejemplo.invalid/recepcion",
+                                               "csrf_token": csrf}).status_code == 405
 
 
-def test_qr_configurable_descargable_y_sin_direcciones_de_desarrollo(client, admin):
+def test_qr_sale_del_nombre_verificado_y_no_se_escribe_a_mano(client, admin):
+    """El QR apunta a https://NOMBRE/recepcion armado desde el nombre de Tailscale guardado. No hay forma de cargar
+    una dirección a mano, y sin nombre válido no hay QR."""
+    from app.core.config import guardar_settings
+    from app.core.errores import ErrorValidacion
     hacer_login(client)
     csrf = token_csrf(client)
     assert client.get("/recepciones/qr.png").status_code == 409            # sin dirección no hay QR
-    assert "Todavía no está configurada" in client.get("/recepciones/qr").text
-    for mala in ("http://localhost:8000/recepcion", "http://127.0.0.1:8001/recepcion", "https://ejemplo.invalid/otra",
-                 "ftp://ejemplo.invalid/recepcion"):
-        r = client.post("/recepciones/qr", data={"url": mala, "csrf_token": csrf})
-        assert "mensaje error" in r.text and cargar_settings()["recepcion_url_publica"] == "", mala
-    url = "https://recepcion.ejemplo.invalid/recepcion"
-    client.post("/recepciones/qr", data={"url": url, "csrf_token": csrf})
-    assert cargar_settings()["recepcion_url_publica"] == url
+    assert client.get("/recepciones/cartel").status_code == 409
+    assert "Todavía no se verificó" in client.get("/recepciones/qr").text
+    assert client.post("/recepciones/qr", data={"url": "https://panel.ejemplo.invalid/recepcion",
+                                               "csrf_token": csrf}).status_code == 405
+    for mala in ("https://x.ts.net/recepcion", "panel.ejemplo.invalid", "localhost", "127.0.0.1", "a b.tail1.ts.net",
+                 "-x.tailzz0000.ts.net", "x.tailzz0000.ts.net/otra", "x..ts.net"):
+        with pytest.raises(ErrorValidacion):
+            guardar_settings({"recepcion_hostname": mala})
+    host = "sermar-prueba.tailzz0000.ts.net"
+    guardar_settings({"recepcion_hostname": host})
+    url = f"https://{host}/recepcion"
     pagina = client.get("/recepciones/qr").text
-    assert url in pagina and "Descargar PNG" in pagina
+    assert url in pagina and "Descargar PNG" in pagina and "Túnel detenido" in pagina      # se ve con el túnel cerrado
+    assert "Túnel activo" not in pagina
     png = client.get("/recepciones/qr.png?descargar=1")
     assert png.content[:8] == b"\x89PNG\r\n\x1a\n" and "attachment" in png.headers["Content-Disposition"]
     svg = client.get("/recepciones/qr.svg")
     assert svg.headers["content-type"].startswith("image/svg+xml") and b"<svg" in svg.content
     assert url in client.get("/recepciones/cartel").text
-    client.post("/recepciones/qr", data={"url": "http://192.168.0.10:8000/recepcion", "csrf_token": csrf})
-    assert "solo funciona conectado al Wi-Fi" in client.get("/recepciones/qr").text
+
+
+def test_qr_codifica_exactamente_la_direccion_del_formulario(sistema):
+    """Lo que lleva el QR es la URL estable con la ruta /recepcion (se compara con el QR generado de esa URL)."""
+    import segno
+    from app.core.config import guardar_settings
+    from app.services import qr
+    host = "sermar-prueba.tailzz0000.ts.net"
+    guardar_settings({"recepcion_hostname": host})
+    assert qr.url_publica() == "https://sermar-prueba.tailzz0000.ts.net/recepcion"
+    esperado = segno.make("https://sermar-prueba.tailzz0000.ts.net/recepcion", error="m", micro=False)
+    import io
+    salida = io.BytesIO()
+    esperado.save(salida, kind="svg", scale=10, border=4, dark="#000", light="#fff", xmldecl=False,
+                  title="Formulario de recepción")
+    assert qr.svg(qr.url_publica()) == salida.getvalue()
+    archivo = sistema.settings_file                                         # nombre inválido (backup editado)
+    datos = json.loads(archivo.read_text(encoding="utf-8"))
+    datos["recepcion_hostname"] = "panel.ejemplo.invalid"
+    archivo.write_text(json.dumps(datos), encoding="utf-8")
+    assert qr.url_publica() == ""
 
 
 def test_tarifada_muestra_el_contacto_de_la_recepcion(client, db, admin):

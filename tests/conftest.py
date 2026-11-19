@@ -33,6 +33,14 @@ def escribir_taller(rutas, datos=None) -> None:
                                  encoding="utf-8")
 
 
+@pytest.fixture(autouse=True)
+def sin_tailscale_real(monkeypatch):
+    """Ninguna prueba ejecuta el Tailscale REAL de la PC (ni siquiera para consultar): en este proceso, resolver()
+    no lo encuentra. Las pruebas que lo necesitan usan el simulado (tests/ayudantes/tailscale_falso.py)."""
+    from app.services import tailscale
+    monkeypatch.setattr(tailscale, "resolver", lambda: (None, ["Tailscale real deshabilitado en las pruebas."]))
+
+
 @pytest.fixture()
 def sistema(tmp_path, monkeypatch):
     """Sistema inicializado sobre una carpeta de datos temporal (nunca toca datos reales)."""
@@ -82,3 +90,31 @@ def hacer_login(client, username="admin", password=PASSWORD):
 
 def token_csrf(client) -> str:
     return re.search(r'name="csrf-token" content="([^"]+)"', client.get("/").text).group(1)
+
+
+def _puerto_ocupado(puerto: int) -> str:
+    """¿Alguien escucha en 127.0.0.1:puerto en este momento? (solo para el diagnóstico; no cambia nada)."""
+    import socket
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        try:
+            return "sí, algo responde" if s.connect_ex(("127.0.0.1", puerto)) == 0 else "no responde nadie"
+        except OSError as exc:
+            return f"no se pudo comprobar ({type(exc).__name__})"
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Diagnóstico de las pruebas con procesos: si una prueba que usa el fixture «entorno» falla, el informe muestra
+    el puerto que eligió y si está ocupado en ese momento. Es solo información (no prueba ninguna hipótesis sobre la
+    causa) y no incluye datos sensibles: solo el número de puerto local."""
+    resultado = yield
+    informe = resultado.get_result()
+    if not informe.failed:
+        return
+    entorno = getattr(item, "funcargs", {}).get("entorno")
+    if isinstance(entorno, dict) and isinstance(entorno.get("puerto"), int):
+        puerto = entorno["puerto"]
+        informe.sections.append((f"diagnóstico de puertos ({informe.when})",
+                                 f"puerto elegido para el formulario: 127.0.0.1:{puerto}\n"
+                                 f"¿ocupado al terminar la fase «{informe.when}»?: {_puerto_ocupado(puerto)}"))

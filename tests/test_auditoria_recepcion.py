@@ -4,11 +4,9 @@ import base64
 import json
 import os
 import secrets
-import socket
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from fastapi.testclient import TestClient
@@ -303,40 +301,9 @@ def test_o3_cookie_secure_cuando_se_publica_por_https(sistema, monkeypatch, http
     assert "httponly" in cookie.lower() and "samesite=lax" in cookie.lower()
 
 
-# ================================================================== B4. verificación real del túnel
+# ================================================================== B4. estado del túnel que muestra el panel
 
-class MetricasFalsas:
-    """Servidor de métricas EN ESTE PROCESO (su dueño es el PID de pytest), con respuestas a elección."""
-
-    def __init__(self, plan, ready=(200, {"status": 200, "readyConnections": 2,
-                                         "connectorId": "22222222-2222-4222-a222-222222222222"})):
-        self.ready, self.config = ready, {"version": -1, "config": {"ingress": [
-            {"hostname": plan["hostname"], "path": None, "service": f"http://127.0.0.1:{plan['puerto']}",
-             "originRequest": {}}, {"hostname": "", "path": None, "service": "http_status:404"}], "warp-routing": {}}}
-        externo = self
-
-        class H(BaseHTTPRequestHandler):
-            def do_GET(self):  # noqa: N802
-                codigo, cuerpo = externo.ready if self.path == "/ready" else (200, externo.config)
-                datos = cuerpo.encode() if isinstance(cuerpo, str) else json.dumps(cuerpo).encode()
-                self.send_response(codigo)
-                self.end_headers()
-                self.wfile.write(datos)
-
-            def log_message(self, *_):
-                pass
-        self.servidor = ThreadingHTTPServer(("127.0.0.1", 0), H)
-        self.puerto = self.servidor.server_address[1]
-        threading.Thread(target=self.servidor.serve_forever, daemon=True).start()
-
-    def cerrar(self):
-        self.servidor.shutdown()
-        self.servidor.server_close()
-
-
-@pytest.fixture()
-def plan():
-    return {"hostname": "recepcion.ejemplo.invalid", "puerto": 18001, "tunel_id": "x", "credenciales": "x"}
+HOST_B4 = "sermar-prueba.tailzz0000.ts.net"
 
 
 @pytest.fixture()
@@ -344,73 +311,56 @@ def yo():
     return procesos.identidad(os.getpid())
 
 
-@solo_windows
-def test_b4_tunel_conectado_solo_si_todo_se_verifica(plan, yo):
-    m = MetricasFalsas(plan)
-    try:
-        estado, detalle = svc.verificar_tunel(m.puerto, yo, plan)
-        assert estado == "conectado" and "2 conexión" in detalle
-    finally:
-        m.cerrar()
+def estado_con(proceso, **tunel) -> dict:
+    return {"fase": "funcionando", "tunel": {"proceso": proceso, "estado": "activo", "hostname": HOST_B4,
+                                             "verificado": time.time(), **tunel}}
 
 
 @solo_windows
-@pytest.mark.parametrize("ready", [(200, "OK"), (200, "[]"), (200, {"status": "200", "readyConnections": 1}),
-                                   (200, {"status": 200, "readyConnections": True, "connectorId": "x"}),
-                                   (200, {"status": 200, "readyConnections": 1, "connectorId": "no-uuid"})])
-def test_b4_200_con_json_invalido_es_error(plan, yo, ready):
-    m = MetricasFalsas(plan, ready=ready)
-    try:
-        assert svc.verificar_tunel(m.puerto, yo, plan)[0] == "error"
-    finally:
-        m.cerrar()
+def test_b4_activo_solo_si_todo_se_verifica(yo):
+    assert svc.estado_tunel(estado_con(yo), True, HOST_B4) == "activo"
 
 
 @solo_windows
-def test_b4_200_de_un_proceso_ajeno_es_error(plan):
+def test_b4_sin_instancia_abierta_nunca_es_activo(yo):
+    assert svc.estado_tunel(estado_con(yo), False, HOST_B4) == "detenido"
+
+
+@solo_windows
+def test_b4_verificacion_vieja_o_rara_no_es_activo(yo):
+    viejo = time.time() - svc.VIGENCIA_VERIFICACION - 1
+    for verificado in (viejo, None, "ahora", True, time.time() + 3600):
+        assert svc.estado_tunel(estado_con(yo, verificado=verificado), True, HOST_B4) == "sin_verificar", verificado
+
+
+@solo_windows
+def test_b4_proceso_que_no_es_el_registrado_es_detenido(yo):
     import subprocess
     ajeno = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
-    m = MetricasFalsas(plan)
     try:
-        estado, detalle = svc.verificar_tunel(m.puerto, procesos.identidad(ajeno.pid), plan)
-        assert estado == "error" and "no es el que inició SERMAR" in detalle
-        assert svc.verificar_tunel(m.puerto, None, plan)[0] == "error"          # nadie lo inició
-        falsa = {**procesos.identidad(os.getpid()), "creado": 1}                 # mismo PID, otra creación
-        assert svc.verificar_tunel(m.puerto, falsa, plan)[0] == "error"
+        otro = procesos.identidad(ajeno.pid)
     finally:
-        m.cerrar()
         ajeno.kill()
+        ajeno.wait()
+    assert svc.estado_tunel(estado_con(otro), True, HOST_B4) == "detenido"          # ese proceso ya no existe
+    assert svc.estado_tunel(estado_con({**yo, "creado": 1}), True, HOST_B4) == "detenido"   # PID reciclado
+    assert svc.estado_tunel(estado_con(None), True, HOST_B4) == "detenido"
+    assert svc.estado_tunel({"fase": "funcionando"}, True, HOST_B4) == "detenido"
 
 
 @solo_windows
-def test_b4_sin_conexiones_es_iniciado_no_conectado(plan, yo):
-    m = MetricasFalsas(plan, ready=(503, {"status": 503, "readyConnections": 0,
-                                         "connectorId": "22222222-2222-4222-a222-222222222222"}))
-    try:
-        assert svc.verificar_tunel(m.puerto, yo, plan)[0] == "iniciado"
-    finally:
-        m.cerrar()
+def test_b4_otra_direccion_o_sin_direccion_no_es_activo(yo):
+    assert svc.estado_tunel(estado_con(yo), True, "otra-pc.tailzz0000.ts.net") == "sin_verificar"
+    assert svc.estado_tunel(estado_con(yo), True, None) == "sin_verificar"
 
 
 @solo_windows
-def test_b4_configuracion_modificada_es_error(plan, yo):
-    m = MetricasFalsas(plan)
-    try:
-        m.config["config"]["ingress"][0]["service"] = "http://127.0.0.1:8000"
-        estado, detalle = svc.verificar_tunel(m.puerto, yo, plan)
-        assert estado == "error" and "8000" in detalle
-        assert svc.verificar_tunel(m.puerto, yo, None)[0] == "error"            # sin plan no se puede verificar
-    finally:
-        m.cerrar()
-
-
-def test_b4_metricas_inaccesibles(plan, yo):
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        libre = s.getsockname()[1]
-    assert svc.verificar_tunel(libre, None, plan)[0] == "detenido"
-    if sys.platform == "win32":
-        assert svc.verificar_tunel(libre, yo, plan)[0] == "iniciado"            # el nuestro vive, todavía abriendo
+def test_b4_otras_fases(yo):
+    assert svc.estado_tunel(estado_con(yo, estado="abriendo"), True, HOST_B4) == "abriendo"
+    assert svc.estado_tunel(estado_con(yo, estado="sin_conexion"), True, HOST_B4) == "sin_conexion"
+    assert svc.estado_tunel(estado_con(yo, estado="cualquiera"), True, HOST_B4) == "sin_verificar"
+    assert svc.estado_tunel({"fase": "iniciando"}, True, HOST_B4) == "abriendo"
+    assert svc.estado_tunel({"sin_tunel": True, **estado_con(yo)}, True, HOST_B4) == "sin_tunel"
 
 
 # ================================================================== O6. handles liberados si falla el grupo

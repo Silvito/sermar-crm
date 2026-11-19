@@ -1,7 +1,8 @@
-"""Recepción digital: abrir y cerrar el formulario público y el túnel (independiente de SERMAR).
+"""Recepción digital: abrir y cerrar el formulario público y su publicación con Tailscale Funnel (independiente de
+SERMAR).
 
 Uso (en Windows: run_recepcion.bat / stop_recepcion.bat):
-  iniciar [--sin-tunel]     abre el servidor público (127.0.0.1:8001) y el túnel; Ctrl+C cierra los dos
+  iniciar [--sin-tunel]     abre el servidor público (127.0.0.1:8001) y Tailscale Funnel; Ctrl+C cierra los dos
   detener                   cierra los dos desde otra ventana
   estado                    muestra si están funcionando y si la recepción está habilitada en SERMAR
 
@@ -35,7 +36,8 @@ def main(argv=None) -> int:
         return svc.detener(salida=lambda t: print(t, flush=True), espera=max(1.0, min(args.espera, 120.0)))
     e = svc.estado_procesos()
     print(f"Formulario público: {'funcionando' if e['servidor'] else 'detenido'} (127.0.0.1:{e['puerto']})")
-    print(f"Túnel: {e['tunel']}")
+    print(f"Túnel: {e['tunel_texto']}")
+    print(f"Dirección del QR: {e['direccion']['url'] or 'sin verificar'}")
     print(f"Habilitada en SERMAR: {'sí' if svc.habilitada() else 'no'}")
     return 0
 

@@ -10,7 +10,7 @@ Controles, de más fuerte a más débil:
     el bloqueo de escritura tomado (una deshabilitación ya confirmada nunca deja pasar una recepción).
   - Validación completa en el servidor; CSRF; comprobante firmado, atado a la sesión, de uso único (lo garantiza la
     base al confirmar: un error no lo consume y dos envíos simultáneos no duplican).
-  - Límites de solicitudes por IP (solo CF-Connecting-IP válida) y globales.
+  - Límites de solicitudes por IP (solo la que informa Tailscale Funnel, ver _ip) y globales.
   - Campo trampa y tiempo mínimo de llenado: solo frenan robots muy simples. NO son controles de seguridad fuertes:
     cualquiera que lea la página los evita. Están para reducir basura, no para proteger nada.
 Se sirve SOLO en la aplicación pública separada (app.main.crear_app_publica, run_recepcion.bat).
@@ -61,25 +61,39 @@ def _proteccion(request: Request) -> ProteccionFormulario:
     return estado.proteccion_recepcion
 
 
-CABECERA_CLOUDFLARE = "CF-Connecting-IP"   # la escribe Cloudflare (pisa la que mande el visitante)
+CABECERA_FUNNEL = "Tailscale-Funnel-Request"    # la pone Tailscale («?1») en lo que llega por Funnel
+CABECERA_IP = "X-Forwarded-For"
 _avisado_sin_ip = False
+
+
+def _unica(request: Request, nombre: str) -> str | None:
+    valores = request.headers.getlist(nombre)
+    return valores[0] if len(valores) == 1 else None
 
 
 def _ip(request: Request) -> str | None:
     """IP del visitante para el límite por IP. None = no hay una IP confiable: se aplica solo el límite global.
 
-    El servidor escucha solo en 127.0.0.1 y Uvicorn corre con --no-proxy-headers: X-Forwarded-For y X-Real-IP (que
-    el visitante puede inventar) no se usan nunca. Si la conexión llega por el túnel (desde esta PC), la IP es la de
-    CF-Connecting-IP, que la escribe Cloudflare, y tiene que ser una IP válida."""
+    El servidor escucha solo en 127.0.0.1 y Uvicorn corre con --no-proxy-headers. Lo que llega por Tailscale Funnel
+    viene de tailscaled (en esta PC), que en cada solicitud BORRA la cabecera Tailscale-Funnel-Request que mande el
+    visitante y pone la suya («?1»), y REEMPLAZA X-Forwarded-For por la IP de origen (no la agrega a la del
+    visitante). Por eso se acepta X-Forwarded-For solo si:
+      - la conexión viene de esta PC (127.0.0.1 / ::1);
+      - hay exactamente una Tailscale-Funnel-Request y vale «?1»;
+      - hay exactamente una X-Forwarded-For y es UNA IP válida (sin listas).
+    Cualquier otra cosa (CF-Connecting-IP, X-Real-IP, listas, valores raros) no se usa: falla cerrada."""
     global _avisado_sin_ip
     directa = request.client.host if request.client else None
     if directa not in ("127.0.0.1", "::1"):
         return directa
-    ip = servicio_recepcion.ip_valida(request.headers.get(CABECERA_CLOUDFLARE))
+    ip = None
+    if _unica(request, CABECERA_FUNNEL) == "?1":
+        valor = _unica(request, CABECERA_IP)
+        ip = servicio_recepcion.ip_valida(valor) if valor and "," not in valor else None
     if ip is None and not _avisado_sin_ip:
         _avisado_sin_ip = True
-        log.warning("Recepción digital: llegan solicitudes sin %s válida; se aplica solo el límite global. Revise "
-                    "que el formulario se publique a través del túnel de Cloudflare.", CABECERA_CLOUDFLARE)
+        log.warning("Recepción digital: llegan solicitudes sin una IP de origen confiable de Tailscale Funnel; se "
+                    "aplica solo el límite global.")
     return ip
 
 

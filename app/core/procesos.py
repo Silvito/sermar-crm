@@ -331,7 +331,7 @@ def opciones_de_hijo() -> dict:
 
 
 def pedir_cierre(proceso: subprocess.Popen) -> None:
-    """Cierre ordenado de un hijo propio: Ctrl+Break (Uvicorn y cloudflared lo atienden)."""
+    """Cierre ordenado de un hijo propio: Ctrl+Break (Uvicorn y Tailscale lo atienden)."""
     import signal
     try:
         proceso.send_signal(signal.CTRL_BREAK_EVENT if ES_WINDOWS else signal.SIGINT)
