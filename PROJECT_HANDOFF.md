@@ -2,11 +2,14 @@
 
 | | |
 |---|---|
-| **Fecha del informe** | 10/11/2026 |
+| **Fecha del informe** | 10/11/2026 (redacción original) |
+| **Última actualización** | 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo (§3.9) |
 | **Versión de la aplicación** | `0.4.5` (`APP_VERSION` en `app/core/config.py`) |
-| **Último paquete entregado** | `SERMAR_eliminar.zip` |
-| **Estado de las pruebas** | 270 pruebas automatizadas: 269 aprobadas y 1 omitida (la verificación opcional con lista local de `tests/test_higiene_datos.py`). Última ejecución: Windows, Python 3.11.9, entorno `.venv` del proyecto. Antes del saneamiento de privacidad: 265 pruebas en Linux, Python 3.12.3, SQLite 3.45.1 |
-| **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. |
+| **Carpeta de trabajo** | `H:\SERMAR-LIMPIO` (copia de desarrollo). La carpeta anterior `H:\SERMAR` fue eliminada |
+| **Repositorio** | Git, rama `main` sincronizada con `origin/main` (GitHub), último commit `3316403` (§3.9) |
+| **Último paquete `.zip` entregado** (antecedente) | `SERMAR_eliminar.zip`. Desde la versión en Git, el código vive en el repositorio |
+| **Estado de las pruebas** | 393 pruebas automatizadas: **392 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`). Última ejecución: **17/11/2026**, Windows 11, Python 3.11.9, SQLite 3.45.1, entorno `.venv` de `H:\SERMAR-LIMPIO`, rama `tarifadas-certificados` (módulo Tarifadas y certificados, sin confirmar en Git). Antecedentes: 269 aprobadas y 1 omitida el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
+| **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. La actualización del 11/11/2026 agrega lo verificado en el entorno nuevo y las decisiones del usuario sobre ese entorno |
 | **Idioma del proyecto** | Español (código, nombres de tablas, mensajes y documentación) |
 
 ## Cómo leer las marcas de verificación
@@ -15,12 +18,12 @@ Este informe diferencia lo que está confirmado de lo que no. **Implementado no 
 
 | Marca | Significado |
 |---|---|
-| **[A]** | Verificado por pruebas automatizadas (`pytest`) en Linux. |
+| **[A]** | Verificado por pruebas automatizadas (`pytest`): originalmente en Linux; desde el 11/11/2026 la suite completa también pasa en Windows 11 con Python 3.11.9. |
 | **[R]** | Verificado manualmente por el agente anterior sobre una **copia** de la base importada del Excel real, en Linux (nunca en producción). |
 | **[U]** | Confirmado por el usuario: lo usó en su instalación Windows y lo reportó. |
 | **[?]** | **No verificado.** Puede funcionar o no. No asumir que funciona. |
 
-Las pruebas automatizadas usan `TestClient` de Starlette: **no ejecutan JavaScript, no abren un navegador y no corren en Windows.** Todo lo que dependa de eso es **[?]** salvo que se indique lo contrario.
+Las pruebas automatizadas usan `TestClient` de Starlette: **no ejecutan JavaScript ni abren un navegador**, y no prueban los scripts `.bat` ni la instalación de la notebook del taller. Todo lo que dependa de eso es **[?]** salvo que se indique lo contrario. *(Antecedente: en la redacción original tampoco corrían en Windows; desde el 11/11/2026 sí.)*
 
 ---
 
@@ -29,13 +32,13 @@ Las pruebas automatizadas usan `TestClient` de Starlette: **no ejecutan JavaScri
 1. SERMAR CRM es una aplicación web local (FastAPI + Jinja2 + HTMX + SQLite) para un taller familiar de taxímetros en Comodoro Rivadavia, Chubut, Argentina. Corre en una notebook Windows y se accede por navegador desde la red local.
 2. Se completaron las etapas 1 a 5 de 8 del plan original (ver §3.1), más varios cambios pedidos por el usuario durante las pruebas (ver §3.1, filas «Cambios posteriores»).
 3. **Quedan pendientes**: agenda, seguimiento comercial, reportes, pantalla de usuarios, pantalla de backups/restauración, configuración fiscal por pantalla, exportaciones y el cierre (pruebas integrales, instalación definitiva).
-4. El usuario **está probando activamente** en su Windows (`H:\SERMAR`) y reporta problemas de uso reales. Ya reportó tres (ver §4.1: E3, E8, E9) y todos eran defectos de diseño del agente anterior, no errores del usuario. **Sospechar de la usabilidad, no del usuario.**
-5. **Hay datos personales reales dentro de las pruebas** (nombre de un titular, una patente, números de reloj y precinto copiados de la primera fila del Excel real). Fue un error del agente anterior. **Debe corregirse antes de subir el código a cualquier repositorio o herramienta externa** (§4.2, E12 y §7 Tarea 0).
+4. Hay **dos instalaciones distintas** (§3.9): la **copia de desarrollo** en `H:\SERMAR-LIMPIO` (esta; sus datos se pueden modificar o recrear) y la **base operativa** en la notebook del taller, que usa el padre del usuario. No confundirlas. El usuario prueba el sistema y reporta problemas de uso reales. Ya reportó tres (ver §4.1: E3, E8, E9) y todos eran defectos de diseño del agente anterior, no errores del usuario. **Sospechar de la usabilidad, no del usuario.** *(Antecedente: hasta el 10/11/2026 el usuario trabajaba en `H:\SERMAR`, carpeta ya eliminada.)*
+5. **Resuelto (T0):** las pruebas tenían datos personales reales copiados del Excel; se reemplazaron por valores ficticios y `tests/test_higiene_datos.py` lo controla (§4.1 E12, §4.2 P1).
 6. Hay un **defecto probable** sin confirmar: 5 filtros con `onchange="..."` en 4 pantallas probablemente no funcionan por la política de seguridad (§4.2, P2).
-7. El proyecto **no está bajo control de versiones** (no hay carpeta `.git`). Lo primero que debe hacerse es inicializarlo (§7 Tarea 0).
+7. **Resuelto (T0):** el proyecto está en Git, con el historial saneado y publicado en `origin` (GitHub). Ver §3.9.
 8. Nunca se ejecutó el sistema en un navegador real durante el desarrollo (el agente anterior no tenía uno). La apariencia, el diseño responsive, la impresión y las interacciones HTMX son **[?]** salvo lo que el usuario confirmó.
 9. Hay reglas de negocio **críticas** codificadas y protegidas por pruebas (§1.4). No relajarlas para avanzar más rápido.
-10. Nunca editar migraciones ya aplicadas ni borrar/alterar `data/` (datos de producción).
+10. Nunca editar migraciones ya aplicadas. Los datos de **esta copia de desarrollo** (`H:\SERMAR-LIMPIO\data`) se pueden usar para pruebas; la base de la notebook del taller no se toca desde acá.
 
 ---
 
@@ -176,7 +179,7 @@ Todas implementadas y cubiertas por pruebas: (1) un titular, varias licencias; (
 
 | Capa | Tecnología |
 |---|---|
-| Lenguaje | Python (requerido ≥ 3.11 por la especificación; **probado solo con 3.12.3**) |
+| Lenguaje | Python (requerido ≥ 3.11 por la especificación). Suite de pruebas pasando con **3.11.9 en Windows 11** (11/11/2026) y, antes, con 3.12.3 en Linux |
 | Web | FastAPI + Starlette (sesiones por cookie firmada), Uvicorn |
 | Plantillas | Jinja2 (HTML en `app/templates/`) |
 | Interactividad | HTMX 2.0.4 **incluido localmente** en `app/static/js/htmx.min.js` (el sistema funciona sin Internet) + `app/static/js/app.js` mínimo |
@@ -220,7 +223,7 @@ Decisiones explícitas del usuario: **no usar React, microservicios ni servicios
 ### 2.3 Estructura de carpetas
 
 ```
-SERMAR/
+SERMAR-LIMPIO/                (H:\SERMAR-LIMPIO)
 ├─ app/
 │  ├─ main.py                 Fábrica `crear_app(iniciar_scheduler=True)`; middleware de sesión y cabeceras de seguridad
 │  ├─ core/                   Configuración, base de datos, seguridad, dinero, texto, migraciones, errores
@@ -234,11 +237,13 @@ SERMAR/
 │  └─ static/                 css/app.css, js/app.js, js/htmx.min.js (+ licencia de htmx)
 ├─ migrations/                env.py, script.py.mako, versions/0001..0004
 ├─ scripts/                   sermar.py (CLI) y .bat de Windows
-├─ tests/                     pytest (17 archivos de pruebas + conftest.py)
+├─ tests/                     pytest (20 archivos de pruebas + conftest.py)
 ├─ docs/                      decisiones.md, importacion.md, migracion_a_otra_pc.md, reglas_de_negocio.md
-├─ data/                      DATOS DE PRODUCCIÓN (ignorado por git; ver §2.7). No versionar.
+├─ data/                      Datos (ignorado por git; ver §2.7 y §3.9). En esta copia: datos de desarrollo. No versionar.
 ├─ alembic.ini  pytest.ini  requirements.txt  requirements-dev.txt  .env.example  .gitignore
-├─ run.bat                    Inicia el servidor en Windows
+├─ run.bat                    Inicia el servidor en Windows (puerto 8000)
+├─ AGENTS.md  CLAUDE.md       Instrucciones para agentes de código (mismo contenido)
+├─ PROJECT_HANDOFF.md         Este informe
 └─ README.md
 ```
 
@@ -261,7 +266,7 @@ openpyxl~=3.1.5
 ```
 `requirements-dev.txt`: `-r requirements.txt`, `pytest~=9.2.0`, `httpx~=0.28.1`.
 
-Starlette (dependencia de FastAPI) quedó en `1.10.0` en el entorno de pruebas. Las pruebas emiten **1 advertencia**: `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.` **[?]** No se investigó si `httpx2` es instalable ni si hay que migrar antes de una versión futura de Starlette.
+Starlette (dependencia de FastAPI) quedó en `1.10.0` en el entorno de pruebas (también en el `.venv` de `H:\SERMAR-LIMPIO`). Las pruebas emiten **1 advertencia**: `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.` **[?]** No se investigó si `httpx2` es instalable ni si hay que migrar antes de una versión futura de Starlette.
 
 **Lección aprendida (error E3):** `openpyxl` faltaba en `requirements.txt` y las pruebas pasaban igual porque estaba instalado en el entorno de desarrollo. **Verificar siempre las dependencias en un entorno limpio** creado solo desde `requirements.txt`.
 
@@ -283,16 +288,18 @@ Starlette (dependencia de FastAPI) quedó en `1.10.0` en el entorno de pruebas. 
 ```
 Acceso: `http://localhost:8000` en la notebook; desde otro dispositivo de la red: `http://<IP-de-la-notebook>:8000`. Requiere permitir Python en el firewall de Windows **solo en red privada**.
 
-**Linux/macOS (desarrollo) — comandos usados en el entorno anterior:**
-```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
-export SERMAR_DATA_DIR=./data_dev            # carpeta de datos de DESARROLLO, nunca la de producción
-python scripts/sermar.py crear-admin         # pide usuario, nombre y contraseña (la contraseña no se ve al tipear)
-python -m uvicorn app.main:crear_app --factory --host 127.0.0.1 --port 8000
-python -m pytest
+**Desarrollo (vigente desde el 11/11/2026) — Windows, en `H:\SERMAR-LIMPIO`:**
+```bat
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest        :: no usa data\: el fixture `sistema` crea una carpeta temporal
+scripts\sermar.bat crear-admin            :: pide usuario, nombre y contraseña (la contraseña no se ve al tipear)
+run.bat                                   :: solo para probar una funcionalidad; cerrar la ventana al terminar
 ```
-**[A]** `pytest` y el arranque con `TestClient` (que ejecuta el ciclo de vida con migraciones y backup previo) están verificados. **[R]** Uvicorn real con `curl` se verificó en la Etapa 2. **[?]** La opción `--reload` no se probó.
+Se usa la carpeta de datos por defecto (`H:\SERMAR-LIMPIO\data`), sin definir `SERMAR_DATA_DIR` y sin bases separadas. Reglas del entorno en §3.9.
+
+*Antecedente:* en el entorno anterior (Linux) se desarrollaba con `SERMAR_DATA_DIR=./data_dev` y `uvicorn --host 127.0.0.1 --port 8000`. Ya no se usa `data_dev`.
+
+**[A]** `pytest` y el arranque con `TestClient` (que ejecuta el ciclo de vida con migraciones y backup previo) están verificados. **[R]** Uvicorn real con `curl` se verificó en la Etapa 2 (Linux). **[?]** La opción `--reload` no se probó.
 
 ### 2.6 Cómo se inicia y se detiene el servidor
 
@@ -302,7 +309,7 @@ python -m pytest
 
 ### 2.7 Datos y configuración (`data/`)
 
-Toda la información vive en `data/` (o en la carpeta de la variable `SERMAR_DATA_DIR`), **separada del código**:
+Toda la información vive en `data/` (o en la carpeta de la variable `SERMAR_DATA_DIR`), **separada del código**. En la copia de desarrollo es `H:\SERMAR-LIMPIO\data` (§3.9):
 
 ```
 data/database/sermar.db        Base SQLite (+ -wal/-shm mientras corre)
@@ -386,7 +393,9 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | Cambio posterior | Órdenes que traen solas licencia/vehículo/taxímetro y son editables (reportado por el usuario) | 0.4.3 | 228 |
 | Cambio posterior | **Órdenes creadas por número de licencia** (pedido del usuario) | 0.4.4 | 243 |
 | Cambio posterior | **Eliminar** órdenes y presupuestos, solo administradores (pedido del usuario) | 0.4.5 | 265 |
-| Saneamiento de privacidad | Datos reales de `tests/` reemplazados por ficticios; nuevo `tests/test_higiene_datos.py` (sin cambios en la aplicación) | 0.4.5 | 269 aprobadas, 1 omitida |
+| Repositorio Git (09-10/11/2026) | Código llevado a Git y publicado en `origin` (GitHub); limpieza de carpetas duplicadas en la raíz (§3.9) | 0.4.5 | — |
+| Saneamiento de privacidad (T0, 11/11/2026) | Datos reales de `tests/` reemplazados por ficticios; nuevo `tests/test_higiene_datos.py` (sin cambios en la aplicación); historial Git saneado | 0.4.5 | 269 aprobadas, 1 omitida |
+| Entorno nuevo (11/11/2026) | Desarrollo trasladado a `H:\SERMAR-LIMPIO`; suite verificada allí | 0.4.5 | 269 aprobadas, 1 omitida |
 | **Bloque 2** | Agenda, seguimiento comercial, reportes, usuarios, backups web, exportaciones | — | **No iniciado** |
 | **Bloque 3** | Pruebas integrales, seguridad, instalación definitiva | — | **No iniciado** |
 
@@ -413,14 +422,14 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | §8 | Diseño visual | Implementado, **sin verificar visualmente por el agente** | Ver §3.8. |
 | §9 | Usuarios y seguridad | **Parcial** | Login, Argon2id, sesiones, roles, registro de actividad: sí. **Sin pantalla de usuarios ni de consulta del registro.** |
 | §10 | 14 reglas de negocio | Implementado | **[A]** |
-| §12 | Pruebas con pytest | Implementado | 269 aprobadas y 1 omitida. |
+| §12 | Pruebas con pytest | Implementado | 392 aprobadas y 1 omitida (17/11/2026, rama `tarifadas-certificados`). |
 | — | Docker Compose (opcional) | No implementado | Era opcional. |
 
 ### 3.3 Funcionalidades implementadas y su verificación
 
 | Funcionalidad | Verificación |
 |---|---|
-| Instalación en Windows con `install.bat`, ejecución con `run.bat` | **[U]** (el usuario corre el sistema desde `H:\SERMAR`) |
+| Instalación en Windows con `install.bat`, ejecución con `run.bat` | **[U]** (antecedente: el usuario lo corría desde `H:\SERMAR`, hoy eliminada; actualmente `run.bat` funciona en `H:\SERMAR-LIMPIO`) |
 | Crear administrador por CLI | **[U]** («pude crear el admin»; la causa del cierre inicial de la ventana **no se confirmó**) |
 | Login/logout, bloqueo por intentos, CSRF, roles | **[A]**; login **[U]** |
 | Clientes, licencias, vehículos, taxímetros: alta, edición, búsqueda, fichas | **[A]**; uso general **[U]** (el usuario operó con titulares, licencias y relojes) |
@@ -437,8 +446,8 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | Servicios/tarifario | **[A]** |
 | Adjuntos (subir, ver, eliminar) | **[A]**; **[?]** subir desde un celular |
 | Eliminar órdenes/presupuestos | **[A]**, **[R]**; **[?]** **el usuario aún no lo probó** (recién entregado) |
-| Backup/restauración (motor y CLI) | **[A]** (Linux). **[?] No probado en Windows ni con pendrive** |
-| Migraciones `0001`–`0004` sobre base real | **[R]** (sobre copias en Linux). **[?]** se desconoce hasta qué versión migró la base del usuario |
+| Backup/restauración (motor y CLI) | **[A]** (Linux y, desde el 11/11/2026, Windows). Los backups automáticos se generan en la copia de desarrollo (`data\backups\`). **[?] Restauración real, scripts `.bat` y pendrive no probados en Windows** |
+| Migraciones `0001`–`0004` sobre base real | **[R]** (sobre copias en Linux). La base de la copia de desarrollo (`H:\SERMAR-LIMPIO\data`) está en `0004` (consulta de solo lectura, 11/11/2026). **[?]** se desconoce hasta qué versión migró la base de la notebook del taller |
 
 ### 3.4 Funcionalidades parcialmente implementadas
 
@@ -456,7 +465,7 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 ### 3.6 Usuarios y permisos
 
-**Usuarios creados:** el agente anterior **no creó ningún usuario real**. El usuario creó **al menos un administrador** en su instalación mediante el CLI; **se desconoce cuántos usuarios existen realmente y cómo se llaman**. La especificación pide dos administradores iniciales. Las pruebas usan los usuarios ficticios `admin` y `operador` con una contraseña ficticia definida en la constante `PASSWORD` de `tests/conftest.py` (**no copiarla a ningún entorno real**).
+**Usuarios creados:** el agente anterior **no creó ningún usuario real**. El usuario creó **al menos un administrador** en su instalación mediante el CLI. La copia de desarrollo tiene 2 usuarios (conteo del 11/11/2026; no se revisaron nombres ni roles); **en la notebook del taller se desconoce cuántos usuarios existen y cómo se llaman**. La especificación pide dos administradores iniciales. Las pruebas usan los usuarios ficticios `admin` y `operador` con una contraseña ficticia definida en la constante `PASSWORD` de `tests/conftest.py` (**no copiarla a ningún entorno real**).
 
 **Roles** (`app/models/constantes.py: Rol`): `administrador` (todo) y `operador` (operación diaria; preparado para futuro personal).
 
@@ -477,24 +486,50 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 ### 3.7 Estado actual de la aplicación
 
-- **Código:** versión `0.4.5`; **269 pruebas aprobadas y 1 omitida [A]**; sin errores conocidos de integridad de datos.
-- **Entorno de producción del usuario:** Windows, ruta `H:\SERMAR` (deducida de un traceback que el usuario pegó). **Se desconoce:** versión instalada actualmente (la última entregada es `0.4.5`), versión de Python, tipo de unidad `H:` (ver riesgo P13), si hay backups externos configurados y la cantidad de usuarios.
-- **Datos:** el usuario importó su Excel real. Resultado de la prueba del agente sobre una copia **[R]**: 185 licencias, titulares, vehículos y taxímetros creados; 101 precintos «último conocido»; 185 propietarios asignados por la regla del titular; 4 filas retenidas (3 licencias: la (número omitido), duplicada en el Excel y citada en la especificación original, y dos que comparten una misma patente); 32 avisos en «Para revisar». **Qué cargó realmente el usuario en producción y si resolvió las filas retenidas: se desconoce.**
-- **No hay control de versiones**, ni integración continua, ni despliegue automatizado.
+- **Código:** versión `0.4.5` en `main` (`0.5.0` en la rama `tarifadas-certificados`, sin confirmar); **392 pruebas aprobadas y 1 omitida [A]** en esa rama (17/11/2026); sin errores conocidos de integridad de datos.
+- **Copia de desarrollo (esta):** Windows 11, `H:\SERMAR-LIMPIO`, Python 3.11.9 en `.venv`, base en `H:\SERMAR-LIMPIO\data` con migración `0004`. Detalle y reglas de uso en §3.9.
+- **Base operativa (notebook del taller):** es otra máquina, la usa el padre del usuario. **Se desconoce:** versión instalada (la última entregada es `0.4.5`), versión de Python, carpeta y tipo de unidad (ver P13), si hay backups externos configurados y la cantidad de usuarios. *Antecedente:* el informe original suponía que la producción corría en `H:\SERMAR` (deducido de un traceback que el usuario pegó); esa carpeta estaba en esta misma máquina y ya fue eliminada.
+- **Datos:** el usuario importó su Excel real. Resultado de la prueba del agente sobre una copia **[R]**: 185 licencias, titulares, vehículos y taxímetros creados; 101 precintos «último conocido»; 185 propietarios asignados por la regla del titular; 4 filas retenidas (3 licencias: la (número omitido), duplicada en el Excel y citada en la especificación original, y dos que comparten una misma patente); 32 avisos en «Para revisar». La copia de desarrollo tiene 185 licencias (conteo del 11/11/2026). **Qué hay en la notebook del taller y si se resolvieron las filas retenidas: se desconoce.**
+- **Control de versiones:** Git, publicado en GitHub (§3.9). No hay integración continua ni despliegue automatizado.
 
 ### 3.8 Lo que NO está verificado (lista consolidada)
 
 1. **Aspecto visual, diseño responsive, impresión** (vistas `ordenes/imprimir.html`, `presupuestos/imprimir.html`): el agente nunca usó un navegador. Solo el usuario las vio.
 2. **Interacciones HTMX en navegador:** filtros en vivo de los listados, desplegable de búsqueda global, recarga de unidades al cambiar de cliente, **búsqueda por número de licencia al crear una orden**. Se probó el servidor, no el navegador.
 3. **Los 5 filtros con `onchange` inline** (sospecha de defecto, ver P2).
-4. **Todo en Windows**, excepto lo que el usuario usó: `install.bat`, `run.bat`, `sermar.bat crear-admin`, importación, órdenes, presupuestos, pagos. **No verificados en Windows:** `backup.bat`, `sermar.bat backup/restaurar/verificar-backup/config-backup/reset-password/listar-backups/estado`, `crear_admin.bat`, `actualizar_dependencias.bat`, backup en pendrive/unidad externa, copia automática programada, restauración, `docs/migracion_a_otra_pc.md`.
-5. **Python 3.11** (mínimo declarado) y versiones de SQLite de Windows.
+4. **Todo en Windows**, excepto la suite de `pytest` (pasa en Windows 11 desde el 11/11/2026) y lo que el usuario usó: `install.bat`, `run.bat`, `sermar.bat crear-admin`, importación, órdenes, presupuestos, pagos. **No verificados en Windows:** `backup.bat`, `sermar.bat backup/restaurar/verificar-backup/config-backup/reset-password/listar-backups/estado`, `crear_admin.bat`, `actualizar_dependencias.bat`, backup en pendrive/unidad externa, copia automática programada, restauración, `docs/migracion_a_otra_pc.md`.
+5. **Python 3.11** (mínimo declarado): la suite pasa con 3.11.9 y SQLite 3.45.1 en la copia de desarrollo; falta verificar la versión de la notebook del taller.
 6. **Acceso desde otros dispositivos** de la red local (firewall, IP fija).
 7. **Carga de fotos desde un celular** (ver P3: HEIC).
 8. **Uso concurrente real** por dos personas (solo hay pruebas con hilos para numeración y stock).
 9. **Rendimiento con mucho volumen** (se probó con ~190 licencias).
-10. **Que la base de producción del usuario** haya pasado por las migraciones `0003` y `0004` correctamente (se probó sobre copias).
+10. **Que la base de la notebook del taller** haya pasado por las migraciones `0003` y `0004` correctamente (se probó sobre copias; la copia de desarrollo está en `0004`).
 11. **Funciones recién entregadas que el usuario no probó:** orden por licencia, edición de vínculos, eliminación.
+
+### 3.9 Repositorio y entorno de desarrollo (vigente desde el 11/11/2026)
+
+**Repositorio** (verificado el 11/11/2026 con `git` local):
+
+- Carpeta: `H:\SERMAR-LIMPIO`. La carpeta anterior `H:\SERMAR` fue eliminada (*antecedente*: allí trabajaba el usuario hasta el 10/11/2026).
+- Remoto `origin`: repositorio en GitHub. Rama de trabajo `main`, sincronizada con `origin/main` en el commit `3316403` (*chore: sanitize personal data and add hygiene tests*). Árbol limpio.
+- Existe además la rama remota `origin/limpieza-carpetas-duplicadas` (commit `61c3092`), **ya integrada en `main`**. No hay ramas locales aparte de `main` ni etiquetas.
+- Historial: 10 commits, del 09/11/2026 al 11/11/2026. Según el usuario, el historial **fue saneado** de datos reales antes de publicarse. Evidencia local: `tests/test_web.py`, `tests/test_importacion.py` y `tests/test_orden_vinculos.py` no cambiaron desde su primer commit, así que el historial tiene la misma versión saneada que hoy; `tests/test_servicios_modulos.py` y `tests/test_web_taller.py` tuvieron un cambio posterior (el de `test_web_taller.py` llevó un reloj de prueba al rango `9xxxx`). `tests/test_higiene_datos.py` pasa sobre el estado actual. **No se contrastó el historial completo contra la lista de datos reales** (la prueba con `SERMAR_HIGIENE_LISTA` se omite).
+- `.gitignore` excluye `data/`, `Clientes*.xlsx`, `*.db`, `*.db-wal`, `*.db-shm`, `.env`, `.venv/`.
+
+**Entorno de desarrollo — decisiones del usuario:**
+
+| Tema | Decisión |
+|---|---|
+| Carpeta de trabajo | `H:\SERMAR-LIMPIO` |
+| Base de datos | **Una sola**, en `H:\SERMAR-LIMPIO\data` (carpeta por defecto; no se define `SERMAR_DATA_DIR`) |
+| Bases separadas | **No** se crea `data_dev`/`data-dev` ni se mantienen bases separadas |
+| Datos de esta copia | Son de **desarrollo**: se pueden modificar, recrear o usar para pruebas; no contienen información operativa que haya que conservar. Igual pueden tener datos personales importados del Excel: no se versionan ni se comparten |
+| Base operativa | Está en la **notebook del taller** (la usa el padre del usuario). Es otra máquina: no confundirla con esta copia |
+| Puerto | 8000 (`run.bat`) |
+| Servidor | **Apagado mientras se desarrolla.** Se inicia a mano solo para probar una funcionalidad y se cierra al terminar |
+| Pruebas automáticas | No usan `data\`: el fixture `sistema` (`tests/conftest.py`) crea una carpeta temporal por prueba |
+
+**Estado verificado de la copia de desarrollo (11/11/2026, solo lectura):** unidad `H:` = disco local fijo NTFS; base `data\database\sermar.db` en migración `0004`; backups automáticos en `data\backups\`; `.venv` con Python 3.11.9.
 
 ---
 
@@ -515,13 +550,13 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 | E9 | **Usuario** | Una orden creada desde la ficha del cliente nacía sin licencia, vehículo ni taxímetro; la licencia **no se podía asociar después** | Resolución automática de vínculos (`_resolver_vinculos`), selector de unidades del cliente, y `ordenes.vincular` para editar cliente/licencia/vehículo/taxímetro de una orden abierta | `app/services/ordenes.py`, `app/api/ordenes.py`, `app/templates/ordenes/{_unidades,form,detalle}.html` | `tests/test_orden_vinculos.py` (16) |
 | E10 | Usuario (pedido) | El padre conoce a los clientes por la licencia | Formulario por número de licencia (`ordenes/_por_licencia.html`, endpoint `GET /ordenes/por-licencia`, campo `licencia_numero`) | idem | `tests/test_orden_por_licencia.py` (15) |
 | E11 | Agente | Pruebas que contradecían reglas nuevas (una asignación por licencia; equipos importados sin dueño) | Se actualizaron las pruebas a la regla vigente. **No eran defectos del producto** | `tests/test_modelos_integridad.py`, `tests/test_importacion.py` | — |
-| E12 | **Agente** | **Datos personales reales en las pruebas** (ver P1). El agente afirmó que las pruebas usaban datos ficticios, y era inexacto | **PENDIENTE** | 5 archivos de `tests/` | Ninguna |
+| E12 | **Agente** | **Datos personales reales en las pruebas** (ver P1). El agente afirmó que las pruebas usaban datos ficticios, y era inexacto | **Corregido (T0, 11/11/2026):** valores reemplazados por ficticios sin cambiar el comportamiento de las pruebas | 5 archivos de `tests/` | `tests/test_higiene_datos.py` |
 
 ### 4.2 Errores y riesgos pendientes
 
 | ID | Prioridad | Descripción |
 |---|---|---|
-| **P1** | **Alta (privacidad)** | **Datos reales del Excel dentro de `tests/`**: nombre completo de titulares, una patente, números de ID_RELOJ y de precinto. Archivos y líneas que coinciden con el Excel real: `tests/test_importacion.py` (23, 24, 213: nombre de titular), `tests/test_servicios_modulos.py` (156, 157, 159, 167, 169, 170, 171, 172, 182, 187, 189: nombre, patente, reloj, precinto), `tests/test_web.py` (14-16, 18, 35, 46, 56, 62-64, 91: patente, reloj, precinto), `tests/test_web_taller.py` (31, 74, 301: reloj) y `tests/test_orden_vinculos.py` (29, 80, 148, 162, 171, 183, 197, 216: relojes). Algunas coincidencias de números cortos pueden ser casuales, pero **todas deben reemplazarse por valores claramente ficticios** (la especificación del usuario, sección 12, prohíbe datos reales en pruebas y ejemplos). Los paquetes `.zip` ya entregados al usuario también los contienen. |
+| ~~P1~~ | **Resuelto (T0)** | *Antecedente:* había datos reales del Excel dentro de `tests/` (nombres de titulares, una patente, números de ID_RELOJ y de precinto) en `tests/test_importacion.py`, `tests/test_servicios_modulos.py`, `tests/test_web.py`, `tests/test_web_taller.py` y `tests/test_orden_vinculos.py` (los números de línea originales ya no corresponden). Se reemplazaron por valores ficticios y `tests/test_higiene_datos.py` impide que vuelvan. **Sigue vigente:** los paquetes `.zip` entregados antes de T0 sí contienen esos datos; no compartirlos. |
 | **P2** | **Media-alta (sospecha, sin confirmar)** | **5 manejadores `onchange="this.form.submit()"` en línea** bloqueados por la política de seguridad (`default-src 'self'` sin `'unsafe-inline'` para scripts): `app/templates/revision/lista.html:8`, `app/templates/importar/mapeo.html:7` (**selector de hoja**), `app/templates/importar/revision.html:23`, `app/templates/compraventas/lista.html:7` y `:8`. Efecto esperado: cambiar el filtro o la hoja **no recarga** la página (el botón de respaldo está dentro de `<noscript>`, solo visible sin JavaScript). **Confirmar abriendo la consola del navegador.** Las pruebas no lo detectan porque no ejecutan JavaScript. |
 | P3 | Media | `app/services/adjuntos.py` no admite `.heic`/`.heif` (formato por defecto de las fotos de iPhone). Decidir: aceptar HEIC, convertir, o indicarlo en pantalla |
 | P4 | Media | Los valores por defecto de IVA (`iva_modo_defecto`, `iva_alicuota_bp_defecto`) solo se editan a mano en `data/config/settings.json`; `scripts/sermar.py config-backup` solo cubre claves de backup |
@@ -532,9 +567,9 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 | P9 | Baja | Fichas incompletas respecto de la especificación (ver §3.2) |
 | P10 | Info | Filas retenidas del importador: licencia (número omitido) (duplicada en el Excel) y otras dos que comparten patente. Si el usuario no las cargó a mano, no existen en el sistema. La patente repetida debe aclararse con los titulares |
 | P11 | Baja | Advertencia de `httpx`/Starlette en las pruebas |
-| P12 | Media | Todo el desarrollo se verificó en Linux/Python 3.12. Windows y Python 3.11 son **[?]** |
-| P13 | **Media-alta (verificar)** | La aplicación corre desde `H:\SERMAR`. **Si `H:` es una unidad extraíble o de red**, SQLite en modo WAL puede dañarse o bloquearse. Verificar el tipo de unidad antes de seguir usando esa ubicación para `data/` |
-| P14 | **Alta** | **Sin control de versiones.** Cualquier cambio es irreversible salvo por los `.zip` entregados |
+| P12 | Media | El desarrollo original se verificó en Linux/Python 3.12. Desde el 11/11/2026 la suite de `pytest` pasa en Windows 11 con Python 3.11.9. Siguen **[?]**: los `.bat` no usados por el usuario, el navegador y la notebook del taller (§3.8) |
+| P13 | Media (verificar en la notebook del taller) | **Si la carpeta `data/` está en una unidad extraíble o de red**, SQLite en modo WAL puede dañarse o bloquearse. En la copia de desarrollo está verificado: `H:` es un disco local fijo NTFS (11/11/2026). **Falta verificarlo en la notebook del taller.** *(Antecedente: el riesgo se planteó para `H:\SERMAR`)* |
+| ~~P14~~ | **Resuelto (T0)** | *Antecedente:* no había control de versiones. Hoy el código está en Git y publicado en GitHub (§3.9) |
 | P15 | Baja | `docs/migracion_a_otra_pc.md` nunca se ejecutó en una migración real |
 | P16 | Baja | Fechas y horas «ingenuas» (hora local de la notebook: `datetime.now()`, `date.today()`). Si el reloj o la zona horaria de la notebook están mal, los registros quedan mal |
 | P17 | Media (riesgo de diseño) | Seguimiento comercial/campañas de renovación: **la fecha de instalación de los equipos importados es desconocida (`NULL`)**, por lo que segmentar por antigüedad no es posible con los datos actuales. Definir otros criterios (marca, última orden, etc.) |
@@ -586,7 +621,7 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 | Q5 | ¿Aceptar fotos HEIC de iPhone? (P3) | Adjuntos |
 | Q6 | ¿Se mantiene la patente única por vehículo? (D8) | Modelo |
 | Q7 | Criterio fiscal del IVA con el contador del usuario | Presupuestos |
-| Q8 | ¿La unidad `H:` es fija? ¿Dónde quedará la carpeta `data/` definitiva? (P13) | Instalación |
+| Q8 | En la **notebook del taller**: ¿en qué carpeta y unidad está `data/`, y es un disco fijo? (P13). En la copia de desarrollo ya está resuelto: `H:\SERMAR-LIMPIO\data`, disco fijo | Instalación |
 | Q9 | ¿Cuántos usuarios hay y quiénes son operadores/administradores? | Usuarios |
 
 ### 5.2 Tareas ordenadas por prioridad
@@ -595,7 +630,7 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 
 | ID | Prioridad | Tarea | Depende de | Esfuerzo | Criterio de terminado |
 |---|---|---|---|---|---|
-| **T0** | **P0** | **Higiene previa**: reemplazar datos reales en `tests/` (P1); `git init` y commit base; crear entorno limpio y ejecutar la suite | — | S | `grep` de valores reales sin coincidencias; 269 pruebas aprobadas y 1 omitida en el entorno nuevo; repositorio con commit inicial |
+| ~~T0~~ | **Completada** | *Higiene previa*: datos reales de `tests/` reemplazados (P1); repositorio Git con historial saneado y publicado; suite ejecutada en el entorno nuevo | — | — | Cumplido: `tests/test_higiene_datos.py` pasa; 269 aprobadas y 1 omitida (11/11/2026); repositorio en `origin` (§3.9) |
 | T1 | P0 | Verificación manual en navegador y en Windows de lo no verificado (§3.8), con el usuario | T0 | M | Lista §3.8 marcada punto por punto |
 | T2 | P1 | Confirmar y corregir P2 (filtros `onchange` bloqueados por la CSP) | T1 | S | Los 5 filtros funcionan con la CSP vigente; prueba que verifique que ninguna plantilla usa atributos de evento en línea |
 | T3 | P1 | Verificar backup/restauración en Windows con carpeta externa; probar `docs/migracion_a_otra_pc.md` | T1 | M | Backup a pendrive verificado y restauración en una carpeta de datos nueva, con el sistema detenido |
@@ -624,8 +659,8 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 
 1. **Restauración con el servidor en marcha (P6):** puede corromper o dejar conexiones abiertas. Requiere diseño (modo mantenimiento) antes de exponerla.
 2. **Migraciones de SQLite:** DDL no transaccional y recreación de tablas. Siempre probar sobre una **copia de una base poblada**, no solo sobre una vacía.
-3. **SQLite en una unidad no local (P13).**
-4. **Todo probado en Linux**; Windows solo por uso del usuario.
+3. **SQLite en una unidad no local (P13)**: pendiente de verificar en la notebook del taller.
+4. **Pruebas automáticas en Windows desde el 11/11/2026**; lo demás de Windows (scripts `.bat`, navegador) solo por uso del usuario.
 5. **JavaScript no probado:** las pruebas no ejecutan JavaScript. Considerar pruebas con navegador automatizado (Playwright) en el nuevo entorno si hay acceso a internet para instalarlo. El entorno anterior no pudo instalar navegadores.
 6. **Dependencias muy nuevas** (FastAPI 0.162, Starlette 1.10, SQLAlchemy 2.1) fijadas con `~=`; revisar compatibilidad si se actualizan.
 7. **Datos reales del cliente:** manejarlos solo en su máquina; nunca en pruebas ni en repositorios.
@@ -640,11 +675,11 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 ### 6.1 Qué revisar antes de modificar código
 
 1. Leer, en este orden: este informe → `README.md` → `docs/reglas_de_negocio.md` → `docs/decisiones.md` → `docs/importacion.md`.
-2. Ejecutar la suite completa y confirmar **269 pruebas aprobadas y 1 omitida** antes de tocar nada.
+2. Ejecutar la suite completa y confirmar **392 pruebas aprobadas y 1 omitida** antes de tocar nada (rama `tarifadas-certificados`, 17/11/2026; en `main` eran 269 y 1).
 3. Leer `app/models/constantes.py`, `app/models/taller.py` y los modelos de `app/models/` relacionados con lo que se vaya a cambiar, y el servicio correspondiente en `app/services/`.
 4. Revisar la lista de «No romper» (§6.2) y las decisiones pendientes (§5.1). **Si falta una decisión del usuario, preguntar; no suponer.**
-5. Trabajar siempre con `SERMAR_DATA_DIR` apuntando a una carpeta **temporal o de desarrollo**. **Nunca** usar la carpeta `data/` de producción ni cargar el Excel real en el entorno de desarrollo.
-6. Verificar que el repositorio esté limpio (`git status`) y trabajar en una rama.
+5. Respetar las reglas del entorno de desarrollo (§3.9): una sola base en `H:\SERMAR-LIMPIO\data` (sin `data_dev`), servidor apagado salvo para probar, puerto 8000. Los datos de esta copia se pueden usar para pruebas, pero no borrarlos ni recrearlos por iniciativa propia. **La base de la notebook del taller nunca se toca desde el entorno de desarrollo.**
+6. Verificar que el repositorio esté limpio (`git status`), que `main` coincida con `origin/main`, y trabajar en una rama. No hacer `push` ni otras operaciones remotas sin que el usuario lo pida.
 
 ### 6.2 Qué funcionalidades no debe romper
 
@@ -716,13 +751,15 @@ alembic revision --autogenerate -m "descripcion" --rev-id 0005
 # Revisar el archivo generado: modo batch, nombres de constraints, sqlite_where en índices parciales.
 python -m pytest tests/test_migraciones.py   # el esquema de los modelos debe coincidir con las migraciones
 ```
-Después **probar la migración sobre una copia de una base poblada** (no solo vacía): copiar la carpeta de datos de desarrollo, abrir la app (`with TestClient(crear_app(False))` ejecuta el arranque con backup previo y migración) y verificar con `PRAGMA integrity_check` y `PRAGMA foreign_key_check`.
+(Los comandos de arriba usan una base **temporal** solo para generar la migración, fuera del proyecto; en Windows usar una carpeta de `%TEMP%` en lugar de `/tmp`. No es una base de desarrollo paralela: se descarta después.)
+
+Después **probar la migración sobre una base poblada** (no solo vacía): sobre una copia temporal de `H:\SERMAR-LIMPIO\data` fuera del proyecto, o directamente sobre la base de desarrollo después de hacer un backup (`scripts\sermar.bat backup`). Abrir la app (`with TestClient(crear_app(False))` ejecuta el arranque con backup previo y migración) y verificar con `PRAGMA integrity_check` y `PRAGMA foreign_key_check`.
 
 ### 6.5 Pruebas que debe ejecutar
 
 | Cuándo | Qué |
 |---|---|
-| Siempre, antes y después de cada cambio | `python -m pytest` (suite completa, ≈ 75-90 s) |
+| Siempre, antes y después de cada cambio | `.venv\Scripts\python.exe -m pytest` (suite completa, ≈ 60-90 s; no usa `data\`) |
 | Al terminar un módulo | Las pruebas del módulo y las de la tabla §6.2 que toquen lo modificado |
 | Si cambia el modelo | `tests/test_migraciones.py` y la verificación sobre una copia poblada (§6.4) |
 | Si cambian dependencias | Crear un entorno **limpio** solo desde `requirements.txt` y correr la suite (lección de E3) |
@@ -734,9 +771,9 @@ Después **probar la migración sobre una copia de una base poblada** (no solo v
 | Ruta | Motivo |
 |---|---|
 | `migrations/versions/0001`–`0004` | **Ya aplicadas** en bases reales. Corregir siempre con una migración nueva |
-| `data/` (y todo `SERMAR_DATA_DIR` de producción) | Datos reales del taller |
+| `data/` | En esta copia son datos de desarrollo: se pueden usar para pruebas, pero no se borran ni se recrean por iniciativa propia y **nunca se versionan** (pueden tener datos personales). La base de la notebook del taller no se toca desde acá |
 | `data/config/secret.key`, `.env` | Secretos |
-| `Clientes.xlsx` (original del usuario) | No se modifica nunca; el importador trabaja sobre una copia |
+| `Clientes.xlsx` (original del usuario; no está en `H:\SERMAR-LIMPIO`) | No se modifica nunca ni entra al repositorio; el importador trabaja sobre una copia |
 | `app/models/constantes.py` (valores existentes) | Se guardan en la base con `CHECK`; renombrar rompe datos |
 | `app/core/dinero.py` | Semántica fiscal y de redondeo pendiente de revisar con el contador |
 | `app/services/backup.py` y `migrations/env.py` | Protegen los datos; cambios requieren pruebas de restauración y de migración |
@@ -768,22 +805,17 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ### 7.1 Dónde quedó exactamente el desarrollo
 
-- **Último trabajo entregado:** versión `0.4.5`, paquete `SERMAR_eliminar.zip`: eliminación definitiva de órdenes de trabajo y presupuestos, solo administradores, con pantalla de confirmación. Después se hizo el saneamiento de privacidad de las pruebas: **269 pruebas aprobadas y 1 omitida.**
-- **No hay trabajo a medio hacer en el código.** Cada entrega pasó la suite completa antes de empaquetarse.
+- **Último trabajo funcional entregado:** versión `0.4.5`, paquete `SERMAR_eliminar.zip`: eliminación definitiva de órdenes de trabajo y presupuestos, solo administradores, con pantalla de confirmación. Después se completó **T0** (saneamiento de privacidad de las pruebas y repositorio Git publicado) y el desarrollo pasó a `H:\SERMAR-LIMPIO`. Última verificación: **269 pruebas aprobadas y 1 omitida** (11/11/2026).
+- **No hay trabajo a medio hacer en el código.** Cada entrega pasó la suite completa; el árbol de Git está limpio y `main` = `origin/main`.
 - **El Bloque 1 (etapas 4 y 5) está completo.** El Bloque 2 **no se inició**: no hay tablas, rutas ni plantillas de agenda, seguimiento comercial ni reportes.
 - **Conversación pendiente con el usuario:** el agente anterior le preguntó «¿Arranco el Bloque 2?» y el usuario respondió pidiendo este informe de transferencia. También quedó sin respuesta una consulta menor (cómo identificar mejor una unidad en las listas de órdenes: hoy se muestra «Licencia · patente · reloj»).
-- **El usuario aún no probó** las tres últimas entregas (orden por licencia, edición de vínculos, eliminación).
+- Según el informe del 10/11/2026, **el usuario aún no había probado** las tres últimas entregas (orden por licencia, edición de vínculos, eliminación). Confirmar con el usuario si eso cambió.
 
 ### 7.2 Próximo trabajo, en orden
 
-**Paso 1 — Tarea T0 (obligatoria antes de cualquier otra cosa).**
-1. Crear el entorno limpio: `python -m venv .venv`, `pip install -r requirements-dev.txt`.
-2. Ejecutar `python -m pytest` y confirmar 269 pruebas aprobadas y 1 omitida.
-3. Reemplazar por valores **claramente ficticios** (p. ej. «Pérez Ana», `ZZ000AA`, relojes `90001…`, precintos `800001…`) los datos reales listados en P1, sin cambiar el comportamiento de las pruebas. Volver a ejecutar la suite.
-4. Verificar que no queden coincidencias: contrastar los valores de las columnas `TITULAR`, `PATENTE`, `ID_RELOJ` y `PRECINTO` del Excel real (que debe permanecer **fuera** del repositorio) contra todos los archivos del proyecto.
-5. `git init`, comprobar que `.gitignore` excluye `data/`, `Clientes*.xlsx`, `*.db`, `.env`; crear el commit base.
+**Paso 1 — Tarea T0: COMPLETADA.** *Antecedente* de lo que se pidió: entorno limpio y suite pasando; datos reales de las pruebas (P1) reemplazados por valores claramente ficticios (patentes `ZZ…`, relojes `90001…`, precintos `800001…`) sin cambiar el comportamiento; `.gitignore` excluyendo `data/`, `Clientes*.xlsx`, `*.db` y `.env`; repositorio Git con commit base. Estado actual en §3.9.
 
-**Paso 2 — T1 y T2 con el usuario.** Abrir el sistema en un navegador, recorrer §3.8, y confirmar o descartar P2 (consola del navegador con las herramientas de desarrollo). Corregirlo si se confirma.
+**Paso 2 — T1 y T2 con el usuario (siguiente tarea).** Iniciar el servidor a mano (`run.bat`, puerto 8000) sobre la copia de desarrollo, abrir el sistema en un navegador, recorrer §3.8 y confirmar o descartar P2 (consola del navegador con las herramientas de desarrollo). Corregirlo si se confirma. Cerrar el servidor al terminar.
 
 **Paso 3 — Primer desarrollo nuevo recomendado: Bloque 2.1 (T4), gestión de usuarios y seguridad.** Se recomienda empezar por ahí porque:
 - Hoy el alta de usuarios y el restablecimiento de contraseñas solo se hacen por línea de comandos, y el usuario no tiene cómo cambiar su propia contraseña.
@@ -805,7 +837,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ---
 
-## Apéndice A — Inventario de pruebas (270: 269 aprobadas, 1 omitida)
+## Apéndice A — Inventario de pruebas (393: 392 aprobadas, 1 omitida; 17/11/2026)
 
 | Archivo | N.º | Qué protege |
 |---|---|---|
@@ -814,7 +846,8 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 | `tests/test_secuencias.py` | 3 | Numeración OT-AAAA-0001 y concurrencia |
 | `tests/test_auth.py` | 16 | Argon2id, bloqueo, login/logout, CSRF, permisos, cabeceras |
 | `tests/test_backup.py` | 15 | Backup, verificación, restauración, destino externo, retención |
-| `tests/test_migraciones.py` | 3 | Esquema = migraciones; índices parciales |
+| `tests/test_migraciones.py` | 4 | Esquema = migraciones; índices parciales; triggers de conservación presentes (detecta si una migración futura los pierde) |
+| `tests/test_migracion_0005.py` | 12 | Migración `0005` ante cortes: vuelta atrás completa ante un error, limpieza segura de restos vacíos de un intento anterior, detención sin tocar nada si hay datos o estructura distinta, reintentos, `integrity_check` y `foreign_key_check` (bases temporales) |
 | `tests/test_servicios_modulos.py` | 19 | Clientes, licencias, vehículos, equipos, búsqueda global, paginación |
 | `tests/test_importacion.py` | 18 | Importador de Excel |
 | `tests/test_web.py` | 13 | Pantallas de la Etapa 3 y formularios |
@@ -826,9 +859,10 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 | `tests/test_orden_vinculos.py` | 16 | Vínculos automáticos y edición de la orden |
 | `tests/test_orden_por_licencia.py` | 15 | Orden por número de licencia |
 | `tests/test_eliminar.py` | 22 | Eliminación de órdenes y presupuestos |
-| `tests/test_higiene_datos.py` | 5 | Higiene de privacidad: los archivos versionados de `tests/`, `docs/` y los `.md` de la raíz no deben tener datos reales. Exige patentes de ejemplo claramente ficticias (empiezan con «ZZ», o con números repetidos, 000 o 123) y números de 5 a 7 cifras (relojes, precintos) que empiecen con 8 o 9, los rangos reservados para pruebas. No guarda datos reales. La prueba con lista local se **omite** salvo que `SERMAR_HIGIENE_LISTA` apunte a un archivo de valores reales **fuera** del repositorio |
+| `tests/test_higiene_datos.py` | 9 | Higiene de privacidad: los archivos versionados de `tests/`, `docs/` y los `.md` de la raíz no deben tener datos reales. Exige patentes de ejemplo claramente ficticias (empiezan con «ZZ», o con números repetidos, 000 o 123) y números de 5 a 7 cifras (relojes, precintos) que empiecen con 8 o 9, los rangos reservados para pruebas. Desde el 17/11/2026 también: ningún CUIT/CUIL válido; teléfonos de ejemplo con «499» después del código de área; documentos `.doc`/`.docx` publicables revisados por dentro (texto y metadatos de autor/empresa); no se publican planillas. No guarda datos reales. La prueba con lista local se **omite** salvo que `SERMAR_HIGIENE_LISTA` apunte a un archivo de valores reales **fuera** del repositorio |
+| `tests/test_tarifadas.py` | 106 | Tarifadas y certificados: campañas, tarifada respaldada por la orden de cambio de tarifa (precinto, estados, titular; precinto vigente al emitir y corrección histórica tras una reparación), certificado PDF y su contenido, WhatsApp asistido, estados en orden, versiones, triggers de conservación, indicadores del panel, huella SHA-256, pantallas y permisos |
 
-**Lo que estas pruebas NO cubren:** JavaScript/HTMX en navegador, apariencia, impresión, Windows, Python 3.11, carga desde celular, restauración con el servidor en marcha, rendimiento con grandes volúmenes.
+**Lo que estas pruebas NO cubren:** JavaScript/HTMX en navegador, apariencia, impresión, scripts `.bat`, la instalación de la notebook del taller, carga desde celular, restauración con el servidor en marcha, rendimiento con grandes volúmenes. (Desde el 11/11/2026 la suite sí corre en Windows con Python 3.11.9.)
 
 ## Apéndice B — Rutas HTTP (103)
 
@@ -896,9 +930,12 @@ Archivo `Clientes.xlsx`, hoja `verdaderos`, columnas: `LICENCIA`, `ID_RELOJ`, `M
 
 ## Apéndice F — Lista de verificación de la transferencia
 
-- [ ] Entorno nuevo creado desde `requirements-dev.txt`; **269 pruebas aprobadas y 1 omitida**.
-- [ ] **T0 completada**: sin datos reales en `tests/`, repositorio Git inicializado.
-- [ ] `data/`, `Clientes.xlsx`, `.env` y `secret.key` **no** viajan al nuevo entorno ni al repositorio.
-- [ ] Se leyeron `README.md`, `docs/reglas_de_negocio.md`, `docs/decisiones.md` y este informe.
-- [ ] Se confirmaron con el usuario las decisiones Q1–Q9 que correspondan antes de empezar cada tarea.
-- [ ] Se acordó cómo se entregarán las próximas versiones al usuario (hoy: `.zip` que reemplaza el código **sin pisar `data/` ni `.venv`**; al arrancar, el sistema migra solo y hace backup previo).
+Estado al 11/11/2026, en `H:\SERMAR-LIMPIO`:
+
+- [x] Entorno con `.venv` (Python 3.11.9); **269 pruebas aprobadas y 1 omitida** (11/11/2026). *Actualización 17/11/2026: 392 aprobadas y 1 omitida en la rama `tarifadas-certificados`.* *No se recreó el `.venv` desde cero en esta verificación.*
+- [x] **T0 completada**: sin datos reales en `tests/` (controlado por `tests/test_higiene_datos.py`), repositorio Git con historial saneado y publicado en `origin` (§3.9).
+- [x] `data/`, `Clientes*.xlsx`, `.env` y `secret.key` **no** están en el repositorio (`.gitignore`). `Clientes.xlsx` no está en la carpeta de trabajo.
+- [x] Entorno de desarrollo definido por el usuario (§3.9): una sola base en `H:\SERMAR-LIMPIO\data`, puerto 8000, servidor apagado salvo para probar.
+- [ ] Cada agente nuevo lee `README.md`, `docs/reglas_de_negocio.md`, `docs/decisiones.md` y este informe antes de empezar.
+- [ ] Se confirman con el usuario las decisiones Q1–Q9 que correspondan antes de empezar cada tarea.
+- [ ] Acordar cómo se llevarán las próximas versiones a la **notebook del taller**. *Antecedente:* hasta ahora se entregaba un `.zip` que reemplazaba el código **sin pisar `data/` ni `.venv`**; al arrancar, el sistema migra solo y hace backup previo. Con el repositorio en Git, el procedimiento nuevo no está definido.
