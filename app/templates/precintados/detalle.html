@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Certificado {{ cert.numero }}{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Certificado {{ cert.numero }}{% if cert.anulado %} <span class="etiqueta">anulado</span>{% endif %}</h1>
+  <p class="sub">{{ cert.nombre_motivo }} · emitido el {{ cert.fecha_emision|fecha }} ·
+    <a href="/clientes/{{ cert.entidad_id }}">{{ cert.entidad.nombre_completo }}</a> ·
+    reloj {{ m.chapa(cert.datos.reloj_numero, 'reloj', '/equipos/' ~ cert.equipo_id) }}</p></div>
+  <div class="acciones"><a class="boton sec" href="/precintados/{{ cert.id }}/pdf" target="_blank" rel="noopener">Ver PDF</a>
+    <a class="boton sec" href="/precintados/{{ cert.id }}/pdf?descargar=1">Descargar PDF</a></div></div>
+{% if cert.anulado %}<p class="mensaje aviso">Anulado el {{ cert.anulado_en|fechahora }}. Motivo: {{ cert.motivo_anulacion }}. Se conserva tal como se emitió.
+  {% if correccion %}El número de precinto se había cargado mal: se registró el número correcto, {{ correccion.numero }}.{% endif %}
+  {% if reemplazo %}Reemplazado por <a href="/precintados/{{ reemplazo.id }}">{{ reemplazo.numero }}</a>.
+  {% elif puede_reemplazar %}<a class="boton chico" href="/precintados/nuevo?reemplaza={{ cert.id }}">Emitir el certificado de reemplazo</a>{% endif %}</p>{% endif %}
+{% if cert.reemplaza_id %}<p class="mensaje">Reemplaza a <a href="/precintados/{{ cert.reemplaza_id }}">{{ cert.reemplaza.numero }}</a> (emitido el {{ cert.reemplaza.fecha_emision|fecha }}, anulado). El PDF lo indica al pie.</p>{% endif %}
+<h2>Datos impresos en el certificado</h2>
+<section class="tarjeta"><dl class="ficha">
+{% for clave, texto in campos %}<div><dt>{{ texto }}</dt><dd>{% if clave == 'fecha' %}{{ cert.fecha_emision|fecha }}{% else %}{{ cert.datos.get(clave) or '—' }}{% endif %}</dd></div>{% endfor %}
+</dl></section>
+<h2>Precinto</h2>
+<section class="tarjeta"><dl class="ficha">
+  <div><dt>Precinto certificado</dt><dd>{{ m.chapa(cert.datos.precinto) }}{% if precinto_vigente %} <span class="sub">(vigente)</span>{% endif %}</dd></div>
+  <div><dt>Colocado el</dt><dd>{{ cert.precinto.fecha_colocacion|fecha('—') }}</dd></div>
+  <div><dt>Precinto anterior</dt><dd>{{ m.chapa(cert.datos.precinto_anterior) if cert.datos.precinto_anterior else 'ninguno registrado' }}</dd></div>
+</dl><p class="sub" style="margin-bottom:0">Copia tomada al emitir. Huella del PDF (SHA-256): <code>{{ cert.sha256 }}</code></p></section>
+
+{% if usuario.es_admin and not cert.anulado %}
+<details class="plegable"><summary>Anular el certificado (solo administradores)</summary>
+  <p class="sub">El certificado no se borra: queda en el historial marcado como anulado. El precinto anterior no vuelve a quedar vigente.</p>
+  <form method="post" action="/precintados/{{ cert.id }}/anular" data-confirmar="¿Anular el certificado {{ cert.numero }}? No se puede deshacer.">{{ m.csrf(request) }}
+    <label class="campo">Motivo de la anulación *<textarea name="motivo" required></textarea></label>
+    <fieldset class="campo"><legend>¿Qué pasa con el precinto {{ cert.datos.precinto }}?</legend>
+      <label><input type="radio" name="precinto_estado" value="correcto" required> Quedó bien colocado (el error está en otro dato). Queda vigente y se puede emitir un certificado de reemplazo.</label>
+      {% if precinto_vigente %}<label><input type="radio" name="precinto_estado" value="numero_mal"> El número se cargó mal. Se registra el número correcto con la misma fecha; el equivocado queda retirado en el historial.</label>
+      {{ m.campo("precinto_correcto", "Número correcto (solo si el número se cargó mal)", {}) }}{% endif %}
+    </fieldset>
+    {% for aviso in avisos %}<p class="mensaje aviso">{{ aviso }}</p>{% endfor %}
+    <button class="boton peligro" type="submit">Anular</button></form></details>
+{% endif %}
+{% endblock %}

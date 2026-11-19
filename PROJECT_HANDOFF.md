@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | **Fecha del informe** | 10/11/2026 (redacción original) |
-| **Última actualización** | **19/11/2026**: Tarifadas y certificados (`0.5.0`), Recepción digital con Tailscale Funnel (`0.6.0`), migraciones `0005`–`0006`, integración de `recepcion-digital` en `main` (§3.9, §3.10). *Antecedente:* 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo; 17/11/2026: rama `tarifadas-certificados` (estado preservado en el commit `3d0f323`) |
-| **Versión de la aplicación** | `0.6.0` (`APP_VERSION` en `app/core/config.py`). *Antecedentes:* `0.4.5` (10/11/2026), `0.5.0` (Tarifadas, 17/11/2026) |
+| **Última actualización** | **19/11/2026 (tarde)**: Certificados de precintado (`0.7.0`, migración `0007`) en la rama `certificados-precintado`, **sin integrar en `main`** (§3.1). **19/11/2026**: Tarifadas y certificados (`0.5.0`), Recepción digital con Tailscale Funnel (`0.6.0`), migraciones `0005`–`0006`, integración de `recepcion-digital` en `main` (§3.9, §3.10). *Antecedente:* 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo; 17/11/2026: rama `tarifadas-certificados` (estado preservado en el commit `3d0f323`) |
+| **Versión de la aplicación** | `0.7.0` en la rama `certificados-precintado`; `0.6.0` en `main` (`APP_VERSION` en `app/core/config.py`). *Antecedentes:* `0.4.5` (10/11/2026), `0.5.0` (Tarifadas, 17/11/2026) |
 | **Carpeta de trabajo** | `H:\SERMAR-LIMPIO` (copia de desarrollo). La carpeta anterior `H:\SERMAR` fue eliminada |
-| **Repositorio** | Git, remoto `origin` (GitHub). Al 19/11/2026: `recepcion-digital` integrada en `main` por *fast-forward*; `main` = `origin/main` = `f23d8cc` (§3.9). *Antecedente:* antes de la integración, `main` estaba en `a43c1c2` (Tarifadas integrada) |
+| **Repositorio** | Git, remoto `origin` (GitHub). Al 19/11/2026: `recepcion-digital` integrada en `main` por *fast-forward* en `f23d8cc`; después, un commit de documentación: `main` = `origin/main` = `0371b6b` (referencias locales, sin consultar el remoto; §3.9). *Antecedente:* antes de la integración, `main` estaba en `a43c1c2` (Tarifadas integrada) |
 | **Último paquete `.zip` entregado** (antecedente) | `SERMAR_eliminar.zip`. Desde la versión en Git, el código vive en el repositorio |
-| **Estado de las pruebas** | 754 pruebas automatizadas: **753 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`), en unos **9 minutos**. Último resultado verificado: **19/11/2026**, Windows 11, Python 3.11.9, entorno `.venv` de `H:\SERMAR-LIMPIO`, rama `recepcion-digital`. Es una referencia: cambia al agregar pruebas. Antecedentes: 392 aprobadas y 1 omitida el 17/11/2026 (rama `tarifadas-certificados`); 269 y 1 el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
+| **Estado de las pruebas** | Rama `certificados-precintado` (19/11/2026): 787 pruebas, **786 aprobadas y 1 omitida** (la misma). En `main`: 754 pruebas automatizadas: **753 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`), en unos **9 minutos**. Último resultado verificado: **19/11/2026**, Windows 11, Python 3.11.9, entorno `.venv` de `H:\SERMAR-LIMPIO`, rama `recepcion-digital`. Es una referencia: cambia al agregar pruebas. Antecedentes: 392 aprobadas y 1 omitida el 17/11/2026 (rama `tarifadas-certificados`); 269 y 1 el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
 | **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. La actualización del 11/11/2026 agrega lo verificado en el entorno nuevo y las decisiones del usuario sobre ese entorno. La del 19/11/2026 agrega Tarifadas, Recepción digital y Tailscale Funnel, a partir del código, `README.md`, `docs/` y lo que informó el usuario sobre la notebook del taller |
 | **Idioma del proyecto** | Español (código, nombres de tablas, mensajes y documentación) |
 
@@ -251,7 +251,7 @@ SERMAR-LIMPIO/                (H:\SERMAR-LIMPIO)
 │  ├─ schemas/                Pydantic (solo backup)
 │  ├─ templates/              Jinja2: layout.html, macros.html, base.html + una carpeta por módulo
 │  └─ static/                 css/app.css, js/app.js, js/htmx.min.js (+ licencia de htmx)
-├─ migrations/                env.py, script.py.mako, versions/0001..0006
+├─ migrations/                env.py, script.py.mako, versions/0001..0007
 ├─ scripts/                   sermar.py (CLI), recepcion.py (supervisor de la recepción digital) y .bat de Windows
 ├─ tests/                     pytest (28 archivos de pruebas + conftest.py; ayudantes/ con el Tailscale simulado y el supervisor de prueba)
 ├─ docs/                      decisiones.md, importacion.md, migracion_a_otra_pc.md, reglas_de_negocio.md, taller.ejemplo.json
@@ -440,6 +440,7 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | **Recepción digital por QR** (18/11/2026, pedido del usuario) | Formulario público, panel «Recepciones», QR, migración `0006`, supervisor de procesos. Primera versión publicada con Cloudflare Tunnel (commit `695817a`) | 0.6.0 | — |
 | T1 y T2 (fecha no registrada; informado el 19/11/2026) | Completadas según el usuario. No incluyen una corrección registrada de P2, que sigue pendiente (§4.2) | — | — |
 | **Tailscale Funnel** (18-19/11/2026, decisión del usuario) | Reemplaza a Cloudflare como único mecanismo de publicación; identidad de la PC verificada; correcciones de dos auditorías (commit `b295783`). Probado por el usuario en la notebook del taller | 0.6.0 | 753 aprobadas, 1 omitida |
+| **Certificados de precintado** (19/11/2026, pedido del usuario) | Módulo independiente: certificado `CP-AAAA-0001` solo con precinto nuevo (rotura de precinto o nueva instalación), mismo PDF que las tarifadas, anulación por administrador con reemplazo; migración `0007`. Rama `certificados-precintado`, **sin integrar en `main`**. Verificación manual en navegador y del PDF impreso: **[?]** pendiente | 0.7.0 | 786 aprobadas, 1 omitida |
 | **Bloque 2** | Agenda, seguimiento comercial, reportes, usuarios, backups web, exportaciones | — | **No iniciado** |
 | **Bloque 3** | Pruebas integrales, seguridad, instalación definitiva | — | **No iniciado** |
 
@@ -469,6 +470,7 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | §12 | Pruebas con pytest | Implementado | 753 aprobadas y 1 omitida (19/11/2026, rama `recepcion-digital`). |
 | — | Docker Compose (opcional) | No implementado | Era opcional. |
 | — | Tarifadas y certificados (agregado) | Implementado | `0.5.0`. Ver `README.md` y `docs/reglas_de_negocio.md`. |
+| — | Certificados de precintado (agregado) | Implementado en rama | `0.7.0`, rama `certificados-precintado`. Ver `README.md` y `docs/reglas_de_negocio.md`. |
 | — | Recepción digital por QR (agregado) | Implementado | `0.6.0`. Ver §3.10. |
 
 ### 3.3 Funcionalidades implementadas y su verificación
@@ -496,6 +498,7 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | Migraciones `0001`–`0004` sobre base real | **[R]** (sobre copias en Linux). *Antecedente:* el 11/11/2026 la base de la copia de desarrollo estaba en `0004` |
 | Migraciones `0005` y `0006` | **[A]** (`tests/test_migracion_0005.py`, `tests/test_migracion_0006.py`: cortes, reintentos, vuelta atrás, `integrity_check`). **[U]** la notebook del taller ya aplicó la `0006` (informado por el usuario, 19/11/2026). No se volvió a consultar en qué revisión está la base de desarrollo |
 | Tarifadas y certificados | **[A]** (`tests/test_tarifadas.py`, `tests/test_datos_taller.py`). **[?]** No consta en este informe una confirmación explícita del usuario del uso con clientes reales; el PDF impreso y el WhatsApp real no se verifican con pruebas |
+| Certificados de precintado | **[A]** (`tests/test_certificados_precinto.py`, 33 pruebas: servicio, pantallas y migración `0007`). **[?]** pantallas en navegador, PDF impreso, migración `0007` en la notebook del taller (no aplicada) |
 | Recepción digital y Tailscale Funnel | **[A]** con Tailscale **simulado** (8 archivos de pruebas, Apéndice A). **[U]** probada en desarrollo y en la notebook del taller: acceso externo, envío de recepciones, cierre y reinicio del servicio (informado por el usuario, 19/11/2026) |
 
 ### 3.4 Funcionalidades parcialmente implementadas
@@ -567,8 +570,8 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 | Rama | Commit | Contenido | Estado |
 |---|---|---|---|
-| `main` = `origin/main` | `f23d8cc280796bf1a03f16d2e29ecd823f982c4e` | Recepción digital con Tailscale Funnel (`0.6.0`) y documentación actualizada | Sincronizada |
-| `recepcion-digital` = `origin/recepcion-digital` | `f23d8cc` | Igual que `main` | Sincronizada; ya integrada, no aporta nada pendiente |
+| `main` = `origin/main` | `0371b6bed704b980b89bcc3a4cafb97ece96932a` | Recepción digital con Tailscale Funnel (`0.6.0`) y documentación actualizada (`0371b6b` = `f23d8cc` + registro de la integración en este informe; solo documentación) | Sincronizada según las referencias locales (19/11/2026, sin consultar el remoto) |
+| `recepcion-digital` = `origin/recepcion-digital` | `0371b6b` | Igual que `main` | Sincronizada según las referencias locales; ya integrada, no aporta nada pendiente |
 | `tarifadas-certificados` | `5789d73` | Desarrollo original de Tarifadas | Su contenido es **idéntico** a `a43c1c2` (se integró en un solo commit). No aporta nada pendiente |
 | `origin/limpieza-carpetas-duplicadas` | `61c3092` | Limpieza de carpetas duplicadas | Ya incluida en `main` |
 
@@ -759,6 +762,7 @@ Reglas completas en `docs/reglas_de_negocio.md` y decisiones en `docs/decisiones
 | D28 | Recepción digital como **aplicación y proceso aparte** del CRM, solo en `127.0.0.1`, con habilitación administrativa en la base | El CRM sigue sin exponerse a Internet (`0.6.0`) |
 | D29 | **Tailscale Funnel** como único mecanismo de publicación, en primer plano como hijo supervisado; nunca `--bg` ni `reset`; identidad de la PC verificada y guardada solo como nombre | **Decisión del usuario** (18/11/2026), reemplaza a Cloudflare Tunnel |
 | D30 | Supervisor con mutex, evento y Job Object de Windows; sin cierres por PID | Cierre seguro ante ventanas cerradas o cortes; resultado de auditorías independientes |
+| D31 | Certificados de precintado en tabla propia (`certificados_precinto`), sin modificar `certificados`; reutiliza el generador PDF y la validación de tarifadas sin extraerlas; anular nunca revive el precinto anterior | **Decisión del usuario** (19/11/2026); detalle en `docs/decisiones.md` |
 
 ---
 
@@ -909,7 +913,7 @@ from app.core.migraciones import _config
 from alembic import command
 command.upgrade(_config(), "head")          # deja la base temporal en la última revisión
 EOF
-alembic revision --autogenerate -m "descripcion" --rev-id 0007   # la siguiente libre (0001-0006 ya aplicadas)
+alembic revision --autogenerate -m "descripcion" --rev-id 0008   # la siguiente libre (0001-0006 aplicadas; 0007 en la rama certificados-precintado)
 # Revisar el archivo generado: modo batch, nombres de constraints, sqlite_where en índices parciales.
 python -m pytest tests/test_migraciones.py   # el esquema de los modelos debe coincidir con las migraciones
 ```

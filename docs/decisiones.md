@@ -31,6 +31,22 @@
 | Generador de PDF | Propio, sin dependencias nuevas (fuentes estándar del PDF), tamaño A4 (el modelo original era Carta) | Agente |
 | PDF guardado | Dentro de la base (columna `certificados.pdf`): atómico con el resto y viaja en los backups | Agente |
 
+## Certificados de precintado (19/11/2026, versión 0.7.0)
+| Tema | Decisión | Estado |
+|---|---|---|
+| Módulo | Independiente de las tarifadas y de las órdenes de trabajo; tabla nueva `certificados_precinto` (no se modifica `certificados`) | **Usuario** |
+| Motivos | Solo `rotura_precinto` («ROTURA DE PRECINTO») y `nueva_instalacion` («NUEVA INSTALACIÓN»); observaciones editables. No se menciona dónde se hizo el trabajo | **Usuario** |
+| Nueva instalación | Certifica el precinto que registró la instalación (vigente, motivo «Instalación», misma fecha que el inicio de la unidad actual, sin otro certificado); no se pide otro número ni se toca `asignaciones.cambiar` | **Usuario** |
+| PDF | El mismo generador y formato de las tarifadas, sin cambios en sus textos fijos | **Usuario** |
+| Numeración | Serie propia `CP-AAAA-0001`, correlativa por año | **Usuario** |
+| Anulación | Solo administradores, con motivo; el precinto se declara «bien colocado» o «número mal cargado» (se registra el correcto con la misma fecha). Nunca se revive el anterior ni se reescribe el historial. Un reemplazo por certificado anulado | **Usuario** (propuesta del agente aprobada) |
+| Leyenda de reemplazo | En el PDF (la del generador) y en pantalla | **Usuario** |
+| Estados posteriores | No (sin WhatsApp, presentación, firma ni entrega) | **Usuario** |
+| Permisos | Emite cualquier usuario; anula solo administrador | **Usuario** |
+| Tarifada pendiente | Aviso antes de confirmar; no bloquea | **Usuario** |
+| Ficha del cliente | Sin cambios en esta etapa (acceso desde la ficha del taxímetro y el listado) | **Usuario** |
+| Reutilización | Se llaman `tarifadas._limpiar_datos`, `_titular_vigente` y `certificado_vigente` sin extraerlas a otro módulo | **Usuario** |
+
 ## Recepción digital mediante QR (18/11/2026, versión 0.6.0)
 | Tema | Decisión | Estado |
 |---|---|---|

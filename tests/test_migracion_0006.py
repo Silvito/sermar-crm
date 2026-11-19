@@ -65,6 +65,7 @@ def base(sistema):
             a = asignaciones.cambiar(db, lic, vehiculo_id=v.id, equipo_id=e.id, fecha="2024-01-01", actor=admin,
                                      precinto_numero=f"80000{n}", agregar=True)
             ordenes.crear(db, {"tipo": "cambio_tarifa", "unidad": str(a.id)}, admin)
+    command.downgrade(_config(), "0006")                     # el esquema que deja la 0006 (sin las posteriores)
     head = _esquema()
     command.downgrade(_config(), "0005")
     assert revision_actual() == "0005" and _objetos_0006() == set()
@@ -200,10 +201,19 @@ def test_triggers_de_conservacion(base):
         assert con.execute(text("SELECT comprobante_sha256 FROM recepciones")).scalar() == "b" * 64
 
 
+TABLAS_POSTERIORES = {"certificados_precinto"}      # las crean migraciones posteriores a la 0006 (0007)
+
+
+def _hasta_0006(objeto, nombre, tipo, reflejado, comparado) -> bool:
+    tabla = nombre if tipo == "table" else getattr(getattr(objeto, "table", None), "name", None)
+    return tabla not in TABLAS_POSTERIORES
+
+
 def test_migracion_y_modelos_coinciden(base):
     command.upgrade(_config(), "0006")
     with dbmod.get_engine().connect() as con:
-        diferencias = compare_metadata(MigrationContext.configure(con), Base.metadata)
+        diferencias = compare_metadata(MigrationContext.configure(con, opts={"include_object": _hasta_0006}),
+                                       Base.metadata)
     assert diferencias == []
     assert {"recepciones", "recepcion_eventos", "recepcion_habilitacion"} <= set(Base.metadata.tables)
     for tabla in m0006.TABLAS:

@@ -38,6 +38,9 @@ TRIGGERS_ESPERADOS = {
     # Migración 0006 (recepción digital)
     "recepciones": {"trg_recepciones_no_borrar", "trg_recepciones_datos_originales"},
     "recepcion_eventos": {"trg_recepcion_eventos_no_modificar", "trg_recepcion_eventos_no_borrar"},
+    # Migración 0007 (certificados de precintado)
+    "certificados_precinto": {"trg_certificados_precinto_no_borrar", "trg_certificados_precinto_datos_fijos",
+                              "trg_certificados_precinto_anulado_fijo"},
 }
 
 

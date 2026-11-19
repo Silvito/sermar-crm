@@ -20,7 +20,8 @@
   <div><dt>Adquisición</dt><dd>{{ equipo.fecha_adquisicion|fecha('—') }}</dd></div>
 </dl>{% if equipo.observaciones %}<p style="margin-bottom:0">{{ equipo.observaciones }}</p>{% endif %}</section>
 <div class="acciones" style="margin-bottom:1rem"><a class="boton" href="/ordenes/nueva?equipo_id={{ equipo.id }}{{ '&licencia_id=' ~ actual.licencia_id if actual }}">Nueva orden de trabajo</a>
-  <a class="boton sec" href="/compraventas/nueva?equipo_id={{ equipo.id }}">Registrar compraventa</a></div>
+  <a class="boton sec" href="/compraventas/nueva?equipo_id={{ equipo.id }}">Registrar compraventa</a>
+  {% if actual %}<a class="boton sec" href="/precintados/nuevo?equipo_id={{ equipo.id }}">Emitir certificado de precintado</a>{% endif %}</div>
 <details class="plegable"><summary>Cambiar precinto (cambio de tarifa)</summary>
   <p class="sub">El precinto vigente se retira y queda en el historial. Cada número se usa una sola vez.</p>
   <form method="post" action="/equipos/{{ equipo.id }}/precinto">{{ m.csrf(request) }}
@@ -32,6 +33,11 @@
 <div class="tabla-caja"><table><thead><tr><th>Precinto</th><th>Colocado</th><th>Retirado</th><th>Motivo</th></tr></thead><tbody>
 {% for p in precintos %}<tr><td>{{ m.chapa(p.numero) }}</td><td>{{ p.fecha_colocacion|fecha }}</td><td>{{ 'vigente' if p.fecha_retiro is none else (p.fecha_retiro|fecha) }}</td><td>{{ p.motivo or '' }} {{ m.origen(p.origen) }}</td></tr>
 {% else %}<tr><td colspan="4" class="vacio">Sin precintos registrados.</td></tr>{% endfor %}</tbody></table></div>
+<h2>Certificados de precintado</h2>
+<div class="tabla-caja"><table><thead><tr><th>Certificado</th><th>Emitido</th><th>Motivo</th><th>Precinto</th><th></th></tr></thead><tbody>
+{% for c in certificados_precinto %}<tr><td><a href="/precintados/{{ c.id }}">{{ c.numero }}</a>{% if c.anulado %} <span class="etiqueta">anulado</span>{% endif %}</td><td>{{ c.fecha_emision|fecha }}</td><td>{{ c.nombre_motivo }}</td><td>{{ m.chapa(c.datos.precinto) }}</td>
+<td><a class="boton sec chico" href="/precintados/{{ c.id }}/pdf" target="_blank" rel="noopener">PDF</a></td></tr>
+{% else %}<tr><td colspan="5" class="vacio">Sin certificados de precintado.</td></tr>{% endfor %}</tbody></table></div>
 <h2>Historial de propiedad</h2>
 <div class="tabla-caja"><table><thead><tr><th>Propietario</th><th>Desde</th><th>Hasta</th><th>Motivo</th></tr></thead><tbody>
 {% for p in propiedad %}<tr><td><a href="/clientes/{{ p.entidad_id }}">{{ p.entidad.nombre_completo }}</a></td><td>{{ p.fecha_inicio|fecha }}</td><td>{{ 'actual' if p.fecha_fin is none else (p.fecha_fin|fecha) }}</td><td>{{ p.motivo or '' }}</td></tr>

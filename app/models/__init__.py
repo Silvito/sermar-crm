@@ -10,6 +10,7 @@ from app.models.taller import (MovimientoInventario, OrdenItem, OrdenTrabajo, Pa
                                Producto, Servicio, ServicioPrecio, TransaccionEquipo)
 from app.models.tarifada import CampanaItem, CampanaTarifa, Certificado, TarifadaEvento
 from app.models.recepcion import Recepcion, RecepcionEvento, RecepcionHabilitacion
+from app.models.certificado_precinto import CertificadoPrecinto
 from app.models.importacion import EstadoFila, EstadoLote, ImportFila, ImportLote
 from app.models import normalizacion  # noqa: F401  (registra los eventos)
 
@@ -18,4 +19,5 @@ __all__ = [
     "Vehiculo", "Equipo", "Precinto", "PropiedadEquipo", "Asignacion", "AsignacionExcepcion",
     "Adjunto", "AlertaRevision", "Secuencia", "MovimientoInventario", "OrdenItem", "OrdenTrabajo", "Pago", "Presupuesto", "PresupuestoItem", "Producto", "Servicio", "ServicioPrecio", "TransaccionEquipo", "ImportLote", "ImportFila", "EstadoFila", "EstadoLote",
     "CampanaTarifa", "CampanaItem", "Certificado", "TarifadaEvento", "Recepcion", "RecepcionEvento", "RecepcionHabilitacion",
+    "CertificadoPrecinto",
 ]

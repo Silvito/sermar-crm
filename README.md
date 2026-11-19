@@ -142,6 +142,29 @@ Todos son obligatorios. Si falta el archivo o algún dato, el certificado **no s
 Los certificados ya emitidos no cambian (el PDF quedó guardado). El backup **no** incluye este archivo: al pasar a otra PC
 hay que copiarlo a mano (ver `docs/migracion_a_otra_pc.md`).
 
+## Certificados de precintado (versión 0.7.0)
+
+Menú **Certificados de precintado** (o el botón *Emitir certificado de precintado* en la ficha del taxímetro). Se emite
+un certificado **solo cuando se coloca un precinto nuevo**, por uno de dos motivos:
+
+- **Rotura de precinto:** se escribe el número del precinto nuevo. El precinto vigente se retira (queda en el
+  historial) y el nuevo pasa a ser el vigente. Observación precargada: «ROTURA DE PRECINTO».
+- **Nueva instalación:** se certifica el precinto que ya se cargó al instalar el taxímetro en la unidad (desde la
+  licencia o la orden de trabajo); no se pide otro número. Observación precargada: «NUEVA INSTALACIÓN».
+
+Pasos: número de licencia → unidad → motivo → revisar los datos (salen de las fichas) → *Emitir certificado*. Las
+observaciones se pueden editar. El taxímetro tiene que estar instalado en una unidad vigente de una licencia con titular.
+Si el taxímetro tiene una tarifada registrada sin certificado, la pantalla avisa antes de colocar el precinto (no lo impide).
+
+El PDF es el **mismo modelo** que el de las tarifadas (mismo encabezado y datos del taller de `taller.json`), con número
+propio **CP-AAAA-0001**. Se guarda al emitirlo y no cambia nunca. No se vincula con órdenes de trabajo en esta versión.
+
+**Anular** (solo administradores, con motivo): el certificado queda en el historial marcado como anulado. Al anular se
+indica qué pasó con el precinto: *quedó bien colocado* (no se toca) o *el número se cargó mal* (se registra el número
+correcto con la misma fecha; el equivocado queda retirado en el historial). Después se puede emitir **un** certificado
+de reemplazo, que el PDF y la pantalla indican («Esta versión reemplaza a la emitida el …»). El precinto anterior
+nunca vuelve a quedar vigente.
+
 ## Recepción digital con QR (versión 0.6.0)
 
 Quien deja un taxímetro para tarifar escanea el QR del cartel y completa, desde el celular, licencia, patente,
@@ -251,6 +274,7 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt
 con historial) + `asignacion_excepciones` · `precintos` (historial) · `adjuntos` · `alertas_revision` ·
 `secuencias` · `usuarios` · `registro_actividad` · `transacciones_equipo` · `servicios` + `servicio_precios` ·
 `productos` + `movimientos_inventario` · `ordenes_trabajo` + `orden_items` · `presupuestos` + `presupuesto_items` · `pagos` ·
-`campanas_tarifa` + `campana_items` · `certificados` (versiones, PDF guardado) · `tarifada_eventos` (historial).
+`campanas_tarifa` + `campana_items` · `certificados` (versiones, PDF guardado) · `tarifada_eventos` (historial) ·
+`recepciones` + `recepcion_eventos` · `certificados_precinto` (CP-AAAA-0001, PDF guardado, anulación con motivo).
 Vigente = `fecha_fin` vacía; fecha vacía = desconocida (no se inventa). Propiedad, instalación y ubicación
 física de un equipo son conceptos separados. 
