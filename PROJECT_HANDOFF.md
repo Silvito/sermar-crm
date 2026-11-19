@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Fecha del informe** | 10/11/2026 (redacción original) |
-| **Última actualización** | **19/11/2026**: Tarifadas y certificados (`0.5.0`), Recepción digital con Tailscale Funnel (`0.6.0`), migraciones `0005`–`0006`, estado del repositorio antes de integrar `recepcion-digital` en `main` (§3.9, §3.10). *Antecedente:* 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo; 17/11/2026: rama `tarifadas-certificados` (estado preservado en el commit `3d0f323`) |
+| **Última actualización** | **19/11/2026**: Tarifadas y certificados (`0.5.0`), Recepción digital con Tailscale Funnel (`0.6.0`), migraciones `0005`–`0006`, integración de `recepcion-digital` en `main` (§3.9, §3.10). *Antecedente:* 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo; 17/11/2026: rama `tarifadas-certificados` (estado preservado en el commit `3d0f323`) |
 | **Versión de la aplicación** | `0.6.0` (`APP_VERSION` en `app/core/config.py`). *Antecedentes:* `0.4.5` (10/11/2026), `0.5.0` (Tarifadas, 17/11/2026) |
 | **Carpeta de trabajo** | `H:\SERMAR-LIMPIO` (copia de desarrollo). La carpeta anterior `H:\SERMAR` fue eliminada |
-| **Repositorio** | Git, remoto `origin` (GitHub). Al 19/11/2026: `main` = `origin/main` = `a43c1c2` (Tarifadas integrada); la Recepción digital está en la rama `recepcion-digital`, pendiente de integrar por *fast-forward* (§3.9) |
+| **Repositorio** | Git, remoto `origin` (GitHub). Al 19/11/2026: `recepcion-digital` integrada en `main` por *fast-forward*; `main` = `origin/main` = `f23d8cc` (§3.9). *Antecedente:* antes de la integración, `main` estaba en `a43c1c2` (Tarifadas integrada) |
 | **Último paquete `.zip` entregado** (antecedente) | `SERMAR_eliminar.zip`. Desde la versión en Git, el código vive en el repositorio |
 | **Estado de las pruebas** | 754 pruebas automatizadas: **753 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`), en unos **9 minutos**. Último resultado verificado: **19/11/2026**, Windows 11, Python 3.11.9, entorno `.venv` de `H:\SERMAR-LIMPIO`, rama `recepcion-digital`. Es una referencia: cambia al agregar pruebas. Antecedentes: 392 aprobadas y 1 omitida el 17/11/2026 (rama `tarifadas-certificados`); 269 y 1 el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
 | **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. La actualización del 11/11/2026 agrega lo verificado en el entorno nuevo y las decisiones del usuario sobre ese entorno. La del 19/11/2026 agrega Tarifadas, Recepción digital y Tailscale Funnel, a partir del código, `README.md`, `docs/` y lo que informó el usuario sobre la notebook del taller |
@@ -535,7 +535,7 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 ### 3.7 Estado actual de la aplicación
 
-- **Código:** versión `0.6.0` en la rama `recepcion-digital` (`0.5.0` en `main` hasta que se integre); **753 pruebas aprobadas y 1 omitida [A]** (19/11/2026); sin errores conocidos de integridad de datos. *Antecedente (17/11/2026):* `0.4.5` en `main`, `0.5.0` en `tarifadas-certificados`, 392 aprobadas y 1 omitida.
+- **Código:** versión `0.6.0` en `main` (integrada el 19/11/2026 en `f23d8cc`); **753 pruebas aprobadas y 1 omitida [A]** (19/11/2026, sobre `f23d8cc` antes de la integración); sin errores conocidos de integridad de datos. *Antecedente (17/11/2026):* `0.4.5` en `main`, `0.5.0` en `tarifadas-certificados`, 392 aprobadas y 1 omitida.
 - **Copia de desarrollo (esta):** Windows 11, `H:\SERMAR-LIMPIO`, Python 3.11.9 en `.venv`, base en `H:\SERMAR-LIMPIO\data`. *Antecedente:* el 11/11/2026 estaba en la migración `0004`; no se volvió a consultar. Detalle y reglas de uso en §3.9.
 - **Base operativa (notebook del taller):** es otra máquina, la usa el padre del usuario. Según el usuario (19/11/2026) ya corre la Recepción digital y aplicó la migración `0006`, con Tailscale instalado y la identidad de esa PC verificada. **Se desconoce:** versión de Python, carpeta y tipo de unidad (ver P13), si hay backups externos configurados y la cantidad de usuarios. Se actualiza por **copia selectiva de carpetas** (§3.11). *Antecedente:* el informe original suponía que la producción corría en `H:\SERMAR` (deducido de un traceback que el usuario pegó); esa carpeta estaba en esta misma máquina y ya fue eliminada.
 - **Datos:** el usuario importó su Excel real. Resultado de la prueba del agente sobre una copia **[R]**: 185 licencias, titulares, vehículos y taxímetros creados; 101 precintos «último conocido»; 185 propietarios asignados por la regla del titular; 4 filas retenidas (3 licencias: la (número omitido), duplicada en el Excel y citada en la especificación original, y dos que comparten una misma patente); 32 avisos en «Para revisar». La copia de desarrollo tiene 185 licencias (conteo del 11/11/2026). **Qué hay en la notebook del taller y si se resolvieron las filas retenidas: se desconoce.**
@@ -563,18 +563,28 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 ### 3.9 Repositorio y entorno de desarrollo (vigente desde el 11/11/2026)
 
-**Repositorio — estado al 19/11/2026** (verificado con `git` local y `git ls-remote origin`, antes de integrar `recepcion-digital`):
+**Repositorio — integración completada el 19/11/2026** (verificado con `git` local y `git ls-remote origin`):
+
+| Rama | Commit | Contenido | Estado |
+|---|---|---|---|
+| `main` = `origin/main` | `f23d8cc280796bf1a03f16d2e29ecd823f982c4e` | Recepción digital con Tailscale Funnel (`0.6.0`) y documentación actualizada | Sincronizada |
+| `recepcion-digital` = `origin/recepcion-digital` | `f23d8cc` | Igual que `main` | Sincronizada; ya integrada, no aporta nada pendiente |
+| `tarifadas-certificados` | `5789d73` | Desarrollo original de Tarifadas | Su contenido es **idéntico** a `a43c1c2` (se integró en un solo commit). No aporta nada pendiente |
+| `origin/limpieza-carpetas-duplicadas` | `61c3092` | Limpieza de carpetas duplicadas | Ya incluida en `main` |
+
+- **Integración:** `recepcion-digital` se integró en `main` con `git merge --ff-only recepcion-digital`: ***fast-forward***, sin conflictos y **sin commit de merge**. `main` pasó de `a43c1c2` a `f23d8cc`. Después se hizo `push` normal (sin forzar) de `main` a `origin/main`: `a43c1c2..f23d8cc`. Ambas ramas quedaron sincronizadas en `f23d8cc`.
+- **Pruebas:** la suite completa se ejecutó sobre `f23d8cc` **antes** de la integración, en la rama `recepcion-digital`: **753 aprobadas y 1 omitida** (8 min 54 s). **No se repitió después del merge.** Como fue un *fast-forward*, el contenido de `main` es idéntico al commit probado.
+- Commits integrados, en orden: `695817a` (Recepción digital: **implementación inicial, publicada con Cloudflare Tunnel**), `b295783` (**sustitución de Cloudflare por Tailscale Funnel**, que es la publicación vigente), `3d0f323` (documentos del 17/11/2026 preservados tal cual) y `f23d8cc` (actualización de la documentación). Otros commits relevantes: `3316403` (T0, saneamiento) y `a43c1c2` (Tarifadas).
+- Después de la integración, este informe se actualizó en un commit de documentación posterior (sin cambios de código), integrado en `main` también por *fast-forward*. Por eso `main` puede estar más adelante que `f23d8cc`: verificar el estado real con `git log` y `git status`.
+
+*Antecedente — estado inmediatamente anterior a la integración (19/11/2026):*
 
 | Rama | Commit | Contenido | Estado |
 |---|---|---|---|
 | `main` = `origin/main` | `a43c1c2` | *feat: integrar tarifadas y certificados* (`0.5.0`) | Sincronizada |
-| `recepcion-digital` | `695817a` → `b295783` → `3d0f323` → commit de esta actualización | Recepción digital (Cloudflare), Tailscale Funnel, preservación de documentos del 17/11/2026, esta actualización | `b295783` publicado en `origin`; los commits de documentación, todavía no |
-| `tarifadas-certificados` | `5789d73` | Desarrollo original de Tarifadas | Su contenido es **idéntico** a `a43c1c2` (se integró en un solo commit). No aporta nada pendiente |
-| `origin/limpieza-carpetas-duplicadas` | `61c3092` | Limpieza de carpetas duplicadas | Ya incluida en `main` |
+| `recepcion-digital` = `origin/recepcion-digital` | `f23d8cc` (sobre `a43c1c2`: `695817a` → `b295783` → `3d0f323` → `f23d8cc`) | `695817a`: Recepción digital con Cloudflare Tunnel; `b295783`: reemplazo por Tailscale Funnel; `3d0f323` y `f23d8cc`: documentación | Sincronizada: `b295783` se había publicado antes, y `3d0f323` y `f23d8cc` se publicaron el mismo día (`b295783..f23d8cc`), después de la suite completa |
 
-- `main` no tiene commits que falten en `recepcion-digital` (base común `a43c1c2`): la integración es un ***fast-forward*** sin conflictos posibles. Plan propuesto: commit de documentación, suite completa, `git merge --ff-only recepcion-digital` en `main`, suite completa y `push` (cada paso con autorización).
-- Commits relevantes: `3316403` (T0, saneamiento), `a43c1c2` (Tarifadas), `695817a` (Recepción digital), `b295783` (Tailscale Funnel), `3d0f323` (documentos del 17/11/2026 preservados tal cual).
-- Cuando la integración se haga, este cuadro queda como **antecedente**: verificar el estado real con `git log` y `git status`.
+- `main` no tenía commits que faltaran en `recepcion-digital` (base común `a43c1c2`), así que la integración podía ser un *fast-forward* sin conflictos. Plan propuesto entonces: commit de documentación, suite completa, `git merge --ff-only recepcion-digital` en `main`, suite completa y `push` (cada paso con autorización). Finalmente la suite se ejecutó solo antes de la integración.
 
 *Antecedente — estado verificado el 11/11/2026:*
 
@@ -963,8 +973,8 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ### 7.1 Dónde quedó exactamente el desarrollo
 
-- **Último trabajo funcional (19/11/2026):** versión `0.6.0`, **Recepción digital por QR con Tailscale Funnel** (rama `recepcion-digital`, §3.10), sobre **Tarifadas y certificados** `0.5.0` (ya en `main`). Probada por el usuario en la notebook del taller. Última verificación: **753 pruebas aprobadas y 1 omitida**.
-- **Pendiente inmediato:** integrar `recepcion-digital` en `main` (*fast-forward*, §3.9) y publicarla, con autorización del usuario.
+- **Último trabajo funcional (19/11/2026):** versión `0.6.0`, **Recepción digital por QR con Tailscale Funnel** (§3.10), **hoy en `main`**. Se desarrolló en la rama `recepcion-digital`, sobre **Tarifadas y certificados** `0.5.0`: primero se publicó con Cloudflare Tunnel (`695817a`) y luego se reemplazó por Tailscale Funnel (`b295783`). Probada por el usuario en la notebook del taller. Última verificación: **753 pruebas aprobadas y 1 omitida**, sobre `f23d8cc` antes de la integración.
+- **Integración completada (19/11/2026):** `recepcion-digital` integrada en `main` por *fast-forward* y publicada en `origin/main` (`f23d8cc`, §3.9).
 - **No hay trabajo a medio hacer en el código.** Cada entrega pasó la suite completa.
 - *Antecedente (10-11/11/2026):* el último trabajo entregado era `0.4.5` (`SERMAR_eliminar.zip`: eliminación de órdenes y presupuestos), seguido de T0; 269 aprobadas y 1 omitida.
 - **El Bloque 1 (etapas 4 y 5) está completo.** El Bloque 2 **no se inició**: no hay tablas, rutas ni plantillas de agenda, seguimiento comercial ni reportes.
@@ -975,7 +985,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 **Paso 1 — Tarea T0: COMPLETADA.** *Antecedente* de lo que se pidió: entorno limpio y suite pasando; datos reales de las pruebas (P1) reemplazados por valores claramente ficticios (patentes `ZZ…`, relojes `90001…`, precintos `800001…`) sin cambiar el comportamiento; `.gitignore` excluyendo `data/`, `Clientes*.xlsx`, `*.db` y `.env`; repositorio Git con commit base. Estado actual en §3.9.
 
-**Paso 1 bis — Tarifadas y Recepción digital: COMPLETADAS** (`0.5.0` y `0.6.0`), pedidas por el usuario. Falta integrar `recepcion-digital` en `main` (§3.9).
+**Paso 1 bis — Tarifadas y Recepción digital: COMPLETADAS** (`0.5.0` y `0.6.0`), pedidas por el usuario. Integradas en `main` el 19/11/2026 (`f23d8cc`, §3.9).
 
 **Próxima prioridad: pendiente de definir con el usuario (Q11).** No hay una tarea elegida. No empezar ninguna (tampoco el Bloque 2) hasta que el usuario la defina. Los pasos siguientes quedan como **antecedente** del plan original.
 
@@ -1134,10 +1144,10 @@ Actualización al 19/11/2026:
 
 - [x] Acordar cómo se llevarán las próximas versiones a la **notebook del taller**: **copia selectiva de carpetas** sin `.venv\` ni `data\` (§3.11; acordado el 19/11/2026). *Antecedente:* hasta `0.4.5` se entregaba un `.zip` que reemplazaba el código **sin pisar `data/` ni `.venv`**; al arrancar, el sistema migra solo y hace backup previo.
 - [x] Suite: **753 aprobadas y 1 omitida** en `recepcion-digital` (≈ 9 min).
-- [x] Tarifadas (`0.5.0`) en `main`; Recepción digital con Tailscale Funnel (`0.6.0`) en `recepcion-digital`, probada por el usuario en la notebook del taller; migración `0006` aplicada allí.
+- [x] Tarifadas (`0.5.0`) y Recepción digital con Tailscale Funnel (`0.6.0`) **integradas en `main`** (la Recepción digital se desarrolló en `recepcion-digital`). Probada por el usuario en la notebook del taller; migración `0006` aplicada allí.
 - [x] Cloudflare eliminado del código, los ajustes y las pruebas.
 - [x] `settings.json` (identidad Tailscale), `taller.json` y `CERTIFICADO_MODELO.doc` fuera del repositorio.
-- [ ] Integrar `recepcion-digital` en `main` (*fast-forward*) y publicarla (§3.9).
+- [x] `recepcion-digital` integrada en `main` (*fast-forward*, sin commit de merge) y publicada: `origin/main` = `f23d8cc` (§3.9). La suite se ejecutó antes de la integración, no después.
 - [x] T0, T1 y T2 completadas (T1 y T2 según lo informado por el usuario).
 - [ ] P2 (5 `onchange` en línea bloqueados por la CSP): pendiente de resolución y verificación (§4.2).
 - [x] Fila de Cloudflare de `docs/decisiones.md` marcada como reemplazada (P23).
