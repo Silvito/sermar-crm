@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | **Fecha del informe** | 10/11/2026 (redacción original) |
-| **Última actualización** | 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo (§3.9) |
-| **Versión de la aplicación** | `0.4.5` (`APP_VERSION` en `app/core/config.py`) |
+| **Última actualización** | **19/11/2026**: Tarifadas y certificados (`0.5.0`), Recepción digital con Tailscale Funnel (`0.6.0`), migraciones `0005`–`0006`, estado del repositorio antes de integrar `recepcion-digital` en `main` (§3.9, §3.10). *Antecedente:* 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo; 17/11/2026: rama `tarifadas-certificados` (estado preservado en el commit `3d0f323`) |
+| **Versión de la aplicación** | `0.6.0` (`APP_VERSION` en `app/core/config.py`). *Antecedentes:* `0.4.5` (10/11/2026), `0.5.0` (Tarifadas, 17/11/2026) |
 | **Carpeta de trabajo** | `H:\SERMAR-LIMPIO` (copia de desarrollo). La carpeta anterior `H:\SERMAR` fue eliminada |
-| **Repositorio** | Git, rama `main` sincronizada con `origin/main` (GitHub), último commit `3316403` (§3.9) |
+| **Repositorio** | Git, remoto `origin` (GitHub). Al 19/11/2026: `main` = `origin/main` = `a43c1c2` (Tarifadas integrada); la Recepción digital está en la rama `recepcion-digital`, pendiente de integrar por *fast-forward* (§3.9) |
 | **Último paquete `.zip` entregado** (antecedente) | `SERMAR_eliminar.zip`. Desde la versión en Git, el código vive en el repositorio |
-| **Estado de las pruebas** | 393 pruebas automatizadas: **392 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`). Última ejecución: **17/11/2026**, Windows 11, Python 3.11.9, SQLite 3.45.1, entorno `.venv` de `H:\SERMAR-LIMPIO`, rama `tarifadas-certificados` (módulo Tarifadas y certificados, sin confirmar en Git). Antecedentes: 269 aprobadas y 1 omitida el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
-| **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. La actualización del 11/11/2026 agrega lo verificado en el entorno nuevo y las decisiones del usuario sobre ese entorno |
+| **Estado de las pruebas** | 754 pruebas automatizadas: **753 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`), en unos **9 minutos**. Último resultado verificado: **19/11/2026**, Windows 11, Python 3.11.9, entorno `.venv` de `H:\SERMAR-LIMPIO`, rama `recepcion-digital`. Es una referencia: cambia al agregar pruebas. Antecedentes: 392 aprobadas y 1 omitida el 17/11/2026 (rama `tarifadas-certificados`); 269 y 1 el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
+| **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. La actualización del 11/11/2026 agrega lo verificado en el entorno nuevo y las decisiones del usuario sobre ese entorno. La del 19/11/2026 agrega Tarifadas, Recepción digital y Tailscale Funnel, a partir del código, `README.md`, `docs/` y lo que informó el usuario sobre la notebook del taller |
 | **Idioma del proyecto** | Español (código, nombres de tablas, mensajes y documentación) |
 
 ## Cómo leer las marcas de verificación
@@ -34,11 +34,13 @@ Las pruebas automatizadas usan `TestClient` de Starlette: **no ejecutan JavaScri
 3. **Quedan pendientes**: agenda, seguimiento comercial, reportes, pantalla de usuarios, pantalla de backups/restauración, configuración fiscal por pantalla, exportaciones y el cierre (pruebas integrales, instalación definitiva).
 4. Hay **dos instalaciones distintas** (§3.9): la **copia de desarrollo** en `H:\SERMAR-LIMPIO` (esta; sus datos se pueden modificar o recrear) y la **base operativa** en la notebook del taller, que usa el padre del usuario. No confundirlas. El usuario prueba el sistema y reporta problemas de uso reales. Ya reportó tres (ver §4.1: E3, E8, E9) y todos eran defectos de diseño del agente anterior, no errores del usuario. **Sospechar de la usabilidad, no del usuario.** *(Antecedente: hasta el 10/11/2026 el usuario trabajaba en `H:\SERMAR`, carpeta ya eliminada.)*
 5. **Resuelto (T0):** las pruebas tenían datos personales reales copiados del Excel; se reemplazaron por valores ficticios y `tests/test_higiene_datos.py` lo controla (§4.1 E12, §4.2 P1).
-6. Hay un **defecto probable** sin confirmar: 5 filtros con `onchange="..."` en 4 pantallas probablemente no funcionan por la política de seguridad (§4.2, P2).
+6. **T1 y T2 completadas** según lo informado por el usuario (19/11/2026). **P2 sigue pendiente de resolución y verificación:** 5 filtros con `onchange="..."` en 4 pantallas probablemente no funcionan por la política de seguridad, y esos atributos siguen en las plantillas del repositorio (§4.2, P2). T2 no se registra como su corrección técnica.
 7. **Resuelto (T0):** el proyecto está en Git, con el historial saneado y publicado en `origin` (GitHub). Ver §3.9.
 8. Nunca se ejecutó el sistema en un navegador real durante el desarrollo (el agente anterior no tenía uno). La apariencia, el diseño responsive, la impresión y las interacciones HTMX son **[?]** salvo lo que el usuario confirmó.
 9. Hay reglas de negocio **críticas** codificadas y protegidas por pruebas (§1.4). No relajarlas para avanzar más rápido.
-10. Nunca editar migraciones ya aplicadas. Los datos de **esta copia de desarrollo** (`H:\SERMAR-LIMPIO\data`) se pueden usar para pruebas; la base de la notebook del taller no se toca desde acá.
+10. Nunca editar migraciones ya aplicadas (`0001`–`0006`). Los datos de **esta copia de desarrollo** (`H:\SERMAR-LIMPIO\data`) se pueden usar para pruebas; la base de la notebook del taller no se toca desde acá y **nunca se le copian datos de desarrollo**.
+11. **Después del Bloque 1 se agregaron dos módulos** pedidos por el usuario (no estaban en la especificación original): **Tarifadas y certificados** (`0.5.0`: campañas de cambio de tarifa, certificado PDF, WhatsApp asistido) y **Recepción digital por QR** (`0.6.0`: formulario público para celular, panel interno «Recepciones», publicación con **Tailscale Funnel**). Ambos están probados en desarrollo y, según el usuario, en la notebook del taller (acceso externo, envío de recepciones, cierre y reinicio del servicio). Ver §3.1 y §3.10.
+12. **El CRM sigue sin exponerse a Internet** (puerto 8000, red local). Lo único público es el formulario de la recepción, que escucha en `127.0.0.1:8001` y publica Tailscale Funnel. Nunca publicar el 8000 ni usar `tailscale funnel reset` (§3.10).
 
 ---
 
@@ -93,7 +95,14 @@ Necesidades que surgieron durante las pruebas del usuario (importantes para ente
 | Importación del Excel | Con vista previa, validación y detección de duplicados |
 | Backups | Manual, automático, restauración, validación |
 
-El estado real de cada uno está en §3.2.
+Agregados después, a pedido del usuario (no estaban en la especificación original):
+
+| Módulo | Resumen |
+|---|---|
+| Tarifadas y certificados (`0.5.0`) | Campañas de cambio de tarifa; tarifada respaldada por la orden de cambio de tarifa; certificado PDF versionado; WhatsApp asistido; seguimiento del impreso, firma y entrega |
+| Recepción digital (`0.6.0`) | Formulario público por QR para dejar un taxímetro; panel interno «Recepciones» que vincula con licencias y genera la orden de trabajo; publicación con Tailscale Funnel |
+
+El estado real de cada uno está en §3.2 y §3.10.
 
 ### 1.4 Reglas de negocio
 
@@ -187,6 +196,9 @@ Todas implementadas y cubiertas por pruebas: (1) un titular, varias licencias; (
 | Validación | Pydantic (uso mínimo: `app/schemas/backup.py`) |
 | Contraseñas | Argon2id (`argon2-cffi`) |
 | Excel | `openpyxl` (lectura de `.xlsx` en el importador) |
+| PDF del certificado | Generado por código propio (`app/services/certificado_pdf.py`), sin dependencias nuevas |
+| Código QR | `segno` (desde `0.6.0`; QR local en PNG/SVG, sin servicios externos) |
+| Publicación de la recepción | **Tailscale Funnel** (programa externo instalado en la PC con el instalador oficial; no es una dependencia de Python) |
 | Estilos | CSS propio en `app/static/css/app.css` (sin frameworks) |
 | Pruebas | `pytest`, `httpx` (requerido por `TestClient`) |
 
@@ -195,7 +207,7 @@ Decisiones explícitas del usuario: **no usar React, microservicios ni servicios
 ### 2.2 Base de datos
 
 - **SQLite** en `data/database/sermar.db`. Pragmas por conexión (`app/core/db.py`): `foreign_keys=ON`, `journal_mode=WAL`, `synchronous=FULL`, `busy_timeout=10000`.
-- **26 tablas**, todas con migraciones Alembic en `migrations/versions/` (en modo *batch* para SQLite):
+- **33 tablas** (26 hasta la `0004`, 4 de la `0005` y 3 de la `0006`), todas con migraciones Alembic en `migrations/versions/` (en modo *batch* para SQLite):
 
 | Grupo | Tablas |
 |---|---|
@@ -206,8 +218,10 @@ Decisiones explícitas del usuario: **no usar React, microservicios ni servicios
 | Dinero | `presupuestos`, `presupuesto_items`, `pagos` |
 | Sistema | `usuarios`, `registro_actividad`, `secuencias`, `adjuntos`, `alertas_revision` |
 | Importador | `import_lotes`, `import_filas` |
+| Tarifadas (`0005`) | `campanas_tarifa`, `campana_items`, `certificados`, `tarifada_eventos` |
+| Recepción digital (`0006`) | `recepciones`, `recepcion_eventos`, `recepcion_habilitacion` (una sola fila, creada **deshabilitada**) |
 
-- **Migraciones aplicadas** (`alembic_version` debe terminar en `0004`):
+- **Migraciones aplicadas** (`alembic_version` debe terminar en `0006`; *antecedente:* hasta el 17/11/2026 terminaba en `0004`). La notebook del taller ya aplicó la `0006` (informado por el usuario, 19/11/2026):
 
 | Revisión | Contenido |
 |---|---|
@@ -215,6 +229,8 @@ Decisiones explícitas del usuario: **no usar React, microservicios ni servicios
 | `0002_precinto_unico_vigente_e_importador` | Un precinto vigente por equipo; tablas del importador |
 | `0003_operaciones_ordenes_inventario_` | Compraventas, servicios/tarifas, inventario, órdenes, presupuestos, pagos; convierte `orden_id`/`transaccion_id` en claves foráneas; **completa la propiedad de los equipos instalados según la regla del titular** (SQL de datos incluido) |
 | `0004_una_licencia_puede_tener_varias_` | Reemplaza el índice único «una asignación vigente por licencia» por uno común |
+| `0005_tarifadas_y_certificados` | Tablas de campañas, renglones, certificados y eventos; triggers de conservación. Corre dentro de un `SAVEPOINT` (un corte no deja nada a medias), limpia restos vacíos de un intento anterior y se detiene sin tocar nada si encuentra datos o una estructura distinta |
+| `0006_recepciones` | Solo **agrega** `recepciones`, `recepcion_eventos` y `recepcion_habilitacion`, con índices (incluido el único del comprobante) y triggers de conservación (una recepción no se borra; sus datos originales y su historial no cambian). No toca `ordenes_trabajo`: el vínculo vive en `recepciones.orden_id` (único). Mismo esquema de `SAVEPOINT` que la `0005`; la vuelta atrás se niega si hay recepciones |
 
 - **Restricciones clave** (índices únicos parciales): `uq_entidades_es_propia`, `uq_licencia_titulares_vigente`, `uq_propiedad_equipo_vigente`, `uq_asignaciones_equipo_vigente`, `uq_precintos_vigente`, `uq_servicio_precios_vigente`. Únicos comunes: `licencias.numero`, `vehiculos.patente_normalizada`, `usuarios.username`, `ordenes_trabajo.numero`, `presupuestos.numero`, `productos.codigo`, `servicios.nombre`, `secuencias(clave, anio)`.
 - **Valores permitidos** (estados, tipos) se guardan como texto con restricciones `CHECK` generadas desde `app/models/constantes.py`. **Agregar o renombrar un valor exige una migración** (ver §6.4).
@@ -235,19 +251,22 @@ SERMAR-LIMPIO/                (H:\SERMAR-LIMPIO)
 │  ├─ schemas/                Pydantic (solo backup)
 │  ├─ templates/              Jinja2: layout.html, macros.html, base.html + una carpeta por módulo
 │  └─ static/                 css/app.css, js/app.js, js/htmx.min.js (+ licencia de htmx)
-├─ migrations/                env.py, script.py.mako, versions/0001..0004
-├─ scripts/                   sermar.py (CLI) y .bat de Windows
-├─ tests/                     pytest (20 archivos de pruebas + conftest.py)
-├─ docs/                      decisiones.md, importacion.md, migracion_a_otra_pc.md, reglas_de_negocio.md
+├─ migrations/                env.py, script.py.mako, versions/0001..0006
+├─ scripts/                   sermar.py (CLI), recepcion.py (supervisor de la recepción digital) y .bat de Windows
+├─ tests/                     pytest (28 archivos de pruebas + conftest.py; ayudantes/ con el Tailscale simulado y el supervisor de prueba)
+├─ docs/                      decisiones.md, importacion.md, migracion_a_otra_pc.md, reglas_de_negocio.md, taller.ejemplo.json
+│                             (CERTIFICADO_MODELO.doc existe solo en la PC: ignorado por git, tiene datos del taller)
 ├─ data/                      Datos (ignorado por git; ver §2.7 y §3.9). En esta copia: datos de desarrollo. No versionar.
 ├─ alembic.ini  pytest.ini  requirements.txt  requirements-dev.txt  .env.example  .gitignore
-├─ run.bat                    Inicia el servidor en Windows (puerto 8000)
+├─ run.bat                    Inicia el CRM en Windows (puerto 8000)
+├─ run_recepcion.bat          Abre la recepción digital (127.0.0.1:8001 + Tailscale Funnel; `--sin-tunel` para probar)
+├─ stop_recepcion.bat         Pide el cierre de la recepción digital abierta
 ├─ AGENTS.md  CLAUDE.md       Instrucciones para agentes de código (mismo contenido)
 ├─ PROJECT_HANDOFF.md         Este informe
 └─ README.md
 ```
 
-Tamaño aproximado: `app/` ≈ 6.300 líneas de Python; plantillas ≈ 1.230 líneas (55 archivos); pruebas ≈ 3.390 líneas.
+Tamaño aproximado (medición del 10/11/2026, antes de Tarifadas y Recepción digital): `app/` ≈ 6.300 líneas de Python; plantillas ≈ 1.230 líneas (55 archivos); pruebas ≈ 3.390 líneas. Solo la Recepción digital agregó ≈ 7.400 líneas entre código, plantillas, pruebas y documentación. No se volvió a medir.
 
 ### 2.4 Dependencias (versiones fijadas con `~=`)
 
@@ -263,6 +282,7 @@ python-multipart~=0.0.33
 itsdangerous~=2.2.0
 argon2-cffi~=25.1.0
 openpyxl~=3.1.5
+segno~=1.6.6          # desde 0.6.0 (código QR de la recepción digital)
 ```
 `requirements-dev.txt`: `-r requirements.txt`, `pytest~=9.2.0`, `httpx~=0.28.1`.
 
@@ -287,6 +307,16 @@ Starlette (dependencia de FastAPI) quedó en `1.10.0` en el entorno de pruebas (
 ".venv\Scripts\python.exe" -m uvicorn app.main:crear_app --factory --host 0.0.0.0 --port 8000
 ```
 Acceso: `http://localhost:8000` en la notebook; desde otro dispositivo de la red: `http://<IP-de-la-notebook>:8000`. Requiere permitir Python en el firewall de Windows **solo en red privada**.
+
+**Recepción digital (desde `0.6.0`), proceso aparte:**
+
+| Acción | Comando |
+|---|---|
+| Abrir el formulario y publicarlo | `run_recepcion.bat` (supervisor `scripts/recepcion.py`: servidor público en `127.0.0.1:8001` + `tailscale funnel` en primer plano) |
+| Probar sin publicar | `run_recepcion.bat --sin-tunel` (solo en esta PC, HTTP, sin Tailscale) |
+| Cerrar | Ctrl+C en su ventana o `stop_recepcion.bat` |
+
+El CRM y la recepción son independientes: cerrar uno no cierra el otro. Detalle en §3.10.
 
 **Desarrollo (vigente desde el 11/11/2026) — Windows, en `H:\SERMAR-LIMPIO`:**
 ```bat
@@ -317,12 +347,13 @@ data/uploads/<tipo>/<id>/...   Fotos y documentos (nombres UUID)
 data/backups/                  ZIPs: sermar_backup_*, sermar_auto_*, sermar_prerestore_*, sermar_premigracion_*, sermar_preimportacion_*
 data/imports/                  Copias de trabajo de los Excel importados
 data/exports/                  (reservada; sin uso todavía)
-data/config/settings.json      Ajustes (ver abajo)
+data/config/settings.json      Ajustes (ver abajo). Incluye la identidad Tailscale de ESTA PC: propio de cada máquina
+data/config/taller.json        Datos del taller que imprime el certificado (desde 0.5.0; NO va en los backups; se copia a mano)
 data/config/secret.key         Clave de firma de sesiones (NO va en los backups; no versionar; no compartir)
 data/tmp/                      Temporales
 ```
 
-`data/config/settings.json` (valores por defecto en `app/core/config.py: SETTINGS_DEFECTO`): `backup_dir_externo` (""), `backup_auto_activo` (true), `backup_auto_cada_horas` (24), `backup_retencion_auto` (30), `sesion_horas` (12), `cookie_https` (false), `iva_modo_defecto` ("final"), `iva_alicuota_bp_defecto` (2100).
+`data/config/settings.json` (valores por defecto en `app/core/config.py: SETTINGS_DEFECTO`): `backup_dir_externo` (""), `backup_auto_activo` (true), `backup_auto_cada_horas` (24), `backup_retencion_auto` (30), `sesion_horas` (12), `cookie_https` (false), `iva_modo_defecto` ("final"), `iva_alicuota_bp_defecto` (2100), `recepcion_hostname` ("": nombre de esta PC en Tailscale, lo verifica un administrador desde SERMAR; no se escribe a mano), `recepcion_puerto` (8001; nunca 8000). Un `recepcion_cookie_https` viejo (de la época de Cloudflare) se ignora y se borra al guardar.
 
 Variables de entorno (también se lee un `.env` opcional en la raíz; ver `.env.example`): `SERMAR_DATA_DIR`, `SERMAR_SECRET_KEY`.
 
@@ -335,7 +366,7 @@ Variables de entorno (también se lee un `.env` opcional en la raíz; ver `.env.
 - Adjuntos: lista blanca de extensiones, verificación de firma del archivo, límite 15 MB, ruta resuelta dentro de `data/uploads` (anti *path traversal*).
 - Restauración de backups: verifica rutas del ZIP y hashes SHA-256.
 - Registro de actividad en `registro_actividad` (se escribe; **no hay pantalla para consultarlo**).
-- El sistema **no debe exponerse a Internet** (requisito de la especificación).
+- El sistema **no debe exponerse a Internet** (requisito de la especificación). Sigue vigente para el CRM (puerto 8000). **Excepción aprobada por el usuario (`0.6.0`):** solo el formulario de la recepción digital, servido por una aplicación aparte (`crear_app_publica`, únicamente las rutas `/recepcion`) en `127.0.0.1:8001` y publicado por Tailscale Funnel. Tiene su propia clave de sesión, CSRF, comprobante de un solo uso, límites por IP y globales y tamaño máximo de 32 KB. Detalle en §3.10.
 
 ### 2.9 Capas y convenciones técnicas
 
@@ -372,6 +403,15 @@ Módulos de servicio y su responsabilidad:
 | `secuencias.py` | Numeración transaccional OT-/PR- |
 | `inicializacion.py` | Arranque |
 | `comun.py` | Paginación, filtros, normalización de entradas |
+| `tarifadas.py` | Campañas de tarifa, renglones, tarifada respaldada por la orden, certificados y sus estados (`0.5.0`) |
+| `certificado_pdf.py` | PDF del certificado de tarifa (datos del taller desde `data/config/taller.json`) |
+| `recepciones.py` | Recepciones: validación, coincidencias con SERMAR, estados, vínculo con licencia, generación de la orden, aviso de privacidad (`0.6.0`) |
+| `servicio_recepcion.py` | Supervisor de la recepción: verificaciones previas, arranque/cierre del servidor público y de Funnel, habilitación administrativa |
+| `tailscale.py` | Consultas y verificación de Tailscale (ejecutable firmado, identidad de la PC, estado de Serve/Funnel) |
+| `qr.py` | Código QR del formulario (`segno`) |
+| `limite.py` | Límites de envíos por IP y globales del formulario público |
+
+Fuera de `app/services/`: `app/core/procesos.py` (mutex, evento y Job Object de Windows para la recepción; sin cierres por PID).
 
 ---
 
@@ -396,10 +436,14 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | Repositorio Git (09-10/11/2026) | Código llevado a Git y publicado en `origin` (GitHub); limpieza de carpetas duplicadas en la raíz (§3.9) | 0.4.5 | — |
 | Saneamiento de privacidad (T0, 11/11/2026) | Datos reales de `tests/` reemplazados por ficticios; nuevo `tests/test_higiene_datos.py` (sin cambios en la aplicación); historial Git saneado | 0.4.5 | 269 aprobadas, 1 omitida |
 | Entorno nuevo (11/11/2026) | Desarrollo trasladado a `H:\SERMAR-LIMPIO`; suite verificada allí | 0.4.5 | 269 aprobadas, 1 omitida |
+| **Tarifadas y certificados** (17/11/2026, pedido del usuario) | Campañas, tarifada respaldada por la orden de cambio de tarifa, certificado PDF versionado, WhatsApp asistido, datos del taller en `taller.json` local; migración `0005`. Rama `tarifadas-certificados`, integrada en `main` como `a43c1c2` | 0.5.0 | 392 aprobadas, 1 omitida |
+| **Recepción digital por QR** (18/11/2026, pedido del usuario) | Formulario público, panel «Recepciones», QR, migración `0006`, supervisor de procesos. Primera versión publicada con Cloudflare Tunnel (commit `695817a`) | 0.6.0 | — |
+| T1 y T2 (fecha no registrada; informado el 19/11/2026) | Completadas según el usuario. No incluyen una corrección registrada de P2, que sigue pendiente (§4.2) | — | — |
+| **Tailscale Funnel** (18-19/11/2026, decisión del usuario) | Reemplaza a Cloudflare como único mecanismo de publicación; identidad de la PC verificada; correcciones de dos auditorías (commit `b295783`). Probado por el usuario en la notebook del taller | 0.6.0 | 753 aprobadas, 1 omitida |
 | **Bloque 2** | Agenda, seguimiento comercial, reportes, usuarios, backups web, exportaciones | — | **No iniciado** |
 | **Bloque 3** | Pruebas integrales, seguridad, instalación definitiva | — | **No iniciado** |
 
-> El usuario preguntó «¿Arranco?» con el Bloque 2 y **no respondió**: pidió este informe. **El orden interno de las tareas del Bloque 2 no está confirmado por el usuario.**
+> El usuario preguntó «¿Arranco?» con el Bloque 2 y **no respondió**: pidió este informe. **El orden interno de las tareas del Bloque 2 no está confirmado por el usuario.** *(19/11/2026: en lugar del Bloque 2 se hicieron Tarifadas y Recepción digital, pedidos por el usuario. El Bloque 2 sigue sin iniciar.)*
 
 ### 3.2 Especificación original → estado real
 
@@ -422,8 +466,10 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | §8 | Diseño visual | Implementado, **sin verificar visualmente por el agente** | Ver §3.8. |
 | §9 | Usuarios y seguridad | **Parcial** | Login, Argon2id, sesiones, roles, registro de actividad: sí. **Sin pantalla de usuarios ni de consulta del registro.** |
 | §10 | 14 reglas de negocio | Implementado | **[A]** |
-| §12 | Pruebas con pytest | Implementado | 392 aprobadas y 1 omitida (17/11/2026, rama `tarifadas-certificados`). |
+| §12 | Pruebas con pytest | Implementado | 753 aprobadas y 1 omitida (19/11/2026, rama `recepcion-digital`). |
 | — | Docker Compose (opcional) | No implementado | Era opcional. |
+| — | Tarifadas y certificados (agregado) | Implementado | `0.5.0`. Ver `README.md` y `docs/reglas_de_negocio.md`. |
+| — | Recepción digital por QR (agregado) | Implementado | `0.6.0`. Ver §3.10. |
 
 ### 3.3 Funcionalidades implementadas y su verificación
 
@@ -447,7 +493,10 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | Adjuntos (subir, ver, eliminar) | **[A]**; **[?]** subir desde un celular |
 | Eliminar órdenes/presupuestos | **[A]**, **[R]**; **[?]** **el usuario aún no lo probó** (recién entregado) |
 | Backup/restauración (motor y CLI) | **[A]** (Linux y, desde el 11/11/2026, Windows). Los backups automáticos se generan en la copia de desarrollo (`data\backups\`). **[?] Restauración real, scripts `.bat` y pendrive no probados en Windows** |
-| Migraciones `0001`–`0004` sobre base real | **[R]** (sobre copias en Linux). La base de la copia de desarrollo (`H:\SERMAR-LIMPIO\data`) está en `0004` (consulta de solo lectura, 11/11/2026). **[?]** se desconoce hasta qué versión migró la base de la notebook del taller |
+| Migraciones `0001`–`0004` sobre base real | **[R]** (sobre copias en Linux). *Antecedente:* el 11/11/2026 la base de la copia de desarrollo estaba en `0004` |
+| Migraciones `0005` y `0006` | **[A]** (`tests/test_migracion_0005.py`, `tests/test_migracion_0006.py`: cortes, reintentos, vuelta atrás, `integrity_check`). **[U]** la notebook del taller ya aplicó la `0006` (informado por el usuario, 19/11/2026). No se volvió a consultar en qué revisión está la base de desarrollo |
+| Tarifadas y certificados | **[A]** (`tests/test_tarifadas.py`, `tests/test_datos_taller.py`). **[?]** No consta en este informe una confirmación explícita del usuario del uso con clientes reales; el PDF impreso y el WhatsApp real no se verifican con pruebas |
+| Recepción digital y Tailscale Funnel | **[A]** con Tailscale **simulado** (8 archivos de pruebas, Apéndice A). **[U]** probada en desarrollo y en la notebook del taller: acceso externo, envío de recepciones, cierre y reinicio del servicio (informado por el usuario, 19/11/2026) |
 
 ### 3.4 Funcionalidades parcialmente implementadas
 
@@ -486,35 +535,54 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 ### 3.7 Estado actual de la aplicación
 
-- **Código:** versión `0.4.5` en `main` (`0.5.0` en la rama `tarifadas-certificados`, sin confirmar); **392 pruebas aprobadas y 1 omitida [A]** en esa rama (17/11/2026); sin errores conocidos de integridad de datos.
-- **Copia de desarrollo (esta):** Windows 11, `H:\SERMAR-LIMPIO`, Python 3.11.9 en `.venv`, base en `H:\SERMAR-LIMPIO\data` con migración `0004`. Detalle y reglas de uso en §3.9.
-- **Base operativa (notebook del taller):** es otra máquina, la usa el padre del usuario. **Se desconoce:** versión instalada (la última entregada es `0.4.5`), versión de Python, carpeta y tipo de unidad (ver P13), si hay backups externos configurados y la cantidad de usuarios. *Antecedente:* el informe original suponía que la producción corría en `H:\SERMAR` (deducido de un traceback que el usuario pegó); esa carpeta estaba en esta misma máquina y ya fue eliminada.
+- **Código:** versión `0.6.0` en la rama `recepcion-digital` (`0.5.0` en `main` hasta que se integre); **753 pruebas aprobadas y 1 omitida [A]** (19/11/2026); sin errores conocidos de integridad de datos. *Antecedente (17/11/2026):* `0.4.5` en `main`, `0.5.0` en `tarifadas-certificados`, 392 aprobadas y 1 omitida.
+- **Copia de desarrollo (esta):** Windows 11, `H:\SERMAR-LIMPIO`, Python 3.11.9 en `.venv`, base en `H:\SERMAR-LIMPIO\data`. *Antecedente:* el 11/11/2026 estaba en la migración `0004`; no se volvió a consultar. Detalle y reglas de uso en §3.9.
+- **Base operativa (notebook del taller):** es otra máquina, la usa el padre del usuario. Según el usuario (19/11/2026) ya corre la Recepción digital y aplicó la migración `0006`, con Tailscale instalado y la identidad de esa PC verificada. **Se desconoce:** versión de Python, carpeta y tipo de unidad (ver P13), si hay backups externos configurados y la cantidad de usuarios. Se actualiza por **copia selectiva de carpetas** (§3.11). *Antecedente:* el informe original suponía que la producción corría en `H:\SERMAR` (deducido de un traceback que el usuario pegó); esa carpeta estaba en esta misma máquina y ya fue eliminada.
 - **Datos:** el usuario importó su Excel real. Resultado de la prueba del agente sobre una copia **[R]**: 185 licencias, titulares, vehículos y taxímetros creados; 101 precintos «último conocido»; 185 propietarios asignados por la regla del titular; 4 filas retenidas (3 licencias: la (número omitido), duplicada en el Excel y citada en la especificación original, y dos que comparten una misma patente); 32 avisos en «Para revisar». La copia de desarrollo tiene 185 licencias (conteo del 11/11/2026). **Qué hay en la notebook del taller y si se resolvieron las filas retenidas: se desconoce.**
 - **Control de versiones:** Git, publicado en GitHub (§3.9). No hay integración continua ni despliegue automatizado.
 
 ### 3.8 Lo que NO está verificado (lista consolidada)
 
+*Nota (19/11/2026):* T1 (recorrer esta lista en navegador y en Windows con el usuario) figura **completada según lo informado por el usuario**. El resultado punto por punto **no quedó documentado**, por eso los puntos conservan su redacción. No es una tarea pendiente ni constan pruebas de cada punto. P2 (punto 3) sigue pendiente.
+
 1. **Aspecto visual, diseño responsive, impresión** (vistas `ordenes/imprimir.html`, `presupuestos/imprimir.html`): el agente nunca usó un navegador. Solo el usuario las vio.
 2. **Interacciones HTMX en navegador:** filtros en vivo de los listados, desplegable de búsqueda global, recarga de unidades al cambiar de cliente, **búsqueda por número de licencia al crear una orden**. Se probó el servidor, no el navegador.
-3. **Los 5 filtros con `onchange` inline** (sospecha de defecto, ver P2).
+3. **Los 5 filtros con `onchange` inline** (P2): **pendiente de resolución y verificación**; los atributos siguen en el código.
 4. **Todo en Windows**, excepto la suite de `pytest` (pasa en Windows 11 desde el 11/11/2026) y lo que el usuario usó: `install.bat`, `run.bat`, `sermar.bat crear-admin`, importación, órdenes, presupuestos, pagos. **No verificados en Windows:** `backup.bat`, `sermar.bat backup/restaurar/verificar-backup/config-backup/reset-password/listar-backups/estado`, `crear_admin.bat`, `actualizar_dependencias.bat`, backup en pendrive/unidad externa, copia automática programada, restauración, `docs/migracion_a_otra_pc.md`.
 5. **Python 3.11** (mínimo declarado): la suite pasa con 3.11.9 y SQLite 3.45.1 en la copia de desarrollo; falta verificar la versión de la notebook del taller.
 6. **Acceso desde otros dispositivos** de la red local (firewall, IP fija).
 7. **Carga de fotos desde un celular** (ver P3: HEIC).
 8. **Uso concurrente real** por dos personas (solo hay pruebas con hilos para numeración y stock).
 9. **Rendimiento con mucho volumen** (se probó con ~190 licencias).
-10. **Que la base de la notebook del taller** haya pasado por las migraciones `0003` y `0004` correctamente (se probó sobre copias; la copia de desarrollo está en `0004`).
-11. **Funciones recién entregadas que el usuario no probó:** orden por licencia, edición de vínculos, eliminación.
+10. **Revisión de la base de la notebook del taller:** según el usuario ya aplicó la `0006`, que en la cadena de Alembic exige las anteriores. Desde esta copia no se verificó su revisión (`alembic current`) ni su integridad (`PRAGMA integrity_check`). *Antecedente:* este punto pedía confirmar las migraciones `0003` y `0004`; el 11/11/2026 la copia de desarrollo estaba en `0004` y no se volvió a consultar.
+11. **Funciones recién entregadas que el usuario no probó** (según el informe del 10/11/2026; confirmar si cambió): orden por licencia, edición de vínculos, eliminación.
+12. **Tailscale real:** las pruebas usan un Tailscale simulado. El funcionamiento real (instalación, firma, identidad, Funnel, cambios de versión de Tailscale) solo lo verificó el usuario en la notebook del taller. Cada actualización de Tailscale o de Windows puede cambiar su comportamiento: repetir la prueba manual.
+13. **El QR impreso** escaneado desde un celular **con datos móviles** (sin el Wi-Fi del taller), y el formulario en distintos celulares y navegadores.
+14. **Reinicio de Windows o corte de luz con la recepción abierta:** el diseño (Job Object) cierra todo; volver a abrirla es manual (`run_recepcion.bat`). No hay arranque automático.
+15. **Aviso de privacidad:** es un texto inicial que **debe revisarse legalmente** antes de usarlo con clientes (`app/services/recepciones.py: AVISO_VERSION`).
 
 ### 3.9 Repositorio y entorno de desarrollo (vigente desde el 11/11/2026)
 
-**Repositorio** (verificado el 11/11/2026 con `git` local):
+**Repositorio — estado al 19/11/2026** (verificado con `git` local y `git ls-remote origin`, antes de integrar `recepcion-digital`):
+
+| Rama | Commit | Contenido | Estado |
+|---|---|---|---|
+| `main` = `origin/main` | `a43c1c2` | *feat: integrar tarifadas y certificados* (`0.5.0`) | Sincronizada |
+| `recepcion-digital` | `695817a` → `b295783` → `3d0f323` → commit de esta actualización | Recepción digital (Cloudflare), Tailscale Funnel, preservación de documentos del 17/11/2026, esta actualización | `b295783` publicado en `origin`; los commits de documentación, todavía no |
+| `tarifadas-certificados` | `5789d73` | Desarrollo original de Tarifadas | Su contenido es **idéntico** a `a43c1c2` (se integró en un solo commit). No aporta nada pendiente |
+| `origin/limpieza-carpetas-duplicadas` | `61c3092` | Limpieza de carpetas duplicadas | Ya incluida en `main` |
+
+- `main` no tiene commits que falten en `recepcion-digital` (base común `a43c1c2`): la integración es un ***fast-forward*** sin conflictos posibles. Plan propuesto: commit de documentación, suite completa, `git merge --ff-only recepcion-digital` en `main`, suite completa y `push` (cada paso con autorización).
+- Commits relevantes: `3316403` (T0, saneamiento), `a43c1c2` (Tarifadas), `695817a` (Recepción digital), `b295783` (Tailscale Funnel), `3d0f323` (documentos del 17/11/2026 preservados tal cual).
+- Cuando la integración se haga, este cuadro queda como **antecedente**: verificar el estado real con `git log` y `git status`.
+
+*Antecedente — estado verificado el 11/11/2026:*
 
 - Carpeta: `H:\SERMAR-LIMPIO`. La carpeta anterior `H:\SERMAR` fue eliminada (*antecedente*: allí trabajaba el usuario hasta el 10/11/2026).
 - Remoto `origin`: repositorio en GitHub. Rama de trabajo `main`, sincronizada con `origin/main` en el commit `3316403` (*chore: sanitize personal data and add hygiene tests*). Árbol limpio.
-- Existe además la rama remota `origin/limpieza-carpetas-duplicadas` (commit `61c3092`), **ya integrada en `main`**. No hay ramas locales aparte de `main` ni etiquetas.
+- Existía además la rama remota `origin/limpieza-carpetas-duplicadas` (commit `61c3092`), **ya integrada en `main`**. No había ramas locales aparte de `main` ni etiquetas.
 - Historial: 10 commits, del 09/11/2026 al 11/11/2026. Según el usuario, el historial **fue saneado** de datos reales antes de publicarse. Evidencia local: `tests/test_web.py`, `tests/test_importacion.py` y `tests/test_orden_vinculos.py` no cambiaron desde su primer commit, así que el historial tiene la misma versión saneada que hoy; `tests/test_servicios_modulos.py` y `tests/test_web_taller.py` tuvieron un cambio posterior (el de `test_web_taller.py` llevó un reloj de prueba al rango `9xxxx`). `tests/test_higiene_datos.py` pasa sobre el estado actual. **No se contrastó el historial completo contra la lista de datos reales** (la prueba con `SERMAR_HIGIENE_LISTA` se omite).
-- `.gitignore` excluye `data/`, `Clientes*.xlsx`, `*.db`, `*.db-wal`, `*.db-shm`, `.env`, `.venv/`.
+- `.gitignore` excluye `data/` (incluye `settings.json`, `taller.json` y `secret.key`), `Clientes*.xlsx`, `*.db`, `*.db-wal`, `*.db-shm`, `.env`, `.venv/` y `docs/CERTIFICADO_MODELO.doc` (desde el 17/11/2026).
 
 **Entorno de desarrollo — decisiones del usuario:**
 
@@ -524,12 +592,78 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 | Base de datos | **Una sola**, en `H:\SERMAR-LIMPIO\data` (carpeta por defecto; no se define `SERMAR_DATA_DIR`) |
 | Bases separadas | **No** se crea `data_dev`/`data-dev` ni se mantienen bases separadas |
 | Datos de esta copia | Son de **desarrollo**: se pueden modificar, recrear o usar para pruebas; no contienen información operativa que haya que conservar. Igual pueden tener datos personales importados del Excel: no se versionan ni se comparten |
-| Base operativa | Está en la **notebook del taller** (la usa el padre del usuario). Es otra máquina: no confundirla con esta copia |
-| Puerto | 8000 (`run.bat`) |
-| Servidor | **Apagado mientras se desarrolla.** Se inicia a mano solo para probar una funcionalidad y se cierra al terminar |
+| Base operativa | Está en la **notebook del taller** (la usa el padre del usuario). Es otra máquina: no confundirla con esta copia. **Nunca copiarle datos de desarrollo** (`data\`, backups, `settings.json`) |
+| Puerto | 8000 (`run.bat`); la recepción digital usa `127.0.0.1:8001` |
+| Servidor | **Apagado mientras se desarrolla.** Se inicia a mano solo para probar una funcionalidad y se cierra al terminar. Lo mismo para `run_recepcion.bat` |
+| Identidad Tailscale | Propia de cada PC, en `data/config/settings.json` (`recepcion_hostname`), no versionada. El QR de producción sale de la notebook del taller |
 | Pruebas automáticas | No usan `data\`: el fixture `sistema` (`tests/conftest.py`) crea una carpeta temporal por prueba |
 
 **Estado verificado de la copia de desarrollo (11/11/2026, solo lectura):** unidad `H:` = disco local fijo NTFS; base `data\database\sermar.db` en migración `0004`; backups automáticos en `data\backups\`; `.venv` con Python 3.11.9.
+
+### 3.10 Recepción digital y Tailscale Funnel (`0.6.0`, 18-19/11/2026)
+
+Reglas completas en `docs/reglas_de_negocio.md` y decisiones en `docs/decisiones.md`; instalación y uso en `README.md` («Recepción digital con QR»).
+
+**Qué hace.** Quien deja un taxímetro escanea el QR del cartel y completa desde el celular licencia, patente, nombre, WhatsApp y su relación con el vehículo; revisa, acepta el aviso de privacidad y confirma. **No crea órdenes ni toca fichas**: queda una recepción. En el CRM, menú **Recepciones**: se revisan los datos originales y las coincidencias (licencia, titular, patente, teléfono, duplicados), se vincula la licencia, se pasa a «Lista para generar OT» y se genera la orden **una sola vez**. Si esa orden respalda una tarifada, el certificado va al WhatsApp de la recepción sin cambiar la ficha del titular.
+
+**Arquitectura (dos procesos independientes):**
+
+| | CRM | Recepción digital |
+|---|---|---|
+| Inicio | `run.bat` | `run_recepcion.bat` → supervisor `scripts/recepcion.py` |
+| Aplicación | `app.main:crear_app` | `app.main:crear_app_publica` (solo `/recepcion`: formulario, revisar, corregir, confirmar, listo, salud) |
+| Escucha | `0.0.0.0:8000` (red local) | `127.0.0.1:8001` (`recepcion_puerto`) |
+| Exposición | Ninguna a Internet | Solo el formulario, por **Tailscale Funnel** (HTTPS) |
+| Cierre | Cerrar la ventana | Ctrl+C o `stop_recepcion.bat` |
+
+**Dos controles** para recibir envíos: (1) **habilitación** en SERMAR (*Recepciones → Recepción digital*; solo administradores la cambian; se guarda en `recepcion_habilitacion` en la misma transacción que su registro de actividad; viene **deshabilitada**; deshabilitada, el formulario rechaza todo al instante); (2) **servicio abierto** con `run_recepcion.bat`.
+
+**Supervisor y cierre seguro** (`app/services/servicio_recepcion.py`, `app/core/procesos.py`): antes de abrir verifica base actualizada, instancia única (mutex con nombre de Windows), puerto válido y libre (nunca el 8000), Tailscale oficial con firma válida de «Tailscale Inc.», conectado, con HTTPS y Funnel permitidos, identidad de la PC igual a la verificada en SERMAR y **ninguna otra publicación** de Serve/Funnel. Recién entonces abre el servidor y `tailscale funnel http://127.0.0.1:<puerto>` **en primer plano**, como hijo; lo verifica al abrir, cada 2 s y al cerrar. Si aparece otro destino, otra regla, el puerto 8000 u otra publicación, se cierra todo. Los procesos van en un **Job Object**: si se cierra la ventana o se corta el programa, Windows cierra servidor y Funnel. `stop_recepcion.bat` pide el cierre por un evento con nombre (nunca por PID) y hay arbitraje entre iniciar y detener (un pedido durante el arranque no se pierde).
+
+**Identidad y QR permanente:** un administrador pulsa «Verificar con Tailscale» (consulta de solo lectura) y se guarda **solo** el nombre `NOMBRE.RED.ts.net` en `recepcion_hostname` (`data/config/settings.json`, local, no versionado, no se copia entre PCs). El QR apunta a `https://NOMBRE.RED.ts.net/recepcion`, se genera localmente (`segno`) y se puede descargar o imprimir aunque el túnel esté cerrado. Un cambio de identidad (otra cuenta, PC reinstalada, nombre cambiado) **no se reemplaza solo**: la recepción no abre hasta que un administrador lo confirme, y el QR impreso anterior deja de servir. El QR de producción se genera y verifica **en la notebook del taller**.
+
+**Seguridad del formulario:** clave de sesión derivada distinta de la del CRM; cookie `Secure` decidida solo por el supervisor (`SERMAR_RECEPCION_HTTPS`); CSRF; comprobante de un solo uso atado a la sesión; cabeceras de seguridad; límites por IP y globales; 32 KB máximo. La IP del visitante sale **solo** de `X-Forwarded-For` cuando la conexión es local y trae exactamente una `Tailscale-Funnel-Request: ?1`; si no, se aplica solo el límite global.
+
+**Cloudflare eliminado (18/11/2026):** la primera versión (`695817a`) publicaba con Cloudflare Tunnel. Por decisión del usuario se reemplazó por Tailscale Funnel (sin dominio ni suscripción). Se eliminaron el código de `cloudflared`, sus ajustes (`recepcion_url_publica`, `recepcion_tunel_id`, `recepcion_puerto_metricas`, `recepcion_tunel_exe`, `recepcion_tunel_config`, `recepcion_cabecera_ip`) y sus pruebas; ya no se confía en `CF-Connecting-IP`. Solo quedan menciones históricas en `docs/` y una prueba que confirma que un ajuste viejo se ignora.
+
+**Prohibido:** publicar el puerto 8000; usar `tailscale funnel reset` o `--bg`; tocar publicaciones de Tailscale que no abrió SERMAR; cerrar procesos por PID; escribir a mano la dirección o copiar `recepcion_hostname` de otra PC; agregar ajustes para ejecutar otro `tailscale.exe`; reintroducir Cloudflare.
+
+**Pruebas:** todas con Tailscale **simulado** (`tests/ayudantes/tailscale_falso.py`; `conftest.sin_tailscale_real` impide usar el real) y el supervisor real sobre carpetas temporales y puertos libres (nunca `data\` ni 8000/8001). Ver Apéndice A.
+
+**Verificación real [U]:** el usuario la probó en desarrollo y en la notebook del taller (acceso externo, envío de recepciones, cierre y reinicio del servicio), 19/11/2026.
+
+### 3.11 Notebook del taller: situación y procedimiento de actualización
+
+**Situación (19/11/2026, según el usuario; no verificable desde esta copia):**
+
+- Es la instalación **operativa**, en otra máquina; la usa el padre del usuario. Esta copia de desarrollo nunca la toca.
+- Corre la Recepción digital (`0.6.0`) con Tailscale Funnel: probados acceso externo, envío de recepciones, cierre y reinicio del servicio. Tailscale está instalado y la identidad de **esa** PC está verificada en su propio `settings.json`.
+- Su base aplicó la migración `0006`.
+- **Se desconoce:** versión de Python, carpeta y tipo de unidad de `data\` (P13), backups externos, cantidad de usuarios, si quedaron archivos obsoletos de versiones anteriores (P24).
+
+**Procedimiento de actualización acordado con el usuario.** Las actualizaciones se hacen por **copia selectiva de carpetas**. **No reemplazar este procedimiento por `git pull`** sin que el usuario lo decida.
+
+1. **Respaldar** la instalación y la base de datos de la notebook, antes de copiar nada.
+2. **Copiar las carpetas del proyecto actualizado** sobre la instalación.
+3. **Excluir siempre `.venv\` y `data\`.**
+4. **Conservar** todo lo propio de la notebook: la base SQLite (`data\database\sermar.db` y sus `-wal`/`-shm`), las claves (`data\config\secret.key`, `.env` si existe), la configuración (`data\config\settings.json`, `data\config\taller.json`) y el resto de `data\` (adjuntos, backups, importaciones).
+5. **No copiar la identidad Tailscale de desarrollo**: el `recepcion_hostname` de esta PC no sirve en la notebook (cada PC tiene el suyo; está dentro de `data\`, que no se copia).
+6. **Revisar las migraciones** que trae la versión nueva (`migrations\versions\`) antes de iniciar la aplicación. Al arrancar, SERMAR aplica las pendientes y antes hace un backup `sermar_premigracion_*`.
+7. **Iniciar y verificar el CRM** (`run.bat`): que abra, que se pueda ingresar y que los datos estén.
+8. **Verificar la identidad Tailscale propia de esa máquina** (*Recepciones → Recepción digital → Verificar con Tailscale*, administrador).
+9. **Probar la recepción pública desde una conexión externa** (celular con datos móviles, sin el Wi-Fi del taller) **antes de habilitar su uso habitual**.
+
+**Riesgos y verificaciones antes de futuras publicaciones** (recomendaciones del agente a partir del código; no forman parte del procedimiento acordado hasta que el usuario las apruebe):
+
+| Riesgo | Verificación sugerida |
+|---|---|
+| Servidores abiertos durante la copia (archivos en uso, base a medio escribir) | Cerrar `run.bat` y `run_recepcion.bat` (o `stop_recepcion.bat`) antes de respaldar y copiar |
+| Dependencias nuevas: `.venv\` no se copia, así que un cambio de `requirements.txt` no llega solo (`0.6.0` agregó `segno`) | Comparar `requirements.txt` con la versión anterior; si cambió, ejecutar `scripts\actualizar_dependencias.bat` en la notebook |
+| Archivos que la versión nueva eliminó siguen en la notebook (P24) | Revisar la lista de archivos borrados entre versiones (`git diff --name-status --diff-filter=D <anterior> <nueva>` en esta copia) y quitarlos en la notebook después del respaldo |
+| Migración nueva sobre la base operativa | Probarla antes sobre una base poblada en desarrollo (§6.4); confirmar que el backup `sermar_premigracion_*` se creó |
+| Copiar por error algo de `data\` de desarrollo (base, `settings.json`, backups) | Revisar que la carpeta copiada no incluya `data\`; nunca llevar datos de desarrollo a la notebook |
+| Cambio de identidad Tailscale (otra cuenta, reinstalación) | SERMAR no abre la recepción hasta que un administrador la confirme; el QR impreso anterior deja de servir |
+| Publicar una versión sin probar | Suite completa en desarrollo antes de copiar; después de copiar, los pasos 7 a 9 |
 
 ---
 
@@ -557,7 +691,7 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 | ID | Prioridad | Descripción |
 |---|---|---|
 | ~~P1~~ | **Resuelto (T0)** | *Antecedente:* había datos reales del Excel dentro de `tests/` (nombres de titulares, una patente, números de ID_RELOJ y de precinto) en `tests/test_importacion.py`, `tests/test_servicios_modulos.py`, `tests/test_web.py`, `tests/test_web_taller.py` y `tests/test_orden_vinculos.py` (los números de línea originales ya no corresponden). Se reemplazaron por valores ficticios y `tests/test_higiene_datos.py` impide que vuelvan. **Sigue vigente:** los paquetes `.zip` entregados antes de T0 sí contienen esos datos; no compartirlos. |
-| **P2** | **Media-alta (sospecha, sin confirmar)** | **5 manejadores `onchange="this.form.submit()"` en línea** bloqueados por la política de seguridad (`default-src 'self'` sin `'unsafe-inline'` para scripts): `app/templates/revision/lista.html:8`, `app/templates/importar/mapeo.html:7` (**selector de hoja**), `app/templates/importar/revision.html:23`, `app/templates/compraventas/lista.html:7` y `:8`. Efecto esperado: cambiar el filtro o la hoja **no recarga** la página (el botón de respaldo está dentro de `<noscript>`, solo visible sin JavaScript). **Confirmar abriendo la consola del navegador.** Las pruebas no lo detectan porque no ejecutan JavaScript. |
+| **P2** | **Media-alta (sospecha, sin confirmar)** | **5 manejadores `onchange="this.form.submit()"` en línea** bloqueados por la política de seguridad (`default-src 'self'` sin `'unsafe-inline'` para scripts): `app/templates/revision/lista.html:8`, `app/templates/importar/mapeo.html:7` (**selector de hoja**), `app/templates/importar/revision.html:23`, `app/templates/compraventas/lista.html:7` y `:8`. Efecto esperado: cambiar el filtro o la hoja **no recarga** la página (el botón de respaldo está dentro de `<noscript>`, solo visible sin JavaScript). **Confirmar abriendo la consola del navegador.** Las pruebas no lo detectan porque no ejecutan JavaScript. **Estado al 19/11/2026: PENDIENTE de resolución y verificación.** En todas las ramas (`main`, `recepcion-digital`, `tarifadas-certificados`) las 5 líneas citadas **siguen teniendo** `onchange="this.form.submit()"`, la CSP no cambió y `app/static/js/app.js` no tiene un reemplazo. El usuario no recuerda si se corrigió antes y decidió dejarlo pendiente (Q12). T1 y T2 figuran completadas según el usuario, pero **no se consideran una corrección técnica de P2**. Para cerrarlo: confirmar el defecto en la consola del navegador, corregirlo sin JavaScript en línea y agregar la prueba descrita en el criterio de terminado original de T2 (§5.2). |
 | P3 | Media | `app/services/adjuntos.py` no admite `.heic`/`.heif` (formato por defecto de las fotos de iPhone). Decidir: aceptar HEIC, convertir, o indicarlo en pantalla |
 | P4 | Media | Los valores por defecto de IVA (`iva_modo_defecto`, `iva_alicuota_bp_defecto`) solo se editan a mano en `data/config/settings.json`; `scripts/sermar.py config-backup` solo cubre claves de backup |
 | P5 | Media | Sin pantalla de usuarios ni de consulta de `registro_actividad`; cambio de contraseña solo por CLI (`reset-password`) |
@@ -575,6 +709,11 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 | P17 | Media (riesgo de diseño) | Seguimiento comercial/campañas de renovación: **la fecha de instalación de los equipos importados es desconocida (`NULL`)**, por lo que segmentar por antigüedad no es posible con los datos actuales. Definir otros criterios (marca, última orden, etc.) |
 | P18 | Baja | El rendimiento con miles de registros es **[?]** |
 | P19 | Baja | La concurrencia de dos usuarios en flujos distintos de numeración y stock se apoya en el bloqueo de SQLite y `busy_timeout=10000`; no se probó bajo carga real |
+| P20 | Media (legal) | El aviso de privacidad de la recepción digital es un texto inicial; **revisarlo legalmente** antes de usarlo con clientes (§3.8 punto 15) |
+| P21 | Media | La recepción depende de un servicio externo gratuito (Tailscale): cambios de su versión, de sus condiciones o de la cuenta pueden dejarla sin publicar o cambiar la identidad (y con ella el QR impreso). El CRM no se ve afectado |
+| P22 | Baja | La suite completa tarda unos 9 minutos (antes 60-90 s), sobre todo por las pruebas de procesos reales de la recepción. Para trabajo diario se pueden correr los archivos del módulo tocado, pero **antes de entregar, siempre la suite completa** |
+| ~~P23~~ | **Resuelto (19/11/2026)** | *Antecedente:* `docs/decisiones.md`, fila «Correcciones de auditoría (18/11/2026)», presentaba A1, A2 (firma de Cloudflare) y M3 (`CF-Connecting-IP`) como vigentes. Se marcaron como reemplazadas por «Tailscale Funnel», conservando el texto original |
+| P24 | Media | **Actualización por copia selectiva** de la notebook (§3.11): copiar carpetas encima **no borra** archivos que la versión nueva eliminó (por ejemplo `tests/ayudantes/tunel_falso.py`, borrado en `0.6.0`), y una dependencia nueva no se instala sola porque `.venv\` no se copia. Ver las verificaciones de §3.11 |
 
 ### 4.3 Decisiones técnicas tomadas
 
@@ -605,6 +744,11 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 | D23 | El dueño de un taxímetro es el titular de la licencia (migración `0003` rellena la propiedad; el importador la crea) | **Decisión del usuario** |
 | D24 | El importador guarda el nombre completo del titular en `entidades.nombre` (con mayúscula inicial) y no separa apellido | Separar sería adivinar; el original queda en `import_filas.datos` |
 | D25 | La carga de un presupuesto en la orden es manual (botón) | **Decisión del usuario**. La alternativa (carga automática al aprobar) se descartó por el consumo de stock |
+| D26 | Tarifada respaldada por la orden de cambio de tarifa (el precinto sale de la orden); certificado PDF guardado al emitirlo, nunca regenerado; correcciones como versiones nuevas | Conservar constancias (`0.5.0`; detalle en `docs/decisiones.md`) |
+| D27 | Datos del taller del certificado en `data/config/taller.json` local, no en el código | Privacidad: no publicar datos del taller en Git |
+| D28 | Recepción digital como **aplicación y proceso aparte** del CRM, solo en `127.0.0.1`, con habilitación administrativa en la base | El CRM sigue sin exponerse a Internet (`0.6.0`) |
+| D29 | **Tailscale Funnel** como único mecanismo de publicación, en primer plano como hijo supervisado; nunca `--bg` ni `reset`; identidad de la PC verificada y guardada solo como nombre | **Decisión del usuario** (18/11/2026), reemplaza a Cloudflare Tunnel |
+| D30 | Supervisor con mutex, evento y Job Object de Windows; sin cierres por PID | Cierre seguro ante ventanas cerradas o cortes; resultado de auditorías independientes |
 
 ---
 
@@ -623,6 +767,9 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 | Q7 | Criterio fiscal del IVA con el contador del usuario | Presupuestos |
 | Q8 | En la **notebook del taller**: ¿en qué carpeta y unidad está `data/`, y es un disco fijo? (P13). En la copia de desarrollo ya está resuelto: `H:\SERMAR-LIMPIO\data`, disco fijo | Instalación |
 | Q9 | ¿Cuántos usuarios hay y quiénes son operadores/administradores? | Usuarios |
+| ~~Q10~~ | **Resuelta (19/11/2026):** las versiones se llevan a la notebook por **copia selectiva de carpetas**, sin `git pull`, con el procedimiento de §3.11 | Entregas, recepción digital |
+| Q11 | ¿Cuál es la **próxima prioridad** del proyecto? (pendiente de definir con el usuario; no hay tarea elegida) | Todo el plan |
+| ~~Q12~~ | **Resuelta documentalmente (19/11/2026):** el usuario no recuerda si P2 se corrigió antes y decidió dejarlo **pendiente**. T0, T1 y T2 figuran completadas según el usuario; **P2 permanece pendiente de resolución y verificación** (§4.2) | Pantallas de filtros |
 
 ### 5.2 Tareas ordenadas por prioridad
 
@@ -631,8 +778,8 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 | ID | Prioridad | Tarea | Depende de | Esfuerzo | Criterio de terminado |
 |---|---|---|---|---|---|
 | ~~T0~~ | **Completada** | *Higiene previa*: datos reales de `tests/` reemplazados (P1); repositorio Git con historial saneado y publicado; suite ejecutada en el entorno nuevo | — | — | Cumplido: `tests/test_higiene_datos.py` pasa; 269 aprobadas y 1 omitida (11/11/2026); repositorio en `origin` (§3.9) |
-| T1 | P0 | Verificación manual en navegador y en Windows de lo no verificado (§3.8), con el usuario | T0 | M | Lista §3.8 marcada punto por punto |
-| T2 | P1 | Confirmar y corregir P2 (filtros `onchange` bloqueados por la CSP) | T1 | S | Los 5 filtros funcionan con la CSP vigente; prueba que verifique que ninguna plantilla usa atributos de evento en línea |
+| ~~T1~~ | **Completada** (según el usuario, 19/11/2026) | *Verificación manual en navegador y en Windows de lo no verificado (§3.8), con el usuario* | T0 | — | El detalle punto por punto de §3.8 no quedó registrado en este informe |
+| ~~T2~~ | **Completada** (según el usuario, 19/11/2026) | *Confirmar y corregir P2 (filtros `onchange` bloqueados por la CSP)* | T1 | — | No se registra como corrección técnica de P2: **P2 sigue pendiente** (§4.2). El criterio original era: los 5 filtros funcionan con la CSP vigente; prueba que verifique que ninguna plantilla usa atributos de evento en línea |
 | T3 | P1 | Verificar backup/restauración en Windows con carpeta externa; probar `docs/migracion_a_otra_pc.md` | T1 | M | Backup a pendrive verificado y restauración en una carpeta de datos nueva, con el sistema detenido |
 | T4 | P1 | **Bloque 2.1 — Usuarios**: alta, edición, baja/alta lógica, cambio de rol, restablecer contraseña (admin), **cambio de contraseña propio**, **vista de solo lectura del registro de actividad**; no permitir dejar el sistema sin un administrador activo | Q9 | M | Ver §7 |
 | T5 | P1 | **Bloque 2.2 — Configuración**: pantalla de administrador para ajustes de backup y de IVA por defecto (usa `guardar_settings`) | — | S | Cambios persisten en `settings.json`; validación de rangos; permisos |
@@ -652,7 +799,8 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 - Todos los reportes (T7) dependen de que `pagos`, `ordenes_trabajo`, `orden_items` (con `costo_unitario_centavos`), `transacciones_equipo` y `movimientos_inventario` mantengan su semántica actual.
 - Seguimiento comercial (T9) alimenta el indicador del dashboard y la agenda (T8).
 - La restauración web (T6) depende de poder **detener o aislar el acceso a la base** durante el reemplazo (`app/services/backup.py: restaurar_backup`).
-- Cualquier tabla nueva exige una **migración nueva** (`0005` en adelante) y actualizar `tests/test_migraciones.py` si cambian los índices parciales.
+- Cualquier tabla nueva exige una **migración nueva** (`0007` en adelante; *antecedente:* antes de `0.5.0` era `0005`) y actualizar `tests/test_migraciones.py` si cambian los índices parciales o los triggers de conservación.
+- La recepción digital genera órdenes con el circuito normal (`ordenes.py`) y alimenta el WhatsApp del certificado (`tarifadas.py`): cambios en órdenes o tarifadas deben correr `tests/test_recepciones.py` y `tests/test_tarifadas.py`.
 - Cambiar valores de `app/models/constantes.py` exige migración (CHECK) y revisar plantillas y pruebas.
 
 ### 5.4 Riesgos técnicos
@@ -675,7 +823,7 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 ### 6.1 Qué revisar antes de modificar código
 
 1. Leer, en este orden: este informe → `README.md` → `docs/reglas_de_negocio.md` → `docs/decisiones.md` → `docs/importacion.md`.
-2. Ejecutar la suite completa y confirmar **392 pruebas aprobadas y 1 omitida** antes de tocar nada (rama `tarifadas-certificados`, 17/11/2026; en `main` eran 269 y 1).
+2. Ejecutar la suite completa (≈ 9 min) y compararla con la referencia: **753 pruebas aprobadas y 1 omitida** (19/11/2026, rama `recepcion-digital`). Si el número cambió, averiguar por qué antes de tocar nada. *Antecedentes:* 392 y 1 (17/11/2026, `tarifadas-certificados`); 269 y 1 (11/11/2026, `main`).
 3. Leer `app/models/constantes.py`, `app/models/taller.py` y los modelos de `app/models/` relacionados con lo que se vaya a cambiar, y el servicio correspondiente en `app/services/`.
 4. Revisar la lista de «No romper» (§6.2) y las decisiones pendientes (§5.1). **Si falta una decisión del usuario, preguntar; no suponer.**
 5. Respetar las reglas del entorno de desarrollo (§3.9): una sola base en `H:\SERMAR-LIMPIO\data` (sin `data_dev`), servidor apagado salvo para probar, puerto 8000. Los datos de esta copia se pueden usar para pruebas, pero no borrarlos ni recrearlos por iniciativa propia. **La base de la notebook del taller nunca se toca desde el entorno de desarrollo.**
@@ -703,6 +851,10 @@ Cada punto indica la prueba que lo protege.
 | 14 | Autenticación, bloqueo, CSRF, permisos de administrador | `tests/test_auth.py`, `tests/test_web.py`, `tests/test_web_taller.py` |
 | 15 | Esquema = migraciones; índices parciales | `tests/test_migraciones.py` |
 | 16 | Numeración OT-/PR- sin duplicados con concurrencia | `tests/test_secuencias.py` |
+| 17 | Tarifadas: respaldo por la orden, certificado inmutable y versionado, estados en orden | `tests/test_tarifadas.py`, `tests/test_datos_taller.py` |
+| 18 | Migraciones `0005` y `0006` atómicas, con reintento y vuelta atrás segura | `tests/test_migracion_0005.py`, `tests/test_migracion_0006.py` |
+| 19 | Recepciones: reglas, coincidencias, una sola orden por recepción, constancias que no cambian | `tests/test_recepciones.py`, `tests/test_recepcion_publica.py` |
+| 20 | Supervisor y Tailscale Funnel: verificaciones previas, nunca el puerto 8000, cierre seguro, carreras entre iniciar y detener, identidad | `tests/test_servicio_recepcion.py`, `tests/test_tailscale_funnel.py`, `tests/test_recepcion_config_y_carreras.py`, `tests/test_auditoria_recepcion.py` |
 
 ### 6.3 Convenciones que debe respetar
 
@@ -747,7 +899,7 @@ from app.core.migraciones import _config
 from alembic import command
 command.upgrade(_config(), "head")          # deja la base temporal en la última revisión
 EOF
-alembic revision --autogenerate -m "descripcion" --rev-id 0005
+alembic revision --autogenerate -m "descripcion" --rev-id 0007   # la siguiente libre (0001-0006 ya aplicadas)
 # Revisar el archivo generado: modo batch, nombres de constraints, sqlite_where en índices parciales.
 python -m pytest tests/test_migraciones.py   # el esquema de los modelos debe coincidir con las migraciones
 ```
@@ -755,11 +907,14 @@ python -m pytest tests/test_migraciones.py   # el esquema de los modelos debe co
 
 Después **probar la migración sobre una base poblada** (no solo vacía): sobre una copia temporal de `H:\SERMAR-LIMPIO\data` fuera del proyecto, o directamente sobre la base de desarrollo después de hacer un backup (`scripts\sermar.bat backup`). Abrir la app (`with TestClient(crear_app(False))` ejecuta el arranque con backup previo y migración) y verificar con `PRAGMA integrity_check` y `PRAGMA foreign_key_check`.
 
+Las migraciones `0005` y `0006` son el modelo a seguir: corren dentro de un `SAVEPOINT`, verifican al terminar tablas, índices y triggers, se detienen sin tocar nada ante restos o datos inesperados, y tienen su propio archivo de pruebas de cortes y reintentos (`tests/test_migracion_000N.py`).
+
 ### 6.5 Pruebas que debe ejecutar
 
 | Cuándo | Qué |
 |---|---|
-| Siempre, antes y después de cada cambio | `.venv\Scripts\python.exe -m pytest` (suite completa, ≈ 60-90 s; no usa `data\`) |
+| Siempre, antes y después de cada cambio | `.venv\Scripts\python.exe -m pytest` (suite completa, ≈ 9 min desde `0.6.0`; no usa `data\` ni el Tailscale real) |
+| Si se toca la recepción digital | Los 8 archivos de la recepción (§6.2 filas 19 y 20) y, después, **prueba manual** en la notebook del taller con un celular con datos móviles |
 | Al terminar un módulo | Las pruebas del módulo y las de la tabla §6.2 que toquen lo modificado |
 | Si cambia el modelo | `tests/test_migraciones.py` y la verificación sobre una copia poblada (§6.4) |
 | Si cambian dependencias | Crear un entorno **limpio** solo desde `requirements.txt` y correr la suite (lección de E3) |
@@ -770,9 +925,12 @@ Después **probar la migración sobre una base poblada** (no solo vacía): sobre
 
 | Ruta | Motivo |
 |---|---|
-| `migrations/versions/0001`–`0004` | **Ya aplicadas** en bases reales. Corregir siempre con una migración nueva |
+| `migrations/versions/0001`–`0006` | **Ya aplicadas** en bases reales (la `0006`, en la notebook del taller). Corregir siempre con una migración nueva |
 | `data/` | En esta copia son datos de desarrollo: se pueden usar para pruebas, pero no se borran ni se recrean por iniciativa propia y **nunca se versionan** (pueden tener datos personales). La base de la notebook del taller no se toca desde acá |
 | `data/config/secret.key`, `.env` | Secretos |
+| `data/config/settings.json` (`recepcion_hostname`) y `data/config/taller.json` | Configuración **propia de cada PC** (identidad Tailscale, datos del taller). No se versionan ni se copian de esta copia a la notebook |
+| `app/core/procesos.py`, `app/services/servicio_recepcion.py`, `app/services/tailscale.py` | Cierre seguro y publicación: un cambio puede exponer el CRM o dejar procesos sueltos. Requieren las pruebas de §6.2 fila 20 y prueba manual |
+| `docs/CERTIFICADO_MODELO.doc` | Tiene datos del taller y metadatos personales; solo en la PC (ignorado por git) |
 | `Clientes.xlsx` (original del usuario; no está en `H:\SERMAR-LIMPIO`) | No se modifica nunca ni entra al repositorio; el importador trabaja sobre una copia |
 | `app/models/constantes.py` (valores existentes) | Se guardan en la base con `CHECK`; renombrar rompe datos |
 | `app/core/dinero.py` | Semántica fiscal y de redondeo pendiente de revisar con el contador |
@@ -805,8 +963,10 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ### 7.1 Dónde quedó exactamente el desarrollo
 
-- **Último trabajo funcional entregado:** versión `0.4.5`, paquete `SERMAR_eliminar.zip`: eliminación definitiva de órdenes de trabajo y presupuestos, solo administradores, con pantalla de confirmación. Después se completó **T0** (saneamiento de privacidad de las pruebas y repositorio Git publicado) y el desarrollo pasó a `H:\SERMAR-LIMPIO`. Última verificación: **269 pruebas aprobadas y 1 omitida** (11/11/2026).
-- **No hay trabajo a medio hacer en el código.** Cada entrega pasó la suite completa; el árbol de Git está limpio y `main` = `origin/main`.
+- **Último trabajo funcional (19/11/2026):** versión `0.6.0`, **Recepción digital por QR con Tailscale Funnel** (rama `recepcion-digital`, §3.10), sobre **Tarifadas y certificados** `0.5.0` (ya en `main`). Probada por el usuario en la notebook del taller. Última verificación: **753 pruebas aprobadas y 1 omitida**.
+- **Pendiente inmediato:** integrar `recepcion-digital` en `main` (*fast-forward*, §3.9) y publicarla, con autorización del usuario.
+- **No hay trabajo a medio hacer en el código.** Cada entrega pasó la suite completa.
+- *Antecedente (10-11/11/2026):* el último trabajo entregado era `0.4.5` (`SERMAR_eliminar.zip`: eliminación de órdenes y presupuestos), seguido de T0; 269 aprobadas y 1 omitida.
 - **El Bloque 1 (etapas 4 y 5) está completo.** El Bloque 2 **no se inició**: no hay tablas, rutas ni plantillas de agenda, seguimiento comercial ni reportes.
 - **Conversación pendiente con el usuario:** el agente anterior le preguntó «¿Arranco el Bloque 2?» y el usuario respondió pidiendo este informe de transferencia. También quedó sin respuesta una consulta menor (cómo identificar mejor una unidad en las listas de órdenes: hoy se muestra «Licencia · patente · reloj»).
 - Según el informe del 10/11/2026, **el usuario aún no había probado** las tres últimas entregas (orden por licencia, edición de vínculos, eliminación). Confirmar con el usuario si eso cambió.
@@ -815,14 +975,18 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 **Paso 1 — Tarea T0: COMPLETADA.** *Antecedente* de lo que se pidió: entorno limpio y suite pasando; datos reales de las pruebas (P1) reemplazados por valores claramente ficticios (patentes `ZZ…`, relojes `90001…`, precintos `800001…`) sin cambiar el comportamiento; `.gitignore` excluyendo `data/`, `Clientes*.xlsx`, `*.db` y `.env`; repositorio Git con commit base. Estado actual en §3.9.
 
-**Paso 2 — T1 y T2 con el usuario (siguiente tarea).** Iniciar el servidor a mano (`run.bat`, puerto 8000) sobre la copia de desarrollo, abrir el sistema en un navegador, recorrer §3.8 y confirmar o descartar P2 (consola del navegador con las herramientas de desarrollo). Corregirlo si se confirma. Cerrar el servidor al terminar.
+**Paso 1 bis — Tarifadas y Recepción digital: COMPLETADAS** (`0.5.0` y `0.6.0`), pedidas por el usuario. Falta integrar `recepcion-digital` en `main` (§3.9).
 
-**Paso 3 — Primer desarrollo nuevo recomendado: Bloque 2.1 (T4), gestión de usuarios y seguridad.** Se recomienda empezar por ahí porque:
+**Próxima prioridad: pendiente de definir con el usuario (Q11).** No hay una tarea elegida. No empezar ninguna (tampoco el Bloque 2) hasta que el usuario la defina. Los pasos siguientes quedan como **antecedente** del plan original.
+
+**Paso 2 — T1 y T2: COMPLETADAS** (según el usuario, 19/11/2026). **P2 sigue pendiente de resolución y verificación** (§4.2). *Antecedente* de lo que se pidió: Iniciar el servidor a mano (`run.bat`, puerto 8000) sobre la copia de desarrollo, abrir el sistema en un navegador, recorrer §3.8 y confirmar o descartar P2 (consola del navegador con las herramientas de desarrollo). Corregirlo si se confirma. Cerrar el servidor al terminar.
+
+**Paso 3 — *Antecedente:* recomendación del informe original (10/11/2026), nunca confirmada por el usuario: Bloque 2.1 (T4), gestión de usuarios y seguridad.** No es la próxima tarea: la prioridad la define el usuario (Q11). Se recomendaba porque:
 - Hoy el alta de usuarios y el restablecimiento de contraseñas solo se hacen por línea de comandos, y el usuario no tiene cómo cambiar su propia contraseña.
 - Es una pieza pequeña, no requiere migración (el modelo `Usuario` ya tiene `activo`, `rol` y `sesion_version`) y reutiliza `app/services/usuarios.py`.
 - Es prerrequisito de los permisos que usarán reportes y backups.
 
-*(Esta recomendación del orden **no está confirmada por el usuario** — Q1. Confirmarla antes de empezar.)*
+*(Recomendación del informe original, **no vigente**: la próxima prioridad la define el usuario (Q11). Los criterios de T4 se conservan como referencia por si el usuario la elige.)*
 
 **Criterios de aceptación de T4:**
 - Un administrador puede crear usuarios (usuario, nombre, rol, contraseña inicial), editar nombre y rol, desactivar y reactivar, y restablecer la contraseña de otro.
@@ -831,13 +995,15 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 - Un operador recibe 403 en todas esas pantallas y no ve el enlace.
 - Existe una vista de solo lectura del registro de actividad (`registro_actividad`) para administradores, con filtros básicos y paginación.
 - Rutas con CSRF; reglas de contraseña existentes (`validar_password`); registro en auditoría de cada operación.
-- Pruebas de servicio y de pantalla; `README.md` y `docs/reglas_de_negocio.md` actualizados; versión subida (`0.5.0`).
+- Pruebas de servicio y de pantalla; `README.md` y `docs/reglas_de_negocio.md` actualizados; versión subida (la siguiente libre: `0.7.0`; *antecedente:* este criterio decía `0.5.0`, que terminó usándose para Tarifadas).
 
-**Paso 4 en adelante:** T5, T6, T7, T8, T9, T10 y T14 según §5.2.
+**Paso 4 en adelante** (*antecedente*): T5, T6, T7, T8, T9, T10 y T14 según §5.2, siempre que el usuario los elija.
 
 ---
 
-## Apéndice A — Inventario de pruebas (393: 392 aprobadas, 1 omitida; 17/11/2026)
+## Apéndice A — Inventario de pruebas (754: 753 aprobadas, 1 omitida; 19/11/2026)
+
+*Antecedente:* el 17/11/2026 eran 393 (392 aprobadas, 1 omitida). Los números por archivo salen de `pytest --collect-only` del 19/11/2026.
 
 | Archivo | N.º | Qué protege |
 |---|---|---|
@@ -859,12 +1025,24 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 | `tests/test_orden_vinculos.py` | 16 | Vínculos automáticos y edición de la orden |
 | `tests/test_orden_por_licencia.py` | 15 | Orden por número de licencia |
 | `tests/test_eliminar.py` | 22 | Eliminación de órdenes y presupuestos |
-| `tests/test_higiene_datos.py` | 9 | Higiene de privacidad: los archivos versionados de `tests/`, `docs/` y los `.md` de la raíz no deben tener datos reales. Exige patentes de ejemplo claramente ficticias (empiezan con «ZZ», o con números repetidos, 000 o 123) y números de 5 a 7 cifras (relojes, precintos) que empiecen con 8 o 9, los rangos reservados para pruebas. Desde el 17/11/2026 también: ningún CUIT/CUIL válido; teléfonos de ejemplo con «499» después del código de área; documentos `.doc`/`.docx` publicables revisados por dentro (texto y metadatos de autor/empresa); no se publican planillas. No guarda datos reales. La prueba con lista local se **omite** salvo que `SERMAR_HIGIENE_LISTA` apunte a un archivo de valores reales **fuera** del repositorio |
+| `tests/test_higiene_datos.py` | 14 | Higiene de privacidad: los archivos versionados de `tests/`, `docs/` y los `.md` de la raíz no deben tener datos reales. Exige patentes de ejemplo claramente ficticias (empiezan con «ZZ», o con números repetidos, 000 o 123) y números de 5 a 7 cifras (relojes, precintos) que empiecen con 8 o 9, los rangos reservados para pruebas. Desde el 17/11/2026 también: ningún CUIT/CUIL válido; teléfonos de ejemplo con «499» después del código de área; documentos `.doc`/`.docx` publicables revisados por dentro (texto y metadatos de autor/empresa); no se publican planillas. No guarda datos reales. La prueba con lista local se **omite** salvo que `SERMAR_HIGIENE_LISTA` apunte a un archivo de valores reales **fuera** del repositorio |
 | `tests/test_tarifadas.py` | 106 | Tarifadas y certificados: campañas, tarifada respaldada por la orden de cambio de tarifa (precinto, estados, titular; precinto vigente al emitir y corrección histórica tras una reparación), certificado PDF y su contenido, WhatsApp asistido, estados en orden, versiones, triggers de conservación, indicadores del panel, huella SHA-256, pantallas y permisos |
+| `tests/test_datos_taller.py` | 21 | Datos del taller del certificado: solo desde `data/config/taller.json` local, nunca del código versionado |
+| `tests/test_migracion_0006.py` | 20 | Migración `0006`: estructura, coherencia con los modelos, cortes, reintento y vuelta atrás (bases temporales) |
+| `tests/test_recepciones.py` | 45 | Reglas del servicio de recepciones: validación, coincidencias, estados, orden de trabajo, certificado |
+| `tests/test_recepcion_publica.py` | 22 | Formulario público por HTTP (sin login), aplicación pública separada y panel interno |
+| `tests/test_servicio_recepcion.py` | 49 | Habilitación, supervisor real con Tailscale simulado, correcciones de auditoría A2-A3 y M1-M3 |
+| `tests/test_tailscale_funnel.py` | 164 | Tailscale Funnel: firma del ejecutable, identidad, estado de Serve/Funnel, verificación periódica, cookie `Secure`, IP del visitante, ajustes viejos de Cloudflare ignorados |
+| `tests/test_recepcion_config_y_carreras.py` | 11 | Carreras entre iniciar y detener, con pausas reproducibles en el arranque |
+| `tests/test_auditoria_recepcion.py` | 24 | Regresiones de la auditoría independiente de la recepción (M4, B1-B4, O1, O3, O5, O6) |
 
-**Lo que estas pruebas NO cubren:** JavaScript/HTMX en navegador, apariencia, impresión, scripts `.bat`, la instalación de la notebook del taller, carga desde celular, restauración con el servidor en marcha, rendimiento con grandes volúmenes. (Desde el 11/11/2026 la suite sí corre en Windows con Python 3.11.9.)
+Las pruebas de la recepción **nunca** usan `data\`, los puertos 8000/8001 ni el Tailscale real (`tests/ayudantes/tailscale_falso.py`, `tests/ayudantes/supervisor_prueba.py`, `conftest.sin_tailscale_real`).
 
-## Apéndice B — Rutas HTTP (103)
+**Lo que estas pruebas NO cubren:** JavaScript/HTMX en navegador, apariencia, impresión, scripts `.bat`, la instalación de la notebook del taller, carga desde celular, restauración con el servidor en marcha, rendimiento con grandes volúmenes, **Tailscale real**, el QR impreso escaneado con datos móviles. (Desde el 11/11/2026 la suite sí corre en Windows con Python 3.11.9.)
+
+## Apéndice B — Rutas HTTP (134 del CRM + 6 de la aplicación pública)
+
+*Antecedente:* hasta `0.4.5` eran 103. Conteo del 19/11/2026 por decoradores `@router.*` de `app/api/`.
 
 Todas exigen sesión salvo `GET /salud`, `GET /login`, `POST /login` y `/static/*`. Los `POST` exigen CSRF.
 
@@ -885,6 +1063,9 @@ Todas exigen sesión salvo `GET /salud`, `GET /login`, `POST /login` y `/static/
 | `compraventas.py` (6) | `/compraventas`, `…/nueva`, `…/{id}`, `POST …/concretar`, `POST …/anular` |
 | `cobranzas.py` (6) | `GET /cobranzas`, `POST /pagos`, `POST /pagos/{id}/anular` (**admin**), `POST /adjuntos/nuevo/{tipo}/{id}`, `GET /adjuntos/{id}/archivo`, `POST /adjuntos/{id}/eliminar` |
 | `backups.py` (4) | `GET/POST /api/backups`, `POST /api/backups/{nombre}/verificar`, `PUT /api/backups/configuracion` (**admin**, JSON, requieren `X-CSRF-Token`) |
+| `tarifadas.py` (16) | `/tarifadas`, `…/campanas/nueva`, `…/campanas/{id}`, `…/campanas/{id}/incorporar`, `…/items/{id}`, `POST …/items/{id}/tarifada`, `…/telefono`, `…/certificado`, `…/excluir`, `/tarifadas/certificados/{id}`, `…/pdf`, `…/whatsapp`, `POST …/estado`, `POST …/corregir` |
+| `recepciones.py` (15) | `/recepciones`, `…/servicio` (GET/POST), `POST …/direccion`, `…/qr`, `…/qr.svg`, `…/qr.png`, `…/cartel`, `…/{id}`, `POST …/{id}/estado`, `…/vincular`, `…/contacto`, `…/observaciones`, `…/telefono-ficha`, `…/generar-ot` |
+| **Aplicación pública** `recepcion_publica.py` (6) | `GET /recepcion/salud`, `GET /recepcion`, `POST /recepcion/revisar`, `POST /recepcion/corregir`, `POST /recepcion/confirmar`, `GET /recepcion/listo`. **Sin login**, con CSRF; solo las sirve `crear_app_publica` en `127.0.0.1:8001` |
 
 ## Apéndice C — Comandos de referencia
 
@@ -901,10 +1082,16 @@ python scripts/sermar.py config-backup [--externo RUTA | --sin-externo] [--auto 
 
 # Migraciones
 alembic current                      # (con SERMAR_DATA_DIR apuntando a la base que se quiere inspeccionar)
-alembic revision --autogenerate -m "texto" --rev-id 0005
+alembic revision --autogenerate -m "texto" --rev-id 0007
+
+# Recepción digital (Windows)
+run_recepcion.bat --sin-tunel        # probar el formulario en 127.0.0.1:8001 sin publicar
+run_recepcion.bat                    # publicar con Tailscale Funnel (solo en la PC con la identidad verificada)
+stop_recepcion.bat                   # pedir el cierre
+# Nunca: tailscale funnel reset · tailscale funnel --bg · publicar el puerto 8000
 
 # Pruebas
-python -m pytest                     # suite completa
+python -m pytest                     # suite completa (~9 min)
 python -m pytest tests/test_eliminar.py -k "pagos"   # un subconjunto
 ```
 
@@ -923,6 +1110,10 @@ python -m pytest tests/test_eliminar.py -k "pagos"   # un subconjunto
 | **Retenida** | Fila del importador que no se importó por duplicado o conflicto |
 | **FUL-MAR / DIGITAC** | Marcas de taxímetros |
 | **ARCA** | Organismo fiscal argentino (no hay integración) |
+| **Campaña / tarifada** | Actualización de tarifas de un período; cada taxímetro incorporado tiene un renglón y un certificado |
+| **Recepción** | Datos que deja un cliente desde el formulario público del QR; no es una orden hasta que el taller la genera |
+| **Tailscale Funnel** | Servicio de Tailscale que publica por HTTPS, con el nombre `NOMBRE.RED.ts.net` de la PC, un puerto local |
+| **Supervisor** | Proceso de `run_recepcion.bat` que abre, vigila y cierra el formulario público y Funnel |
 
 ## Apéndice E — Estructura del Excel de origen (sin datos)
 
@@ -937,5 +1128,18 @@ Estado al 11/11/2026, en `H:\SERMAR-LIMPIO`:
 - [x] `data/`, `Clientes*.xlsx`, `.env` y `secret.key` **no** están en el repositorio (`.gitignore`). `Clientes.xlsx` no está en la carpeta de trabajo.
 - [x] Entorno de desarrollo definido por el usuario (§3.9): una sola base en `H:\SERMAR-LIMPIO\data`, puerto 8000, servidor apagado salvo para probar.
 - [ ] Cada agente nuevo lee `README.md`, `docs/reglas_de_negocio.md`, `docs/decisiones.md` y este informe antes de empezar.
-- [ ] Se confirman con el usuario las decisiones Q1–Q9 que correspondan antes de empezar cada tarea.
-- [ ] Acordar cómo se llevarán las próximas versiones a la **notebook del taller**. *Antecedente:* hasta ahora se entregaba un `.zip` que reemplazaba el código **sin pisar `data/` ni `.venv`**; al arrancar, el sistema migra solo y hace backup previo. Con el repositorio en Git, el procedimiento nuevo no está definido.
+- [ ] Se confirman con el usuario las decisiones abiertas de §5.1 (Q1–Q9 y Q11) que correspondan antes de empezar cada tarea.
+
+Actualización al 19/11/2026:
+
+- [x] Acordar cómo se llevarán las próximas versiones a la **notebook del taller**: **copia selectiva de carpetas** sin `.venv\` ni `data\` (§3.11; acordado el 19/11/2026). *Antecedente:* hasta `0.4.5` se entregaba un `.zip` que reemplazaba el código **sin pisar `data/` ni `.venv`**; al arrancar, el sistema migra solo y hace backup previo.
+- [x] Suite: **753 aprobadas y 1 omitida** en `recepcion-digital` (≈ 9 min).
+- [x] Tarifadas (`0.5.0`) en `main`; Recepción digital con Tailscale Funnel (`0.6.0`) en `recepcion-digital`, probada por el usuario en la notebook del taller; migración `0006` aplicada allí.
+- [x] Cloudflare eliminado del código, los ajustes y las pruebas.
+- [x] `settings.json` (identidad Tailscale), `taller.json` y `CERTIFICADO_MODELO.doc` fuera del repositorio.
+- [ ] Integrar `recepcion-digital` en `main` (*fast-forward*) y publicarla (§3.9).
+- [x] T0, T1 y T2 completadas (T1 y T2 según lo informado por el usuario).
+- [ ] P2 (5 `onchange` en línea bloqueados por la CSP): pendiente de resolución y verificación (§4.2).
+- [x] Fila de Cloudflare de `docs/decisiones.md` marcada como reemplazada (P23).
+- [ ] Revisar legalmente el aviso de privacidad (P20).
+- [ ] Definir con el usuario la próxima prioridad (Q11).

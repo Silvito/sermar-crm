@@ -1,10 +1,22 @@
 # SERMAR CRM — instrucciones para agentes de código
 
 Aplicación web local (FastAPI + Jinja2 + HTMX + SQLite) para un taller de taxímetros de Comodoro Rivadavia, Argentina.
-En producción corre en la notebook del taller y se usa desde el navegador en la red local.
+En producción corre en la notebook del taller y se usa desde el navegador en la red local. Desde la versión `0.6.0`
+tiene además una **recepción digital por QR**: un formulario público para celular, separado del CRM.
 
 > `CLAUDE.md` y `AGENTS.md` tienen **el mismo contenido** (uno lo lee Claude Code y el otro los demás agentes).
 > Si se cambia uno, cambiar el otro igual.
+
+## Estado actual (actualizado el 19/11/2026)
+
+- **Versión:** `0.6.0` (`APP_VERSION` en `app/core/config.py`).
+- **Módulos incorporados después del Bloque 1:** Tarifadas y certificados (`0.5.0`) y Recepción digital con
+  Tailscale Funnel (`0.6.0`). Detalle en `PROJECT_HANDOFF.md` §3.1 y §3.10.
+- **Migraciones:** `0001` a `0006`, todas ya aplicadas. La notebook del taller ya aplicó la `0006` (lo informó el usuario).
+- **Pruebas de referencia:** **753 aprobadas y 1 omitida**, en unos **9 minutos** (último resultado verificado:
+  19/11/2026, Windows 11, Python 3.11.9, rama `recepcion-digital`). Es una referencia y cambia cuando se agregan
+  pruebas: si da otro número, averiguar por qué antes de seguir. La omitida es la comparación opcional con una lista
+  local de datos reales (`tests/test_higiene_datos.py`).
 
 ## Entorno vigente (decidido por el usuario el 11/11/2026)
 
@@ -16,26 +28,72 @@ En producción corre en la notebook del taller y se usa desde el navegador en la
   operativa que conservar. Aun así, no borrar ni recrear datos por iniciativa propia: hacerlo cuando la tarea lo pida.
 - **La base operativa importante está en la notebook del taller** (la usa el padre del usuario). Es otra máquina.
   No confundirla con esta copia ni dar por hecho que lo que se ve acá es lo que hay allá.
+  **Nunca copiar datos de desarrollo (`data\`, backups, `settings.json`) sobre la notebook del taller.**
 - **Servidor:** puerto **8000**. Permanece **apagado** mientras se desarrolla. Se inicia a mano solo para probar una
-  funcionalidad y se cierra al terminar.
+  funcionalidad y se cierra al terminar. Lo mismo vale para la recepción digital (`run_recepcion.bat`).
 - Las pruebas automáticas **no usan** `data\`: el fixture `sistema` de `tests/conftest.py` crea una carpeta temporal.
+
+## Arquitectura: CRM y recepción digital
+
+Son **dos procesos independientes**:
+
+| | CRM (`run.bat`) | Recepción digital (`run_recepcion.bat`) |
+|---|---|---|
+| Aplicación | `app.main:crear_app` | `app.main:crear_app_publica` (solo las rutas de `/recepcion`) |
+| Dónde escucha | Puerto **8000**, red local del taller | **`127.0.0.1:8001`** (`recepcion_puerto`), solo esta PC |
+| Exposición | **Ninguna a Internet** | Solo el formulario, publicado por **Tailscale Funnel** (HTTPS) |
+| Cierre | Cerrar la ventana | Ctrl+C o `stop_recepcion.bat` |
+
+- La recepción **no depende** del CRM para funcionar (sí de que la base esté actualizada) y el CRM funciona igual con
+  la recepción cerrada. Para recibir envíos hacen falta **dos controles**: la **habilitación** administrativa en SERMAR
+  (*Recepciones → Recepción digital*, solo administradores; viene deshabilitada) y el **servicio abierto** con
+  `run_recepcion.bat`.
+- `run_recepcion.bat` lanza un **supervisor** (`scripts/recepcion.py`, `app/services/servicio_recepcion.py`,
+  `app/core/procesos.py`) que verifica todo antes de abrir, ejecuta `tailscale funnel http://127.0.0.1:<puerto>`
+  **en primer plano** como proceso hijo y revisa la publicación cada 2 s. Usa mutex, evento y Job Object de Windows:
+  si se cae una parte, se cierra todo. `--sin-tunel` sirve para probar sin publicar.
+- **Identidad de cada PC:** el nombre de la PC en Tailscale (`NOMBRE.RED.ts.net`) lo verifica un administrador desde
+  SERMAR y se guarda **solo ese nombre** en `recepcion_hostname`, dentro de `data/config/settings.json`, un archivo
+  **local y no versionado**. Cada PC tiene el suyo. El QR de producción sale **de la notebook del taller**. Un cambio
+  de identidad no se acepta solo: lo confirma un administrador.
+- Detalle y reglas: `README.md` («Recepción digital con QR»), `docs/reglas_de_negocio.md`, `docs/decisiones.md`.
 
 ## Antes de tocar nada
 
 1. Leer **`PROJECT_HANDOFF.md`** («Informe técnico de continuidad») completo: estado, decisiones, riesgos y plan.
    Es la fuente de verdad.
 2. Leer `README.md`, `docs/reglas_de_negocio.md` y `docs/decisiones.md`.
-3. Ejecutar `.venv\Scripts\python.exe -m pytest` y confirmar **392 pruebas aprobadas y 1 omitida**
-   (última verificación: 17/11/2026, Windows, Python 3.11.9, rama `tarifadas-certificados`; en `main` eran 269 y 1). La omitida es la comparación opcional con una lista
-   local de datos reales (`tests/test_higiene_datos.py`).
+3. Ejecutar `.venv\Scripts\python.exe -m pytest` y comparar con la referencia de «Estado actual» (753 aprobadas y
+   1 omitida).
 4. Confirmar `git status` limpio y que `main` coincide con `origin/main`.
 
 ## Estado de las tareas
 
 - **T0 — higiene previa: COMPLETADA.** Las pruebas usan datos ficticios, hay una prueba que lo controla
   (`tests/test_higiene_datos.py`), el repositorio está en Git con el historial saneado y publicado en `origin`.
-- **Siguiente:** T1 y T2 (verificación en navegador y filtros `onchange` bloqueados por la CSP, P2), con el usuario.
-  Antes de empezar el Bloque 2, confirmar el orden con el usuario (Q1). Detalle en el informe, §5 y §7.
+- **T1 y T2: COMPLETADAS** según lo informado por el usuario (19/11/2026). T2 **no** se registra como una corrección
+  técnica de P2.
+- **P2 — PENDIENTE de resolución y verificación.** Las plantillas todavía tienen los 5 `onchange="this.form.submit()"`
+  que la CSP bloquea; el usuario no recuerda si se corrigió antes. No afirmar que está corregido. Ver informe §4.2.
+- **Tarifadas y certificados (`0.5.0`) y Recepción digital con Tailscale Funnel (`0.6.0`): COMPLETADAS**, probadas en
+  desarrollo y en la notebook del taller según el usuario.
+- **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
+  que el usuario la defina. Detalle en el informe, §5 y §7.
+
+## Actualizar la notebook del taller
+
+Procedimiento acordado con el usuario (detalle, riesgos y verificaciones en el informe, §3.11). **No se usa `git pull`**:
+se actualiza por **copia selectiva de carpetas**.
+
+1. Respaldar la instalación y la base de datos de la notebook.
+2. Copiar las carpetas del proyecto actualizado, **excluyendo siempre `.venv\` y `data\`**.
+3. Conservar todo lo propio de la notebook: base SQLite (`sermar.db` con sus `-wal`/`-shm`), claves (`secret.key`,
+   `.env`), configuración (`settings.json`, `taller.json`) y demás datos de `data\`.
+4. **No copiar la identidad Tailscale de desarrollo** (`recepcion_hostname` de esta PC).
+5. Revisar las migraciones nuevas antes de iniciar la aplicación.
+6. Iniciar y verificar el CRM (`run.bat`).
+7. Verificar la identidad Tailscale propia de esa máquina (*Recepciones → Recepción digital → Verificar con Tailscale*).
+8. Probar la recepción pública desde una conexión externa (celular con datos móviles) antes de habilitar su uso habitual.
 
 ## Reglas que no se negocian
 
@@ -43,9 +101,10 @@ En producción corre en la notebook del taller y se usa desde el navegador en la
 - **Dinero en centavos enteros.** Nunca `float`.
 - **No borrar datos**: se cierran períodos (`fecha_fin`) o se anula con motivo. Única excepción: eliminar órdenes y presupuestos (solo administradores, con confirmación).
 - «Vigente» = `fecha_fin IS NULL`. Fecha `NULL` = desconocida; **no se inventan datos**.
-- **No editar migraciones ya aplicadas** (`migrations/versions/0001`–`0004`): crear una nueva. Probarla sobre una
+- **No editar migraciones ya aplicadas** (`migrations/versions/0001`–`0006`): crear una nueva. Probarla sobre una
   **base poblada**: una copia temporal fuera del proyecto, o la base de esta copia de desarrollo después de un backup.
-- No versionar ni compartir `data/`, `.env`, `data/config/secret.key` ni `Clientes*.xlsx` (`.gitignore` los excluye;
+- No versionar ni compartir `data/`, `.env`, `data/config/secret.key`, `data/config/settings.json`,
+  `data/config/taller.json`, `docs/CERTIFICADO_MODELO.doc` ni `Clientes*.xlsx` (`.gitignore` los excluye;
   no tocar esas líneas). `data/` puede tener datos personales copiados del Excel real.
 - **No relajar reglas de negocio ni debilitar pruebas** para avanzar. Si una regla cambia, lo aprueba el usuario.
 - Toda ruta POST lleva CSRF. **Sin JavaScript en línea** (la CSP lo bloquea): usar `data-*` en `app/static/js/app.js` o HTMX.
@@ -56,21 +115,38 @@ En producción corre en la notebook del taller y se usa desde el navegador en la
 - Verificar dependencias en un **entorno limpio** creado solo desde `requirements.txt`.
 - Git: trabajar en una rama; no hacer `push` ni otras operaciones remotas sin que el usuario lo pida.
 
+### Recepción digital y Tailscale
+
+- **Nunca publicar el puerto 8000** (el CRM) ni ningún otro destino que no sea el formulario en `127.0.0.1:<recepcion_puerto>`.
+- **Nunca usar `tailscale funnel reset`**, `--bg` ni modificar configuraciones de Serve/Funnel que no haya abierto
+  SERMAR. Si hay una publicación previa, SERMAR no abre y no la toca.
+- No cerrar procesos por número (PID): el cierre va por el pedido de `stop_recepcion.bat` y el Job Object.
+- No escribir a mano la dirección pública ni copiar `recepcion_hostname` de una PC a otra: se verifica en cada PC.
+- Solo se ejecuta el `tailscale.exe` oficial de *Archivos de programa* con firma válida. Las pruebas usan
+  `tests/ayudantes/tailscale_falso.py`, inyectado solo desde código de pruebas; no agregar ajustes para cambiar el ejecutable.
+- La IP del visitante sale **solo** de `X-Forwarded-For` con `Tailscale-Funnel-Request: ?1`. Cloudflare ya no se usa
+  (se eliminó el 18/11/2026); no reintroducirlo.
+
 ## Comandos (Windows, desde `H:\SERMAR-LIMPIO`)
 
 ```bat
 python -m venv .venv                                    :: solo si falta .venv
 .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.venv\Scripts\python.exe -m pytest                      :: suite completa (~60-90 s), no usa data\
+.venv\Scripts\python.exe -m pytest                      :: suite completa (~9 min), no usa data\
 scripts\sermar.bat crear-admin                          :: usuario nuevo en la base de data\
-run.bat                                                 :: inicia el servidor en el puerto 8000; cerrar la ventana al terminar
+run.bat                                                 :: CRM en el puerto 8000; cerrar la ventana al terminar
+run_recepcion.bat --sin-tunel                           :: formulario en 127.0.0.1:8001 sin publicar (pruebas locales)
+run_recepcion.bat                                       :: formulario publicado con Tailscale Funnel
+stop_recepcion.bat                                      :: pide el cierre de la recepción abierta
 ```
 
 ## Lo que las pruebas NO cubren
 
 JavaScript/HTMX en navegador, apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
-instalación de la notebook del taller. **Eso hay que verificarlo a mano** (informe §3.8).
+instalación de la notebook del taller, **Tailscale real** (las pruebas usan un Tailscale simulado), el QR impreso
+escaneado desde un celular con datos móviles y el reinicio de Windows con la recepción abierta. **Eso hay que verificarlo
+a mano** (informe §3.8).
 
 ## Decisiones que requieren al usuario
 
-Ver informe §5.1 (Q1–Q9). Ante la duda, **preguntar; no suponer.**
+Ver informe §5.1. Ante la duda, **preguntar; no suponer.**
