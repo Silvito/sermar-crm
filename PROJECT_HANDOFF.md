@@ -8,7 +8,7 @@
 | **Carpeta de trabajo** | `H:\SERMAR-LIMPIO` (copia de desarrollo). La carpeta anterior `H:\SERMAR` fue eliminada |
 | **Repositorio** | Git, remoto `origin` (GitHub). Al 23/12/2026: el código de `main` = `origin/main` es el de `085bb9c` (*feat: agregar certificados de precintado*, `0.7.0`), donde sigue `certificados-precintado`; después solo se agregaron a `main` merges de pull requests de documentación (PR #1, merge `50d963c`, 23/12/2026). Commit actual: `git log -1 main` (§3.9). *Antecedentes:* el 19/11/2026 `recepcion-digital` se integró en `main` por *fast-forward* en `f23d8cc` y, tras un commit de documentación, `main` = `origin/main` = `0371b6b`; antes de esa integración, `main` estaba en `a43c1c2` (Tarifadas integrada) |
 | **Último paquete `.zip` entregado** (antecedente) | `SERMAR_eliminar.zip`. Desde la versión en Git, el código vive en el repositorio |
-| **Estado de las pruebas** | **`0.8.0` (24/12/2026): 706 pruebas: 704 aprobadas y 2 omitidas.** *Antecedente, `0.7.0`:* 787 pruebas automatizadas: **786 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`), en unos **9 minutos**, con 1 aviso `StarletteDeprecationWarning` (P11). Vale para `main` y `certificados-precintado` (mismo código: `085bb9c`; los commits posteriores de `main` son solo documentación). Último resultado verificado: **23/12/2026**, Windows 11, Python 3.11.9, entorno `.venv` de `H:\SERMAR-LIMPIO`. Es una referencia: cambia al agregar pruebas. En una PC **sin Tailscale instalado** se omite además `tests/test_tailscale_funnel.py::test_programa_oficial_instalado_se_acepta` (solo lee la firma del programa instalado) y el resultado es **785 aprobadas y 2 omitidas** (así dio el 23/12/2026 en una corrida en esta copia sin Tailscale en *Archivos de programa*). Antecedentes: 786 y 1 el 19/11/2026 en la rama `certificados-precintado`; 753 y 1 (754 pruebas) el 19/11/2026 en `recepcion-digital`, cuando `main` estaba en `0.6.0`; 392 aprobadas y 1 omitida el 17/11/2026 (rama `tarifadas-certificados`); 269 y 1 el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
+| **Estado de las pruebas** | **`0.8.0` (24/12/2026): 717 pruebas: 715 aprobadas y 2 omitidas.** *Antecedente, `0.7.0`:* 787 pruebas automatizadas: **786 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`), en unos **9 minutos**, con 1 aviso `StarletteDeprecationWarning` (P11). Vale para `main` y `certificados-precintado` (mismo código: `085bb9c`; los commits posteriores de `main` son solo documentación). Último resultado verificado: **23/12/2026**, Windows 11, Python 3.11.9, entorno `.venv` de `H:\SERMAR-LIMPIO`. Es una referencia: cambia al agregar pruebas. En una PC **sin Tailscale instalado** se omite además `tests/test_tailscale_funnel.py::test_programa_oficial_instalado_se_acepta` (solo lee la firma del programa instalado) y el resultado es **785 aprobadas y 2 omitidas** (así dio el 23/12/2026 en una corrida en esta copia sin Tailscale en *Archivos de programa*). Antecedentes: 786 y 1 el 19/11/2026 en la rama `certificados-precintado`; 753 y 1 (754 pruebas) el 19/11/2026 en `recepcion-digital`, cuando `main` estaba en `0.6.0`; 392 aprobadas y 1 omitida el 17/11/2026 (rama `tarifadas-certificados`); 269 y 1 el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
 | **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. La actualización del 11/11/2026 agrega lo verificado en el entorno nuevo y las decisiones del usuario sobre ese entorno. La del 19/11/2026 agrega Tarifadas, Recepción digital y Tailscale Funnel, a partir del código, `README.md`, `docs/` y lo que informó el usuario sobre la notebook del taller. La del 23/12/2026 alinea el estado con el repositorio (Git, pruebas, rutas y esquema), sin cambios de código |
 | **Idioma del proyecto** | Español (código, nombres de tablas, mensajes y documentación) |
 
@@ -39,7 +39,7 @@ Las pruebas automatizadas usan `TestClient` de Starlette: **no ejecutan JavaScri
 8. Nunca se ejecutó el sistema en un navegador real durante el desarrollo (el agente anterior no tenía uno). La apariencia, el diseño responsive, la impresión y las interacciones HTMX son **[?]** salvo lo que el usuario confirmó.
 9. Hay reglas de negocio **críticas** codificadas y protegidas por pruebas (§1.4). No relajarlas para avanzar más rápido.
 10. Nunca editar migraciones ya aplicadas (`0001`–`0007`). Los datos de **esta copia de desarrollo** (`H:\SERMAR-LIMPIO\data`) se pueden usar para pruebas; la base de la notebook del taller no se toca desde acá y **nunca se le copian datos de desarrollo**.
-11. **Después del Bloque 1 se agregaron dos módulos** pedidos por el usuario (no estaban en la especificación original): **Tarifadas y certificados** (`0.5.0`: campañas de cambio de tarifa, certificado PDF, WhatsApp asistido) y **Recepción digital por QR** (`0.6.0`: formulario público para celular, panel interno «Recepciones», publicación con **Tailscale Funnel**). Ambos están probados en desarrollo y, según el usuario, en la notebook del taller (acceso externo, envío de recepciones, cierre y reinicio del servicio). Ver §3.1 y §3.10. Después se agregó un tercero, **Certificados de precintado** (`0.7.0`, migración `0007`), ya integrado en `main`: tiene pruebas automáticas, pero falta la verificación manual en navegador y del PDF impreso, y la `0007` **no está aplicada** en la notebook del taller.
+11. **Después del Bloque 1 se agregaron dos módulos** pedidos por el usuario (no estaban en la especificación original): **Tarifadas y certificados** (`0.5.0`: campañas de cambio de tarifa, certificado PDF, WhatsApp asistido) y **Recepción digital por QR** (`0.6.0`: formulario público para celular, panel interno «Recepciones», publicación con **Tailscale Funnel**). Ambos están probados en desarrollo y, según el usuario, en la notebook del taller (acceso externo, envío de recepciones, cierre y reinicio del servicio). Ver §3.1 y §3.10. Después se agregó un tercero, **Certificados de precintado** (`0.7.0`, migración `0007`), ya integrado en `main`: tiene pruebas automáticas, y se llevó a la notebook del taller (confirmado por el usuario el 24/12/2026).
     **En la `0.8.0` se retiraron** Tarifadas y Certificados de precintado (se conservan sus tablas y filas) y los reemplaza un certificado rápido desde la orden; los precintos y la entrega de órdenes se simplificaron (§1.4.5, §1.4.7).
 12. **El CRM sigue sin exponerse a Internet** (puerto 8000, red local). Lo único público es el formulario de la recepción, que escucha en `127.0.0.1:8001` y publica Tailscale Funnel. Nunca publicar el 8000 ni usar `tailscale funnel reset` (§3.10).
 
@@ -227,7 +227,7 @@ Decisiones explícitas del usuario: **no usar React, microservicios ni servicios
 | Recepción digital (`0006`) | `recepciones`, `recepcion_eventos`, `recepcion_habilitacion` (una sola fila, creada **deshabilitada**) |
 | Certificados de precintado (`0007`; módulo retirado, tabla conservada) | `certificados_precinto` |
 
-- **Migraciones** (cadena lineal `0001`–`0008`; con el código actual `alembic_version` debe terminar en `0008`; *antecedente:* hasta el 17/11/2026 terminaba en `0004` y hasta `0.6.0` en `0006`). La copia de desarrollo está en `0008` (24/12/2026). La notebook del taller aplicó la `0006` (informado por el usuario, 19/11/2026); la **`0007` no está aplicada allá**:
+- **Migraciones** (cadena lineal `0001`–`0008`; con el código actual `alembic_version` debe terminar en `0008`; *antecedente:* hasta el 17/11/2026 terminaba en `0004` y hasta `0.6.0` en `0006`). La copia de desarrollo está en `0008` (24/12/2026). La notebook del taller tiene la `0.7.0` (confirmado por el usuario, 24/12/2026): se espera la `0007`, a comprobar con `primera_vez.bat`:
 
 | Revisión | Contenido |
 |---|---|
@@ -261,13 +261,14 @@ SERMAR-LIMPIO/                (H:\SERMAR-LIMPIO)
 │  ├─ templates/              Jinja2: layout.html, macros.html, base.html + una carpeta por módulo
 │  └─ static/                 css/app.css, js/app.js, js/htmx.min.js (+ licencia de htmx)
 ├─ migrations/                env.py, script.py.mako, versions/0001..0008
-├─ scripts/                   sermar.py (CLI), recepcion.py (supervisor de la recepción digital) y .bat de Windows
-├─ tests/                     pytest (30 archivos de pruebas + conftest.py; ayudantes/ con el Tailscale simulado y el supervisor de prueba)
-├─ docs/                      decisiones.md, importacion.md, migracion_a_otra_pc.md, reglas_de_negocio.md, taller.ejemplo.json
+├─ scripts/                   sermar.py (CLI), actualizar.py (actualizador), recepcion.py (supervisor de la recepción digital) y .bat de Windows
+├─ tests/                     pytest (31 archivos de pruebas + conftest.py; ayudantes/ con el Tailscale simulado y el supervisor de prueba)
+├─ docs/                      actualizar_notebook.md, decisiones.md, importacion.md, migracion_a_otra_pc.md, reglas_de_negocio.md, taller.ejemplo.json
 │                             (CERTIFICADO_MODELO.doc existe solo en la PC: ignorado por git, tiene datos del taller)
 │                             ai-handoff/: informes de auditoría fechados (instantáneas históricas; no reemplazan a este informe)
 ├─ data/                      Datos (ignorado por git; ver §2.7 y §3.9). En esta copia: datos de desarrollo. No versionar.
 ├─ alembic.ini  pytest.ini  requirements.txt  requirements-dev.txt  .env.example  .gitignore
+├─ actualizar.bat             Actualiza SERMAR desde GitHub (§3.11)
 ├─ run.bat                    Inicia el CRM en Windows (puerto 8000)
 ├─ run_recepcion.bat          Abre la recepción digital (127.0.0.1:8001 + Tailscale Funnel; `--sin-tunel` para probar)
 ├─ stop_recepcion.bat         Pide el cierre de la recepción digital abierta
@@ -453,7 +454,7 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | **Tailscale Funnel** (18-19/11/2026, decisión del usuario) | Reemplaza a Cloudflare como único mecanismo de publicación; identidad de la PC verificada; correcciones de dos auditorías (commit `b295783`). Probado por el usuario en la notebook del taller | 0.6.0 | 753 aprobadas, 1 omitida |
 | **Certificados de precintado** (19/11/2026, pedido del usuario) | Módulo independiente: certificado `CP-AAAA-0001` solo con precinto nuevo (rotura de precinto o nueva instalación), mismo PDF que las tarifadas, anulación por administrador con reemplazo; migración `0007`. Desarrollado en la rama `certificados-precintado` (`085bb9c`) e **integrado en `main`** por *fast-forward* el mismo día; publicado en `origin/main`. Verificación manual en navegador y del PDF impreso: **[?]** pendiente | 0.7.0 | 786 aprobadas, 1 omitida |
 | Alineación documental (23/12/2026) | Documentación actualizada al estado real del repositorio; suite repetida sobre `085bb9c` (= `main`). Sin cambios de código | 0.7.0 | 786 aprobadas, 1 omitida |
-| **Simplificación** (24/12/2026, pedido del usuario) | Precintos: solo el último, repetidos permitidos. Órdenes: tres tipos, entrega sin exigencias. Se retiran Tarifadas y Certificados de precintado (datos conservados; migración `0008`). Certificado rápido desde la orden. Rama `simplificacion-precintos-certificados-ordenes` | 0.8.0 | 706 pruebas: 704 aprobadas y 2 omitidas |
+| **Simplificación** (24/12/2026, pedido del usuario) | Precintos: solo el último, repetidos permitidos. Órdenes: tres tipos, entrega sin exigencias. Se retiran Tarifadas y Certificados de precintado (datos conservados; migración `0008`). Certificado rápido desde la orden. Rama `simplificacion-precintos-certificados-ordenes` | 0.8.0 | 717 pruebas: 715 aprobadas y 2 omitidas |
 | **Bloque 2** | Agenda, seguimiento comercial, reportes, usuarios, backups web, exportaciones | — | **No iniciado** |
 | **Bloque 3** | Pruebas integrales, seguridad, instalación definitiva | — | **No iniciado** |
 
@@ -483,7 +484,7 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | §12 | Pruebas con pytest | Implementado | 786 aprobadas y 1 omitida (787 pruebas; 23/12/2026, `main` = `certificados-precintado`). *Antecedente:* 753 y 1 en `0.6.0`. |
 | — | Docker Compose (opcional) | No implementado | Era opcional. |
 | — | Tarifadas y certificados (agregado) | **Retirado en la `0.8.0`** (datos conservados) | Era de la `0.5.0` |
-| — | Certificados de precintado (agregado) | **Retirado en la `0.8.0`** (datos conservados) | Era de la `0.7.0`; nunca se llevó a la notebook del taller |
+| — | Certificados de precintado (agregado) | **Retirado en la `0.8.0`** (datos conservados) | Era de la `0.7.0` |
 | — | Certificado rápido desde la orden (agregado) | Implementado | `0.8.0`. Probado a mano por el usuario en la copia de desarrollo |
 | — | Recepción digital por QR (agregado) | Implementado | `0.6.0`. Ver §3.10. |
 
@@ -511,10 +512,11 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | Backup/restauración (motor y CLI) | **[A]** (Linux y, desde el 11/11/2026, Windows). Los backups automáticos se generan en la copia de desarrollo (`data\backups\`). **[?] Restauración real, scripts `.bat` y pendrive no probados en Windows** |
 | Migraciones `0001`–`0004` sobre base real | **[R]** (sobre copias en Linux). *Antecedente:* el 11/11/2026 la base de la copia de desarrollo estaba en `0004` |
 | Migraciones `0005` y `0006` | **[A]** (`tests/test_migracion_0005.py`, `tests/test_migracion_0006.py`: cortes, reintentos, vuelta atrás, `integrity_check`). **[U]** la notebook del taller ya aplicó la `0006` (informado por el usuario, 19/11/2026) |
-| Migración `0007` | **[A]** (`tests/test_certificados_precinto.py`: sobre base con datos, estructura, reintento y vuelta atrás negada con certificados emitidos; `tests/test_migraciones.py`: esquema y triggers presentes). *Antecedente (23/12/2026):* la base de la copia de desarrollo estaba en `0007` con `PRAGMA integrity_check = ok` (consulta de solo lectura, 23/12/2026): 34 tablas de negocio + `alembic_version`, 90 claves foráneas, 67 índices (11 parciales, 9 únicos) y 15 triggers de conservación (8 de la `0005`, 4 de la `0006`, 3 de la `0007`). **[?]** En la notebook del taller **no está aplicada** (sigue en `0006`, según el usuario) |
+| Migración `0007` | **[A]** (`tests/test_certificados_precinto.py`: sobre base con datos, estructura, reintento y vuelta atrás negada con certificados emitidos; `tests/test_migraciones.py`: esquema y triggers presentes). *Antecedente (23/12/2026):* la base de la copia de desarrollo estaba en `0007` con `PRAGMA integrity_check = ok` (consulta de solo lectura, 23/12/2026): 34 tablas de negocio + `alembic_version`, 90 claves foráneas, 67 índices (11 parciales, 9 únicos) y 15 triggers de conservación (8 de la `0005`, 4 de la `0006`, 3 de la `0007`). **[?]** En la notebook del taller se espera aplicada (tiene la `0.7.0`, según el usuario); se comprueba al actualizar |
 | Suite completa | **[A]** 787 pruebas: 786 aprobadas y 1 omitida (23/12/2026, sobre `085bb9c` = `main`) |
 | Tarifadas y Certificados de precintado | **Retirados en la `0.8.0`.** **[A]** datos conservados y rutas inexistentes (`tests/test_modulos_retirados.py`) |
 | Certificado rápido desde la orden (`0.8.0`) | **[A]** (`tests/test_certificado_orden.py`, `tests/test_datos_taller.py`). **[U]** probado por el usuario en la copia de desarrollo (24/12/2026: «funciona todo», sin detalle punto por punto) |
+| Actualizador desde GitHub | **[A]** (`tests/test_actualizador.py`) y simulación con los `.bat` reales, un `.venv` propio y SERMAR abierto (24/12/2026). **[?]** en la notebook del taller |
 | Migración `0008` | **[A]** (`tests/test_modulos_retirados.py`: ida y vuelta, corte, reintento). Probada además sobre una copia temporal de la base de desarrollo (24/12/2026): datos idénticos, `integrity_check` y `foreign_key_check` limpios. Aplicada en `data\` el 24/12/2026 con autorización del usuario (backup `sermar_premigracion_20261224_183629.zip`). **No aplicada** en la notebook |
 | Recepción digital y Tailscale Funnel | **[A]** con Tailscale **simulado** (8 archivos de pruebas, Apéndice A). **[U]** probada en desarrollo y en la notebook del taller: acceso externo, envío de recepciones, cierre y reinicio del servicio (informado por el usuario, 19/11/2026) |
 
@@ -555,9 +557,9 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 ### 3.7 Estado actual de la aplicación
 
-- **Código (24/12/2026):** versión `0.8.0` en la rama `simplificacion-precintos-certificados-ordenes`; se integra en `main` por pull request (comprobar con `git log main`); 706 pruebas: 704 aprobadas y 2 omitidas. La base `data\` de esta copia está en `0008`. *En `main`:* versión `0.7.0` en `main` = `origin/main` (código de `085bb9c` = `certificados-precintado`, integrada por *fast-forward* el 19/11/2026; después, solo merges de documentación); **786 pruebas aprobadas y 1 omitida [A]** (787 pruebas; 23/12/2026, sobre `085bb9c`); sin errores conocidos de integridad de datos. **P2 sigue pendiente** (§4.2). *Antecedentes:* 19/11/2026: `0.6.0` en `main` (`f23d8cc`/`0371b6b`), 753 aprobadas y 1 omitida; 17/11/2026: `0.4.5` en `main`, `0.5.0` en `tarifadas-certificados`, 392 aprobadas y 1 omitida.
+- **Código (24/12/2026):** versión `0.8.0` en la rama `simplificacion-precintos-certificados-ordenes`; se integra en `main` por pull request (comprobar con `git log main`); 717 pruebas: 715 aprobadas y 2 omitidas. La base `data\` de esta copia está en `0008`. *En `main`:* versión `0.7.0` en `main` = `origin/main` (código de `085bb9c` = `certificados-precintado`, integrada por *fast-forward* el 19/11/2026; después, solo merges de documentación); **786 pruebas aprobadas y 1 omitida [A]** (787 pruebas; 23/12/2026, sobre `085bb9c`); sin errores conocidos de integridad de datos. **P2 sigue pendiente** (§4.2). *Antecedentes:* 19/11/2026: `0.6.0` en `main` (`f23d8cc`/`0371b6b`), 753 aprobadas y 1 omitida; 17/11/2026: `0.4.5` en `main`, `0.5.0` en `tarifadas-certificados`, 392 aprobadas y 1 omitida.
 - **Copia de desarrollo (esta):** Windows 11, `H:\SERMAR-LIMPIO`, Python 3.11.9 en `.venv`, base en `H:\SERMAR-LIMPIO\data`, en la migración **`0008`** con `integrity_check = ok` (24/12/2026). *Antecedente:* el 11/11/2026 estaba en la migración `0004`. Detalle y reglas de uso en §3.9.
-- **Base operativa (notebook del taller):** es otra máquina, la usa el padre del usuario. Según el usuario (19/11/2026) ya corre la Recepción digital y aplicó la migración `0006`, con Tailscale instalado y la identidad de esa PC verificada. **`0.7.0` y la migración `0007` todavía no se llevaron allá** (se hace con el procedimiento de §3.11). **Se desconoce:** versión de Python, carpeta y tipo de unidad (ver P13), si hay backups externos configurados y la cantidad de usuarios. Se actualiza por **copia selectiva de carpetas** (§3.11). *Antecedente:* el informe original suponía que la producción corría en `H:\SERMAR` (deducido de un traceback que el usuario pegó); esa carpeta estaba en esta misma máquina y ya fue eliminada.
+- **Base operativa (notebook del taller):** es otra máquina, la usa el padre del usuario. Según el usuario (19/11/2026) ya corre la Recepción digital y tiene Tailscale instalado con la identidad de esa PC verificada. **Tiene la `0.7.0`** (confirmado el 24/12/2026; se espera la base en `0007`, a comprobar con `primera_vez.bat`). **Se desconoce:** versión de Python, carpeta y tipo de unidad (ver P13), si hay backups externos configurados y la cantidad de usuarios. Se actualiza desde GitHub con `actualizar.bat` (§3.11). *Antecedente:* el informe original suponía que la producción corría en `H:\SERMAR` (deducido de un traceback que el usuario pegó); esa carpeta estaba en esta misma máquina y ya fue eliminada.
 - **Datos:** el usuario importó su Excel real. Resultado de la prueba del agente sobre una copia **[R]**: 185 licencias, titulares, vehículos y taxímetros creados; 101 precintos «último conocido»; 185 propietarios asignados por la regla del titular; 4 filas retenidas (3 licencias: la (número omitido), duplicada en el Excel y citada en la especificación original, y dos que comparten una misma patente); 32 avisos en «Para revisar». La copia de desarrollo tiene 185 licencias (conteo del 11/11/2026). **Qué hay en la notebook del taller y si se resolvieron las filas retenidas: se desconoce.**
 - **Control de versiones:** Git, publicado en GitHub (§3.9). No hay integración continua ni despliegue automatizado.
 - **Hardware de taxímetros:** no existe ninguna integración ni experimento de comunicación con taxímetros (Ful-Mar Tango XP, puerto serie/COM, USB-serie, 2G/3G, Tangonet, no-TX), ni en el código ni en el historial de Git (revisado el 23/12/2026). `FUL-MAR` y `DIGITAC` son solo marcas en las fichas; «USB» solo aparece como pendrive para backups. El sistema es administrativo.
@@ -575,7 +577,7 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 7. **Carga de fotos desde un celular** (ver P3: HEIC).
 8. **Uso concurrente real** por dos personas (solo hay pruebas con hilos para numeración y stock).
 9. **Rendimiento con mucho volumen** (se probó con ~190 licencias).
-10. **Revisión de la base de la notebook del taller:** según el usuario ya aplicó la `0006`, que en la cadena de Alembic exige las anteriores. Desde esta copia no se verificó su revisión (`alembic current`) ni su integridad (`PRAGMA integrity_check`). *Antecedente:* este punto pedía confirmar las migraciones `0003` y `0004`; el 11/11/2026 la copia de desarrollo estaba en `0004` y no se volvió a consultar.
+10. **Revisión de la base de la notebook del taller:** según el usuario tiene la `0.7.0`, así que se espera la `0007` (`primera_vez.bat` la muestra). Desde esta copia no se verificó su revisión (`alembic current`) ni su integridad (`PRAGMA integrity_check`). *Antecedente:* este punto pedía confirmar las migraciones `0003` y `0004`; el 11/11/2026 la copia de desarrollo estaba en `0004` y no se volvió a consultar.
 11. **Funciones recién entregadas que el usuario no probó** (según el informe del 10/11/2026; confirmar si cambió): orden por licencia, edición de vínculos, eliminación.
 12. **Tailscale real:** las pruebas usan un Tailscale simulado. El funcionamiento real (instalación, firma, identidad, Funnel, cambios de versión de Tailscale) solo lo verificó el usuario en la notebook del taller. Cada actualización de Tailscale o de Windows puede cambiar su comportamiento: repetir la prueba manual.
 13. **El QR impreso** escaneado desde un celular **con datos móviles** (sin el Wi-Fi del taller), y el formulario en distintos celulares y navegadores.
@@ -673,45 +675,35 @@ Reglas completas en `docs/reglas_de_negocio.md` y decisiones en `docs/decisiones
 
 ### 3.11 Notebook del taller: situación y procedimiento de actualización
 
-**Situación (19/11/2026, según el usuario; no verificable desde esta copia):**
+**Situación (24/12/2026, según el usuario; no verificable desde esta copia):**
 
 - Es la instalación **operativa**, en otra máquina; la usa el padre del usuario. Esta copia de desarrollo nunca la toca.
-- Corre la Recepción digital (`0.6.0`) con Tailscale Funnel: probados acceso externo, envío de recepciones, cierre y reinicio del servicio. Tailscale está instalado y la identidad de **esa** PC está verificada en su propio `settings.json`.
-- Su base aplicó la migración `0006`. **Todavía no tiene `0.7.0`**: la migración `0007` (certificados de precintado) **no está aplicada** allá. Llevarla requiere este procedimiento completo y revisar la `0007` antes de iniciar (paso 6).
-- **La `0.8.0`** trae además la `0008`. Como la copia de carpetas no borra (P24), quitar allá, después del respaldo, los archivos que la `0.8.0` eliminó: `app\api\` y `app\services\` `tarifadas.py` y `certificados_precinto.py`, `app\templates\tarifadas\`, `app\templates\precintados\`, `tests\test_tarifadas.py` y `tests\test_certificados_precinto.py`. Si quedan, la aplicación no los usa.
-- **Se desconoce:** versión de Python, carpeta y tipo de unidad de `data\` (P13), backups externos, cantidad de usuarios, si quedaron archivos obsoletos de versiones anteriores (P24).
+- Tiene la **`0.7.0`** (confirmado por el usuario el 24/12/2026). Se espera que su base esté en la **`0007`**; `primera_vez.bat` lo muestra antes de cambiar nada. *Corrección:* hasta el 24/12/2026 este informe decía `0.6.0` con la `0006`.
+- Corre la Recepción digital con Tailscale Funnel; la identidad de **esa** PC está verificada en su propio `settings.json`.
+- **Se desconoce:** versión de Python, carpeta y tipo de unidad de `data\` (P13), backups externos, cantidad de usuarios, y si hay archivos obsoletos o modificados (P24; `primera_vez.bat` los detecta).
 
-**Procedimiento de actualización acordado con el usuario.** Las actualizaciones se hacen por **copia selectiva de carpetas**. **No reemplazar este procedimiento por `git pull`** sin que el usuario lo decida.
+**Procedimiento vigente (aprobado por el usuario el 24/12/2026): actualización desde GitHub con `actualizar.bat`.** Reemplaza a la copia selectiva de carpetas. **Los pasos para la persona están en `docs/actualizar_notebook.md`** (primera vez, próximas veces y vuelta atrás).
 
-1. **Respaldar** la instalación y la base de datos de la notebook, antes de copiar nada.
-2. **Copiar las carpetas del proyecto actualizado** sobre la instalación.
-3. **Excluir siempre `.venv\` y `data\`.**
-4. **Conservar** todo lo propio de la notebook: la base SQLite (`data\database\sermar.db` y sus `-wal`/`-shm`), las claves (`data\config\secret.key`, `.env` si existe), la configuración (`data\config\settings.json`, `data\config\taller.json`) y el resto de `data\` (adjuntos, backups, importaciones).
-5. **No copiar la identidad Tailscale de desarrollo**: el `recepcion_hostname` de esta PC no sirve en la notebook (cada PC tiene el suyo; está dentro de `data\`, que no se copia).
-6. **Revisar las migraciones** que trae la versión nueva (`migrations\versions\`) antes de iniciar la aplicación. Al arrancar, SERMAR aplica las pendientes y antes hace un backup `sermar_premigracion_*`.
-7. **Iniciar y verificar el CRM** (`run.bat`): que abra, que se pueda ingresar y que los datos estén.
-8. **Verificar la identidad Tailscale propia de esa máquina** (*Recepciones → Recepción digital → Verificar con Tailscale*, administrador).
-9. **Probar la recepción pública desde una conexión externa** (celular con datos móviles, sin el Wi-Fi del taller) **antes de habilitar su uso habitual**.
-
-**Para pasar de la `0.6.0` (base en `0006`) a la `0.8.0` (`0008`)** (agregado el 24/12/2026 por la auditoría; completa los pasos de arriba):
-
-- **Antes de respaldar:** cerrar `run.bat` y la recepción digital (`stop_recepcion.bat`). Con los servidores abiertos el respaldo puede quedar incompleto.
-- **Antes de copiar:** en la versión vieja, descargar o imprimir los **PDF de los certificados de tarifada** que se quieran tener a mano. Con la `0.8.0` siguen en la base, pero no hay pantalla para verlos.
-- **Al iniciar por primera vez:** se crea `data\backups\sermar_premigracion_FECHA_HORA.zip` con la base todavía en `0006`. **Anotar ese nombre.**
-- **Vuelta atrás, si algo sale mal:** el código `0.6.0` **no arranca** con la base en `0008`. Con todo cerrado: volver a poner las carpetas del código viejo (del respaldo del paso 1) y, **sin abrir `run.bat`**, restaurar el backup anotado con `scripts\sermar.bat restaurar RUTA.zip`. Recién después abrir `run.bat`. Lo cargado después de actualizar se pierde.
-- **Cuidado:** si se intenta abrir el código viejo con la base nueva, se crea **otro** `sermar_premigracion_*` que ya contiene la `0008`: ese **no** sirve para volver. Hay que restaurar el **primero** (el anotado), no el más reciente.
-
-**Riesgos y verificaciones antes de futuras publicaciones** (recomendaciones del agente a partir del código; no forman parte del procedimiento acordado hasta que el usuario las apruebe):
-
-| Riesgo | Verificación sugerida |
+| Archivo | Qué hace |
 |---|---|
-| Servidores abiertos durante la copia (archivos en uso, base a medio escribir) | Cerrar `run.bat` y `run_recepcion.bat` (o `stop_recepcion.bat`) antes de respaldar y copiar |
-| Dependencias nuevas: `.venv\` no se copia, así que un cambio de `requirements.txt` no llega solo (`0.6.0` agregó `segno`) | Comparar `requirements.txt` con la versión anterior; si cambió, ejecutar `scripts\actualizar_dependencias.bat` en la notebook |
-| Archivos que la versión nueva eliminó siguen en la notebook (P24) | Revisar la lista de archivos borrados entre versiones (`git diff --name-status --diff-filter=D <anterior> <nueva>` en esta copia) y quitarlos en la notebook después del respaldo |
-| Migración nueva sobre la base operativa | Probarla antes sobre una base poblada en desarrollo (§6.4); confirmar que el backup `sermar_premigracion_*` se creó |
-| Copiar por error algo de `data\` de desarrollo (base, `settings.json`, backups) | Revisar que la carpeta copiada no incluya `data\`; nunca llevar datos de desarrollo a la notebook |
-| Cambio de identidad Tailscale (otra cuenta, reinstalación) | SERMAR no abre la recepción hasta que un administrador la confirme; el QR impreso anterior deja de servir |
-| Publicar una versión sin probar | Suite completa en desarrollo antes de copiar; después de copiar, los pasos 7 a 9 |
+| `actualizar.bat` | Trae `main`: exige programas cerrados y archivos sin modificar, muestra versiones, pide confirmación, hace un backup, instala dependencias, cambia el programa (`git merge --ff-only`) y comprueba que cargue. Si algo falla, deja la versión anterior |
+| `scripts\volver_atras.bat` | Deshace la última actualización. Restaura el backup hecho antes de actualizar **solo si** la base ya se migró |
+| `scripts\primera_vez.bat` | Una sola vez, desde un clon aparte: conecta con GitHub la carpeta copiada a mano y la actualiza |
+| `scripts\actualizar.py` | La lógica de los tres. Solo biblioteca estándar; no importa la aplicación (corre su código en otro proceso) |
+
+Cómo funciona, para quien lo mantenga:
+
+- **Nunca toca** `data\` (salvo crear backups y, al volver atrás, restaurar uno), `.env` ni `.venv\` (salvo `pip install`). Se niega a traer una versión con archivos en esas rutas. No usa `git clean` ni cierra programas. La identidad Tailscale (`settings.json`) no se restaura ni se cambia.
+- **Se reemplaza a sí mismo sin problema:** cada `.bat` es un solo bloque entre paréntesis, que `cmd` lee entero antes de empezar; Python ya tiene cargado el `.py`. **Mantener esa forma.**
+- **Solo avanza sobre `main`** y solo si la versión instalada es anterior: en una copia de desarrollo en otra rama se niega.
+- **La primera vez:** busca en `main` el commit con la misma `APP_VERSION` y los archivos más parecidos, y lo anota con `git reset --mixed` (no toca archivos). Completa los que falten, aparta en `actualizaciones\` los de versiones viejas y guarda una copia del programa. Lo que la `0.8.0` eliminó lo quita Git al actualizar.
+- **`actualizaciones\`** (ignorada por Git): `registro.txt` (versión, commit y backup de cada paso), `ultima.json` (lo que usa la vuelta atrás) y las copias.
+- La base se migra al abrir `run.bat`, como siempre, con su backup `sermar_premigracion_*`.
+- **Publicar en `main` es publicar para el taller:** la próxima vez que abran `actualizar.bat` reciben lo que haya ahí. Integrar solo versiones probadas (suite completa).
+
+**Vuelta atrás, lo importante:** el código `0.7.0` no arranca con la base en `0008`. Si se lo intenta abrir igual, crea **otro** `sermar_premigracion_*` que ya contiene la `0008` y no sirve para volver. El backup correcto es el anotado en `registro.txt`.
+
+*Antecedente (19/11/2026 al 24/12/2026):* las versiones se llevaban por copia selectiva de carpetas, sin `.venv\` ni `data\`, y sin `git pull`.
 
 ---
 
@@ -761,7 +753,7 @@ Reglas completas en `docs/reglas_de_negocio.md` y decisiones en `docs/decisiones
 | P21 | Media | La recepción depende de un servicio externo gratuito (Tailscale): cambios de su versión, de sus condiciones o de la cuenta pueden dejarla sin publicar o cambiar la identidad (y con ella el QR impreso). El CRM no se ve afectado |
 | P22 | Baja | La suite completa tarda unos 9 minutos (antes 60-90 s), sobre todo por las pruebas de procesos reales de la recepción. Para trabajo diario se pueden correr los archivos del módulo tocado, pero **antes de entregar, siempre la suite completa** |
 | ~~P23~~ | **Resuelto (19/11/2026)** | *Antecedente:* `docs/decisiones.md`, fila «Correcciones de auditoría (18/11/2026)», presentaba A1, A2 (firma de Cloudflare) y M3 (`CF-Connecting-IP`) como vigentes. Se marcaron como reemplazadas por «Tailscale Funnel», conservando el texto original |
-| P24 | Media | **Actualización por copia selectiva** de la notebook (§3.11): copiar carpetas encima **no borra** archivos que la versión nueva eliminó (por ejemplo `tests/ayudantes/tunel_falso.py`, borrado en `0.6.0`), y una dependencia nueva no se instala sola porque `.venv\` no se copia. Ver las verificaciones de §3.11 |
+| ~~P24~~ | **Resuelto (24/12/2026)** | *Antecedente:* la copia selectiva no borraba los archivos eliminados ni instalaba dependencias. `actualizar.bat` hace las dos cosas (§3.11) |
 
 ### 4.3 Decisiones técnicas tomadas
 
@@ -798,6 +790,7 @@ Reglas completas en `docs/reglas_de_negocio.md` y decisiones en `docs/decisiones
 | D29 | **Tailscale Funnel** como único mecanismo de publicación, en primer plano como hijo supervisado; nunca `--bg` ni `reset`; identidad de la PC verificada y guardada solo como nombre | **Decisión del usuario** (18/11/2026), reemplaza a Cloudflare Tunnel |
 | D30 | Supervisor con mutex, evento y Job Object de Windows; sin cierres por PID | Cierre seguro ante ventanas cerradas o cortes; resultado de auditorías independientes |
 | D31 | Certificados de precintado en tabla propia (`certificados_precinto`), sin modificar `certificados`; reutiliza el generador PDF y la validación de tarifadas sin extraerlas; anular nunca revive el precinto anterior | **Decisión del usuario** (19/11/2026); detalle en `docs/decisiones.md` |
+| D32 | Actualizador desde GitHub (`actualizar.bat`) en Python con biblioteca estándar; dependencias antes de cambiar el código; vuelta atrás con el backup anotado | Actualizar sin pendrive y sin poder dejar la notebook a medias (24/12/2026) |
 
 ---
 
@@ -816,7 +809,7 @@ Reglas completas en `docs/reglas_de_negocio.md` y decisiones en `docs/decisiones
 | Q7 | Criterio fiscal del IVA con el contador del usuario | Presupuestos |
 | Q8 | En la **notebook del taller**: ¿en qué carpeta y unidad está `data/`, y es un disco fijo? (P13). En la copia de desarrollo ya está resuelto: `H:\SERMAR-LIMPIO\data`, disco fijo | Instalación |
 | Q9 | ¿Cuántos usuarios hay y quiénes son operadores/administradores? | Usuarios |
-| ~~Q10~~ | **Resuelta (19/11/2026):** las versiones se llevan a la notebook por **copia selectiva de carpetas**, sin `git pull`, con el procedimiento de §3.11 | Entregas, recepción digital |
+| ~~Q10~~ | **Resuelta (24/12/2026):** las versiones se llevan a la notebook **desde GitHub con `actualizar.bat`** (§3.11). *Antecedente (19/11/2026):* copia selectiva de carpetas, sin `git pull` | Entregas, recepción digital |
 | Q11 | ¿Cuál es la **próxima prioridad** del proyecto? (pendiente de definir con el usuario; no hay tarea elegida) | Todo el plan |
 | ~~Q12~~ | **Resuelta documentalmente (19/11/2026):** el usuario no recuerda si P2 se corrigió antes y decidió dejarlo **pendiente**. T0, T1 y T2 figuran completadas según el usuario; **P2 permanece pendiente de resolución y verificación** (§4.2) | Pantallas de filtros |
 
@@ -872,7 +865,7 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 ### 6.1 Qué revisar antes de modificar código
 
 1. Leer, en este orden: este informe → `README.md` → `docs/reglas_de_negocio.md` → `docs/decisiones.md` → `docs/importacion.md`.
-2. Ejecutar la suite completa (≈ 9 min) y compararla con la referencia: **706 pruebas: 704 aprobadas y 2 omitidas** (`0.8.0`; en `main`, `0.7.0`: 786 aprobadas y 1 omitida). Si el número cambió, averiguar por qué antes de tocar nada. *Antecedentes:* 753 y 1 (19/11/2026, `recepcion-digital`, `0.6.0`); 392 y 1 (17/11/2026, `tarifadas-certificados`); 269 y 1 (11/11/2026, `main`).
+2. Ejecutar la suite completa (≈ 9 min) y compararla con la referencia: **717 pruebas: 715 aprobadas y 2 omitidas** (`0.8.0`; en `main`, `0.7.0`: 786 aprobadas y 1 omitida). Si el número cambió, averiguar por qué antes de tocar nada. *Antecedentes:* 753 y 1 (19/11/2026, `recepcion-digital`, `0.6.0`); 392 y 1 (17/11/2026, `tarifadas-certificados`); 269 y 1 (11/11/2026, `main`).
 3. Leer `app/models/constantes.py`, `app/models/taller.py` y los modelos de `app/models/` relacionados con lo que se vaya a cambiar, y el servicio correspondiente en `app/services/`.
 4. Revisar la lista de «No romper» (§6.2) y las decisiones pendientes (§5.1). **Si falta una decisión del usuario, preguntar; no suponer.**
 5. Respetar las reglas del entorno de desarrollo (§3.9): una sola base en `H:\SERMAR-LIMPIO\data` (sin `data_dev`), servidor apagado salvo para probar, puerto 8000. Los datos de esta copia se pueden usar para pruebas, pero no borrarlos ni recrearlos por iniciativa propia. **La base de la notebook del taller nunca se toca desde el entorno de desarrollo.**
@@ -949,7 +942,7 @@ from app.core.migraciones import _config
 from alembic import command
 command.upgrade(_config(), "head")          # deja la base temporal en la última revisión
 EOF
-alembic revision --autogenerate -m "descripcion" --rev-id 0009   # la siguiente libre (0001-0007 en main, 0008 en la rama de la 0.8.0; la notebook del taller está en 0006)
+alembic revision --autogenerate -m "descripcion" --rev-id 0009   # la siguiente libre (0001-0007 en main, 0008 en la 0.8.0; la notebook del taller, en 0007 según el usuario)
 # Revisar el archivo generado: modo batch, nombres de constraints, sqlite_where en índices parciales.
 python -m pytest tests/test_migraciones.py   # el esquema de los modelos debe coincidir con las migraciones
 ```
@@ -975,7 +968,7 @@ Las migraciones `0005` y `0006` son el modelo a seguir (la `0007` sigue el mismo
 
 | Ruta | Motivo |
 |---|---|
-| `migrations/versions/0001`–`0006` | **Ya aplicadas** en bases reales (la `0006`, en la notebook del taller). Corregir siempre con una migración nueva |
+| `migrations/versions/0001`–`0008` | **Ya aplicadas** en bases reales (hasta la `0007`, en la notebook del taller; la `0008`, en esta copia). Corregir siempre con una migración nueva |
 | `data/` | En esta copia son datos de desarrollo: se pueden usar para pruebas, pero no se borran ni se recrean por iniciativa propia y **nunca se versionan** (pueden tener datos personales). La base de la notebook del taller no se toca desde acá |
 | `data/config/secret.key`, `.env` | Secretos |
 | `data/config/settings.json` (`recepcion_hostname`) y `data/config/taller.json` | Configuración **propia de cada PC** (identidad Tailscale, datos del taller). No se versionan ni se copian de esta copia a la notebook |
@@ -1013,7 +1006,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ### 7.1 Dónde quedó exactamente el desarrollo
 
-- **Último trabajo funcional (24/12/2026):** versión `0.8.0`, simplificación de precintos, certificados y órdenes, en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`). 706 pruebas: 704 aprobadas y 2 omitidas. Probada a mano por el usuario en esta copia y **auditada** (24/12/2026: sin fallas críticas ni altas; hallazgos corregidos salvo los que son decisión del usuario, ver `docs/decisiones.md`). **Falta:** integrar en `main` y llevarla a la notebook del taller (§3.11). **P2 sigue pendiente.**
+- **Último trabajo funcional (24/12/2026):** versión `0.8.0`, simplificación de precintos, certificados y órdenes, en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`). 717 pruebas: 715 aprobadas y 2 omitidas. Probada a mano por el usuario en esta copia y **auditada** (24/12/2026: sin fallas críticas ni altas; hallazgos corregidos salvo los que son decisión del usuario, ver `docs/decisiones.md`). **Falta:** integrar en `main` y llevarla a la notebook del taller (§3.11). **P2 sigue pendiente.**
 - *Antecedente (19/11/2026):* versión `0.7.0`, **Certificados de precintado** (migración `0007`), **ya integrada en `main`** y publicada en `origin/main` (`085bb9c`, §3.9). Se desarrolló en la rama `certificados-precintado`, que hoy coincide con `main`. Última verificación: **786 pruebas aprobadas y 1 omitida** (23/12/2026). **Falta:** verificación manual en navegador y del PDF impreso, y llevarla a la notebook del taller (allí la `0007` no está aplicada; §3.11).
 - *Antecedente (19/11/2026):* `0.6.0`, **Recepción digital por QR con Tailscale Funnel** (§3.10), desarrollada en la rama `recepcion-digital` sobre **Tarifadas y certificados** `0.5.0`: primero se publicó con Cloudflare Tunnel (`695817a`) y luego se reemplazó por Tailscale Funnel (`b295783`). Probada por el usuario en la notebook del taller. Integrada en `main` por *fast-forward* (`f23d8cc`) con 753 pruebas aprobadas y 1 omitida.
 - **No hay trabajo a medio hacer en el código.** Cada entrega pasó la suite completa.
@@ -1054,9 +1047,9 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ---
 
-## Apéndice A — Inventario de pruebas (706 pruebas: 704 aprobadas y 2 omitidas; 24/12/2026)
+## Apéndice A — Inventario de pruebas (717 pruebas: 715 aprobadas y 2 omitidas; 24/12/2026)
 
-*Antecedentes:* el 23/12/2026, en `0.7.0`, 787 (786 aprobadas, 1 omitida); el 17/11/2026 eran 393 (392 aprobadas, 1 omitida); el 19/11/2026, en `0.6.0`, 754 (753 aprobadas, 1 omitida). Los números por archivo salen de la corrida del 24/12/2026 (30 archivos).
+*Antecedentes:* el 23/12/2026, en `0.7.0`, 787 (786 aprobadas, 1 omitida); el 17/11/2026 eran 393 (392 aprobadas, 1 omitida); el 19/11/2026, en `0.6.0`, 754 (753 aprobadas, 1 omitida). Los números por archivo salen de la corrida del 24/12/2026 (31 archivos).
 
 | Archivo | N.º | Qué protege |
 |---|---|---|
@@ -1090,6 +1083,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 | `tests/test_certificado_orden.py` | 28 | Certificado rápido de la orden: datos prellenados, edición sin tocar fichas, textos raros o larguísimos, copia como adjunto, pantallas y permisos |
 | `tests/test_modulos_retirados.py` | 9 | Tarifadas y Certificados de precintado retirados: migración `0008` (ida, vuelta, corte, reintento), datos y triggers conservados, rutas inexistentes |
 | `tests/test_telefonos.py` | 14 | Normalización de teléfonos (WhatsApp) |
+| `tests/test_actualizador.py` | 11 | Actualizador: notebook simulada (código `0.7.0` real, datos ficticios, repositorio local como GitHub): primera vez, sin novedades, programa abierto, sin conexión, archivos modificados, fallas, vuelta atrás |
 
 Las pruebas de la recepción **nunca** usan `data\`, los puertos 8000/8001 ni el Tailscale real (`tests/ayudantes/tailscale_falso.py`, `tests/ayudantes/supervisor_prueba.py`, `conftest.sin_tailscale_real`).
 
@@ -1187,7 +1181,7 @@ Estado al 11/11/2026, en `H:\SERMAR-LIMPIO`:
 
 Actualización al 19/11/2026:
 
-- [x] Acordar cómo se llevarán las próximas versiones a la **notebook del taller**: **copia selectiva de carpetas** sin `.venv\` ni `data\` (§3.11; acordado el 19/11/2026). *Antecedente:* hasta `0.4.5` se entregaba un `.zip` que reemplazaba el código **sin pisar `data/` ni `.venv`**; al arrancar, el sistema migra solo y hace backup previo.
+- [x] Acordar cómo se llevarán las próximas versiones a la **notebook del taller**: **desde GitHub con `actualizar.bat`** (§3.11; aprobado el 24/12/2026). *Antecedentes:* copia selectiva de carpetas (19/11/2026); hasta `0.4.5` se entregaba un `.zip` que reemplazaba el código **sin pisar `data/` ni `.venv`**; al arrancar, el sistema migra solo y hace backup previo.
 - [x] Suite: **753 aprobadas y 1 omitida** en `recepcion-digital` (≈ 9 min). *Antecedente: valía para `0.6.0`; la referencia vigente está en la actualización al 23/12/2026, más abajo.*
 - [x] Tarifadas (`0.5.0`) y Recepción digital con Tailscale Funnel (`0.6.0`) **integradas en `main`** (la Recepción digital se desarrolló en `recepcion-digital`). Probada por el usuario en la notebook del taller; migración `0006` aplicada allí.
 - [x] Cloudflare eliminado del código, los ajustes y las pruebas.
@@ -1207,6 +1201,7 @@ Actualización al 23/12/2026:
 - [x] Base de la copia de desarrollo en `0007`, `integrity_check = ok` (solo lectura).
 - [x] Documentación alineada con el repositorio (rama `docs/actualizar-estado-070`, solo `.md`).
 - [ ] Verificación manual de los certificados de precintado en navegador y del PDF impreso.
-- [ ] Llevar `0.7.0` a la notebook del taller (§3.11): la `0007` **no está aplicada** allá.
+- [x] `0.7.0` en la notebook del taller (confirmado por el usuario el 24/12/2026).
+- [ ] Llevar la `0.8.0` a la notebook del taller con `primera_vez.bat` (`docs/actualizar_notebook.md`).
 - [ ] P2 sigue pendiente de resolución y verificación (§4.2).
 - [ ] Definir con el usuario la próxima prioridad (Q11). El Bloque 2 no se inició.

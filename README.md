@@ -20,6 +20,14 @@ Siguiente: Bloque 2 (agenda, seguimiento comercial, reportes, usuarios y backups
 
 Nunca exponer el sistema a Internet.
 
+## Actualizar
+
+Cerrar SERMAR y la recepción digital, y hacer doble clic en **`actualizar.bat`**: muestra la versión instalada y la
+disponible, pide confirmación, hace un backup y actualiza desde Internet. No toca los datos. Si algo falla, deja la versión
+anterior. Para deshacer una actualización: `scripts\volver_atras.bat`.
+
+La primera vez, una instalación copiada a mano necesita una preparación. Todos los pasos: **`docs/actualizar_notebook.md`**.
+
 ## Dónde está la información
 
 Todo vive en la carpeta `data\` (independiente del código):

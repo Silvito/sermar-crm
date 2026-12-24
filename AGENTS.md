@@ -22,9 +22,9 @@ tiene además una **recepción digital por QR**: un formulario público para cel
   certificados de precintado en `README.md` y `docs/reglas_de_negocio.md`.
 - **Migraciones:** `0001` a `0008` (la `0008`, de la `0.8.0`, quita los triggers `trg_ordenes_tarifada_*`).
   La base de esta copia de desarrollo está en `0008` (aplicada el 24/12/2026 con autorización del usuario).
-  La notebook del taller ya aplicó la `0006` (lo informó el usuario); la `0007` (certificados de precintado) **no** está aplicada en la notebook.
-- **Pruebas de referencia de la `0.8.0`:** **704 aprobadas y 2 omitidas** (706 pruebas; 24/12/2026, en esta copia, **sin Tailscale
-  instalado**). Son 81 menos que en `0.7.0`: se fueron las 139 de los módulos retirados y se agregaron 58.
+  La notebook del taller tiene la `0.7.0` (confirmado por el usuario el 24/12/2026); se espera su base en la `0007`.
+- **Pruebas de referencia de la `0.8.0`:** **715 aprobadas y 2 omitidas** (717 pruebas; 24/12/2026, en esta copia, **sin Tailscale
+  instalado**). Son 70 menos que en `0.7.0`: se fueron las 139 de los módulos retirados y se agregaron 69.
 - **Pruebas de referencia de la `0.7.0`:** **786 aprobadas y 1 omitida** (787 pruebas), en unos **9 minutos** (último resultado
   verificado: 23/12/2026, Windows 11, Python 3.11.9, sobre `085bb9c`: vale igual para `main` y `certificados-precintado`).
   Es una referencia y cambia cuando se agregan pruebas: si da otro número, averiguar por qué antes de seguir. La
@@ -90,28 +90,26 @@ Son **dos procesos independientes**:
   que la CSP bloquea; el usuario no recuerda si se corrigió antes. No afirmar que está corregido. Ver informe §4.2.
 - **Tarifadas y certificados (`0.5.0`) y Recepción digital con Tailscale Funnel (`0.6.0`): COMPLETADAS**, probadas en
   desarrollo y en la notebook del taller según el usuario.
-- **Certificados de precintado (`0.7.0`):** integrado en `main`, nunca llevado a la notebook. **Retirado en la `0.8.0`**,
+- **Certificados de precintado (`0.7.0`):** integrado en `main` y llevado a la notebook. **Retirado en la `0.8.0`**,
   igual que Tarifadas.
 - **Simplificación (`0.8.0`): IMPLEMENTADA**, con pruebas, y probada a mano por el usuario en esta copia
-  (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta llevarla a la notebook (allí no están aplicadas la `0007` ni la `0008`).
+  (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta llevarla a la notebook
+  (`docs/actualizar_notebook.md`).
 - **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.
 
 ## Actualizar la notebook del taller
 
-Procedimiento acordado con el usuario (detalle, riesgos y verificaciones en el informe, §3.11). **No se usa `git pull`**:
-se actualiza por **copia selectiva de carpetas**.
+**Desde GitHub, con `actualizar.bat`** (aprobado por el usuario el 24/12/2026; reemplaza a la copia de carpetas). Los pasos
+para la persona están en `docs/actualizar_notebook.md`; cómo funciona, en el informe, §3.11.
 
-1. Respaldar la instalación y la base de datos de la notebook.
-2. Copiar las carpetas del proyecto actualizado, **excluyendo siempre `.venv\` y `data\`**.
-3. Conservar todo lo propio de la notebook: base SQLite (`sermar.db` con sus `-wal`/`-shm`), claves (`secret.key`,
-   `.env`), configuración (`settings.json`, `taller.json`) y demás datos de `data\`.
-4. **No copiar la identidad Tailscale de desarrollo** (`recepcion_hostname` de esta PC).
-5. Revisar las migraciones nuevas antes de iniciar la aplicación.
-6. Iniciar y verificar el CRM (`run.bat`).
-7. Verificar la identidad Tailscale propia de esa máquina (*Recepciones → Recepción digital → Verificar con Tailscale*).
-8. Probar la recepción pública desde una conexión externa (celular con datos móviles) antes de habilitar su uso habitual.
+- **Lo que se integra en `main` llega al taller** la próxima vez que abran `actualizar.bat`: integrar solo versiones probadas.
+- La primera vez se usa `scripts\primera_vez.bat` desde un clon aparte; para deshacer, `scripts\volver_atras.bat`.
+- El actualizador nunca toca `data\` (salvo backups y la restauración al volver atrás), `.env` ni `.venv\` (salvo instalar
+  dependencias), no cierra programas y nunca usa `git clean`. No relajar esas reglas.
+- Los `.bat` del actualizador van en **un solo bloque entre paréntesis** y en ASCII: se reemplazan a sí mismos mientras corren.
+- **No copiar datos ni la identidad Tailscale** (`recepcion_hostname`) de una PC a otra.
 
 ## Reglas que no se negocian
 
@@ -163,7 +161,7 @@ stop_recepcion.bat                                      :: pide el cierre de la 
 ## Lo que las pruebas NO cubren
 
 JavaScript/HTMX en navegador, apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
-instalación de la notebook del taller, **Tailscale real** (las pruebas usan un Tailscale simulado), el QR impreso
+instalación de la notebook del taller (el actualizador se prueba sobre una simulada), **Tailscale real** (las pruebas usan un Tailscale simulado), el QR impreso
 escaneado desde un celular con datos móviles y el reinicio de Windows con la recepción abierta. **Eso hay que verificarlo
 a mano** (informe §3.8).
 

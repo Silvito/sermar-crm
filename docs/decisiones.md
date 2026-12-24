@@ -15,6 +15,14 @@
 | 11 | Backup local + externo configurable | `app/services/backup.py` |
 | 12 | Excel: original intacto, copia de trabajo | Etapa 3 |
 
+## Actualización desde GitHub (24/12/2026)
+| Tema | Decisión | Estado |
+|---|---|---|
+| Cómo se actualiza la notebook | Desde GitHub con `actualizar.bat` y Git para Windows. Reemplaza a la copia selectiva de carpetas y a la regla «no se usa `git pull`» | **Usuario** |
+| Qué se instala | Lo que haya en `main` | **Usuario** |
+| Vuelta atrás | `scripts\volver_atras.bat`: programa anterior y, si la base ya se migró, el backup hecho antes de actualizar | Agente |
+| Archivos modificados en la notebook | El actualizador se detiene; no los pisa ni los guarda aparte | **Usuario** |
+
 ## Simplificación de precintos, certificados y órdenes (24/12/2026, versión 0.8.0)
 Reemplaza las decisiones anteriores que la contradigan; esas quedan más abajo como antecedente.
 
