@@ -69,14 +69,14 @@ class PropiedadEquipo(Base, Auditable):
 
 
 class Precinto(Base, Auditable):
-    """Historial de precintos. Nunca se sobrescribe: se registra el retiro y se agrega otro."""
+    """Último precinto de cada taxímetro: una sola fila en uso (fecha_retiro NULL), que se sobrescribe (0.8.0).
+    Las filas retiradas son de versiones anteriores: se conservan sin mostrarse."""
     __tablename__ = "precintos"
     __table_args__ = (
         CheckConstraint("fecha_retiro IS NULL OR fecha_colocacion IS NULL OR fecha_retiro >= fecha_colocacion",
                         name="fechas_coherentes"),
         CheckConstraint(en_lista("origen", Origen.TODOS), name="origen_valido"),
-        # Un taxímetro lleva UN solo precinto a la vez. Cada cambio de tarifa o instalación
-        # nueva retira el anterior (fecha_retiro) y registra uno nuevo.
+        # Una sola fila en uso por taxímetro. El número se puede repetir.
         Index("uq_precintos_vigente", "equipo_id", unique=True, sqlite_where=text("fecha_retiro IS NULL")),
     )
 

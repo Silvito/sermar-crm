@@ -126,7 +126,7 @@ def test_reconocer_marca():
     assert equipos.reconocer_marca(None) == (None, True)
 
 
-def test_precinto_un_solo_vigente_por_equipo(db):
+def test_precinto_una_sola_fila_en_uso_por_equipo(db):
     e = equipos.crear(db, {"id_reloj": "1"})
     p1 = Precinto(equipo_id=e.id, numero="100")
     db.add(p1)
@@ -135,18 +135,6 @@ def test_precinto_un_solo_vigente_por_equipo(db):
     with pytest.raises(IntegrityError):
         db.flush()
     db.rollback()
-
-
-def test_cambio_de_tarifa_retira_precinto_y_registra_el_nuevo(db):
-    e = equipos.crear(db, {"id_reloj": "2"})
-    p1 = Precinto(equipo_id=e.id, numero="200", fecha_colocacion=date(2025, 1, 1))
-    db.add(p1)
-    db.flush()
-    p1.fecha_retiro, p1.motivo = date(2026, 2, 1), "cambio de tarifa"
-    db.add(Precinto(equipo_id=e.id, numero="201", fecha_colocacion=date(2026, 2, 1)))
-    db.flush()
-    h = equipos.historial_precintos(db, e.id)
-    assert [p.numero for p in h] == ["201", "200"]
 
 
 # ---------------- búsqueda global y listados
@@ -170,6 +158,9 @@ def test_busqueda_global_por_los_cinco_criterios(db):
     assert [x for x, _ in busqueda.buscar(db, "90001")["equipos"]] == [e]
     por_precinto = busqueda.buscar(db, "800001")["equipos"]
     assert por_precinto[0][0] == e and "800001" in por_precinto[0][1]
+    db.add(Precinto(equipo_id=e.id, numero="800009", fecha_retiro=date(2025, 1, 1)))
+    db.flush()
+    assert busqueda.buscar(db, "800009")["total"] == 0               # los precintos viejos no se usan
     assert busqueda.buscar(db, "x")["total"] == 0                    # consulta demasiado corta
     assert busqueda.buscar(db, "%%")["total"] == 0                   # comodines no explotan
 

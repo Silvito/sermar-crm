@@ -131,9 +131,12 @@ def vincular(db: Session, orden: OrdenTrabajo, datos: dict, actor: Usuario) -> O
                 db.scalar(select(Presupuesto.id).where(Presupuesto.orden_id == orden.id).limit(1)):
             raise ErrorValidacion("No se puede cambiar el cliente: la orden ya tiene pagos o presupuestos vinculados. "
                                   "La licencia elegida pertenece a otro titular.")
-    tiene_registros = db.scalar(select(Precinto.id).where(Precinto.orden_id == orden.id).limit(1)) or db.scalar(
-        select(Asignacion.id).where((Asignacion.orden_id == orden.id) | (Asignacion.orden_fin_id == orden.id)).limit(1))
-    if tiene_registros and (nueva_licencia_id, equipo_id) != (orden.licencia_id, orden.equipo_id):
+    con_precinto = db.scalar(select(Precinto.id).where(Precinto.orden_id == orden.id).limit(1))
+    con_cambios = db.scalar(select(Asignacion.id).where((Asignacion.orden_id == orden.id) |
+                                                        (Asignacion.orden_fin_id == orden.id)).limit(1))
+    cambia_licencia = nueva_licencia_id != orden.licencia_id
+    completa_licencia = orden.licencia_id is None and not con_cambios      # cargarla después no altera lo registrado
+    if (con_precinto or con_cambios) and (equipo_id != orden.equipo_id or cambia_licencia and not completa_licencia):
         raise ErrorValidacion("No se puede cambiar la licencia ni el taxímetro: ya se registraron precintos o cambios "
                               "desde esta orden.")
     antes = {"entidad_id": orden.entidad_id, "licencia_id": orden.licencia_id, "vehiculo_id": orden.vehiculo_id,
@@ -222,12 +225,12 @@ def copiar_desde_presupuesto(db: Session, orden: OrdenTrabajo, p: Presupuesto, a
 
 
 # ---------------------------------------------------------------- registros técnicos desde la orden
-def registrar_cambio_precinto(db: Session, orden: OrdenTrabajo, numero, fecha, motivo, actor: Usuario) -> Precinto:
+def registrar_cambio_precinto(db: Session, orden: OrdenTrabajo, numero, actor: Usuario, fecha=None) -> Precinto:
+    """Opcional: actualiza el último número de precinto del reloj de la orden."""
     _abierta(orden)
     if not orden.equipo_id:
         raise ErrorValidacion("La orden no tiene taxímetro: elija uno antes de registrar el precinto")
-    motivo = limpiar(motivo) or ("Cambio de tarifa" if orden.tipo == TipoOrden.CAMBIO_TARIFA else "Cambio de precinto")
-    return precintos.cambiar_precinto(db, orden.equipo, numero, fecha, motivo, actor, orden_id=orden.id)
+    return precintos.cambiar_precinto(db, orden.equipo, numero, fecha, f"Orden {orden.numero}", actor, orden_id=orden.id)
 
 
 def registrar_cambio_asignacion(db: Session, orden: OrdenTrabajo, *, vehiculo_id, equipo_id, fecha, actor: Usuario,

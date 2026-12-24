@@ -129,11 +129,25 @@ def test_con_registros_tecnicos_no_se_cambia_el_taximetro(db, admin):
     c = cliente(db)
     l, v, e, a = licencia_con_unidad(db, admin, c, "10", "AA111AA", "1")
     o = ordenes.crear(db, {"entidad_id": c.id, "tipo": "cambio_tarifa"}, admin)
-    ordenes.registrar_cambio_precinto(db, o, "NUEVO", None, None, admin)
+    ordenes.registrar_cambio_precinto(db, o, "NUEVO", admin)
     otro = equipos.crear(db, {"id_reloj": "999"})
     with pytest.raises(ErrorValidacion, match="precintos o cambios"):
         ordenes.vincular(db, o, {"licencia_id": l.id, "equipo_id": otro.id}, admin)
     ordenes.vincular(db, o, {"licencia_id": l.id, "vehiculo_id": v.id, "equipo_id": e.id}, admin)   # sin cambios de fondo: ok
+
+
+def test_la_licencia_se_puede_completar_despues_de_cargar_el_precinto(db, admin):
+    c = cliente(db)
+    e = equipos.crear(db, {"id_reloj": "1"})
+    l = licencias.crear(db, {"numero": "10", "titular_id": c.id, "fecha_alta": "2020-01-01"})
+    otra = licencias.crear(db, {"numero": "11", "titular_id": c.id, "fecha_alta": "2020-01-01"})
+    o = ordenes.crear(db, {"entidad_id": c.id, "tipo": "reparacion", "equipo_id": e.id}, admin)
+    assert o.licencia_id is None
+    ordenes.registrar_cambio_precinto(db, o, "800001", admin)
+    ordenes.vincular(db, o, {"licencia_id": l.id, "equipo_id": e.id}, admin)
+    assert o.licencia_id == l.id and o.equipo_id == e.id
+    with pytest.raises(ErrorValidacion, match="precintos o cambios"):          # completarla sí; cambiarla por otra no
+        ordenes.vincular(db, o, {"licencia_id": otra.id, "equipo_id": e.id}, admin)
 
 
 # ---------------------------------------------------------------- pantallas

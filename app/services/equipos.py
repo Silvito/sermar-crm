@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from sqlalchemy import and_, exists, or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.core.errores import ErrorValidacion
 from app.core.texto import normalizar_codigo
 from app.models import (Asignacion, Entidad, Equipo, Licencia, Precinto, PropiedadEquipo, Usuario)
 from app.models.constantes import EstadoEquipo, UbicacionEquipo
-from app.services import alertas, auditoria
+from app.services import alertas, auditoria, precintos
 from app.services.comun import Pagina, aplicar_cambios, contiene, fecha_o_none, limpiar, paginar, texto_libre
 
 MARCAS_CONOCIDAS = ("FUL-MAR", "DIGITAC")
@@ -80,7 +80,7 @@ def actualizar(db: Session, equipo: Equipo, datos: dict, actor: Usuario | None =
 
 def listar(db: Session, q: str | None = None, estado: str | None = None, marca: str | None = None,
            solo_revision: bool = False, pagina: int = 1) -> Pagina:
-    """Filas: (Equipo, propietario actual, licencia actual, precinto vigente)."""
+    """Filas: (Equipo, propietario actual, licencia actual, último precinto)."""
     prop, due, asig, lic, pre = (aliased(PropiedadEquipo), aliased(Entidad), aliased(Asignacion),
                                  aliased(Licencia), aliased(Precinto))
     stmt = (select(Equipo, due, lic, pre)
@@ -88,14 +88,13 @@ def listar(db: Session, q: str | None = None, estado: str | None = None, marca: 
             .outerjoin(due, due.id == prop.entidad_id)
             .outerjoin(asig, and_(asig.equipo_id == Equipo.id, asig.fecha_fin.is_(None)))
             .outerjoin(lic, lic.id == asig.licencia_id)
-            .outerjoin(pre, and_(pre.equipo_id == Equipo.id, pre.fecha_retiro.is_(None)))
+            .outerjoin(pre, pre.id == precintos.id_ultimo(Equipo.id))
             .order_by(Equipo.id_reloj_normalizado, Equipo.id))
     if q and q.strip():
         from app.services.comun import filtro_palabras
         cond = [contiene(Equipo.marca, q.strip()), contiene(Equipo.modelo, q.strip()),
                 contiene(Equipo.nro_serie, q.strip()),
-                exists().where(Precinto.equipo_id == Equipo.id,
-                               contiene(Precinto.numero_normalizado, normalizar_codigo(q) or "\x00"))]
+                contiene(pre.numero_normalizado, normalizar_codigo(q) or "\x00")]
         if cod := normalizar_codigo(q):
             cond.append(contiene(Equipo.id_reloj_normalizado, cod))
         if (f := filtro_palabras(due.nombre_normalizado, q)) is not None:
@@ -118,8 +117,3 @@ def historial_propiedad(db: Session, equipo_id: int) -> list[PropiedadEquipo]:
 def historial_asignaciones(db: Session, equipo_id: int) -> list[Asignacion]:
     return list(db.scalars(select(Asignacion).where(Asignacion.equipo_id == equipo_id)
                            .order_by(Asignacion.fecha_fin.is_(None).desc(), Asignacion.id.desc())))
-
-
-def historial_precintos(db: Session, equipo_id: int) -> list[Precinto]:
-    return list(db.scalars(select(Precinto).where(Precinto.equipo_id == equipo_id)
-                           .order_by(Precinto.fecha_retiro.is_(None).desc(), Precinto.id.desc())))

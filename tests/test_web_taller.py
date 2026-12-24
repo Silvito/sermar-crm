@@ -112,27 +112,22 @@ def test_entregar_cambio_de_tarifa_exige_precinto_y_lo_guarda(client, admin, db)
     oid = int(base.rsplit("/", 1)[1])
     r = post(client, f"{base}/estado", t, estado="entregado")
     assert "precinto nuevo" in r.text and not db.get(OrdenTrabajo, oid).cerrada
-    r = post(client, f"{base}/precinto", t, numero="1001")                                  # número ya usado
-    assert "ya fue registrado" in r.text
+    r = post(client, f"{base}/precinto", t, numero="1001")                                  # número repetido: se acepta
+    assert "Precinto guardado" in r.text
     r = post(client, f"{base}/precinto", t, numero="1002")
-    assert "Precinto nuevo registrado" in r.text
+    assert "Precinto guardado" in r.text
     db.expire_all()
-    vigente = db.scalar(select(Precinto).where(Precinto.equipo_id == ids["eq"], Precinto.fecha_retiro.is_(None)))
-    assert vigente.numero == "1002" and vigente.orden_id == oid
-    assert db.scalar(select(Precinto).where(Precinto.numero == "1001")).fecha_retiro == HOY    # el anterior se retiró, no se borró
+    (p,) = db.scalars(select(Precinto).where(Precinto.equipo_id == ids["eq"])).all()              # solo el último
+    assert p.numero == "1002" and p.orden_id == oid
     r = post(client, f"{base}/estado", t, estado="entregado")
     db.expire_all()
     assert db.get(OrdenTrabajo, oid).cerrada
 
 
-def test_cambio_de_taximetro_desde_la_licencia_pide_precinto(client, admin, db):
+def test_cambio_de_taximetro_desde_la_licencia_sin_precinto(client, admin, db):
     ids = sembrar(admin)
     t = entrar(client)
     r = post(client, f"/licencias/{ids['lic']}/asignacion", t, vehiculo_id=ids["veh"], equipo_id=ids["eq2"])
-    assert "precinto" in r.text
-    db.expire_all()
-    assert asignaciones.vigente(db, ids["lic"]).equipo_id == ids["eq"]                      # no cambió nada
-    r = post(client, f"/licencias/{ids['lic']}/asignacion", t, vehiculo_id=ids["veh"], equipo_id=ids["eq2"], precinto="2001")
     assert "Cambio registrado" in r.text
     db.expire_all()
     assert asignaciones.vigente(db, ids["lic"]).equipo_id == ids["eq2"]
@@ -158,9 +153,11 @@ def test_excepcion_de_vehiculo_solo_para_administradores(client, admin, operador
 def test_precinto_desde_la_ficha_del_equipo(client, admin, db):
     ids = sembrar(admin)
     t = entrar(client)
-    r = post(client, f"/equipos/{ids['eq']}/precinto", t, numero="7777", motivo="Cambio de tarifa", fecha=HOY.isoformat())
-    assert "Precinto nuevo registrado" in r.text and "7777" in r.text
-    assert "Cambio de tarifa" in client.get(f"/equipos/{ids['eq']}").text
+    r = post(client, f"/equipos/{ids['eq']}/precinto", t, numero="1001", fecha=HOY.isoformat())
+    assert "Precinto guardado" in r.text
+    r = post(client, f"/equipos/{ids['eq']}/precinto", t, numero="7777")
+    assert "Último precinto" in r.text and "7777" in r.text
+    assert "1001" not in r.text and "Historial de precintos" not in r.text                  # solo el último
 
 
 def test_presupuesto_por_web_con_iva_y_orden(client, admin, db):

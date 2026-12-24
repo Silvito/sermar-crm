@@ -16,7 +16,7 @@ from app.services.backup import listar_backups
 ENC = ["LICENCIA", "ID_RELOJ", "MARCA_RELOJ", "TITULAR", "PRECINTO", "AUTO_MARCA", "PATENTE"]
 FILAS = [
     [5000, 1001, None, "perez juan", 900001, "toyota etios", "AA111AA"],         # limpia
-    [5001, 1002, "fulmar", "GOMEZ ANA", None, "fiat cronos", "AB222CD"],          # marca reconocida
+    [5001, 1002, "fulmar", "GOMEZ ANA", 900003, "fiat cronos", "AB222CD"],        # marca reconocida; precinto repetido (no avisa)
     [5002, 7777, None, "lopez rosa", 900003, "logan", "AC333EF"],                 # ID_RELOJ repetido (con la siguiente)
     [5003, 7777, "f", "ruiz luis", None, "corsa", "AD444GH"],                     # repetido + marca dudosa
     [5004, "h1234", None, "perez juan", None, "onix", "AE 5 FG77"],               # id con letra, titular repetido, patente rara

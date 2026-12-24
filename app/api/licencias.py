@@ -51,7 +51,7 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
             error: str | None = None):
     licencia = o404(db, Licencia, id_)
     historial = svc.historial_asignaciones(db, id_)
-    unidades = [{"a": a, "precinto": precintos_svc.vigente(db, a.equipo_id) if a.equipo_id else None}
+    unidades = [{"a": a, "precinto": precintos_svc.ultimo(db, a.equipo_id) if a.equipo_id else None}
                 for a in asignaciones.unidades_vigentes(db, id_)]
     return render(request, "licencias/detalle.html", usuario, licencia=licencia, seccion="licencias",
                   titulares=svc.historial_titulares(db, id_), asignaciones=historial, unidades=unidades,

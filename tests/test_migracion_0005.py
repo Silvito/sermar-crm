@@ -63,7 +63,7 @@ def base(sistema):
             a = asignaciones.cambiar(db, lic, vehiculo_id=v.id, equipo_id=e.id, fecha="2024-01-01", actor=admin,
                                      precinto_numero=f"80000{n}", agregar=True)
             o = ordenes.crear(db, {"tipo": "cambio_tarifa", "unidad": str(a.id)}, admin)
-            ordenes.registrar_cambio_precinto(db, o, f"81000{n}", None, None, admin)
+            ordenes.registrar_cambio_precinto(db, o, f"81000{n}", admin)
     # Estas pruebas son de la 0005: se fija esa revisión como destino (las migraciones posteriores no cuentan).
     command.downgrade(_config(), "0005")
     head = _esquema()

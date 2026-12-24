@@ -220,10 +220,10 @@ def test_cambio_de_tarifa_exige_precinto_nuevo_para_entregar(db, admin):
     with pytest.raises(ErrorValidacion, match="precinto nuevo"):
         ordenes.cambiar_estado(db, o, "entregado", admin)
     assert not o.cerrada
-    p = ordenes.registrar_cambio_precinto(db, o, "101", HOY, None, admin)
-    assert p.orden_id == o.id and p.motivo == "Cambio de tarifa"
+    p = ordenes.registrar_cambio_precinto(db, o, "101", admin)
+    assert p.orden_id == o.id and p.motivo == f"Orden {o.numero}"
     ordenes.cambiar_estado(db, o, "entregado", admin)
-    assert [x.numero for x in equipos.historial_precintos(db, e.id)] == ["101", "100"]
+    assert [x.numero for x in db.scalars(select(Precinto).where(Precinto.equipo_id == e.id))] == ["101"]
 
 
 def test_instalacion_desde_la_orden_registra_asignacion_y_precinto(db, admin):
@@ -233,8 +233,6 @@ def test_instalacion_desde_la_orden_registra_asignacion_y_precinto(db, admin):
     o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "instalacion"}, admin)
     faltan = ordenes.faltantes_para_entregar(db, o)
     assert len(faltan) == 2
-    with pytest.raises(ErrorValidacion):
-        ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin)  # sin precinto
     nueva = ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin, precinto_numero="900")
     assert nueva.orden_id == o.id and o.equipo_id == e.id and ordenes.faltantes_para_entregar(db, o) == []
     assert db.scalar(select(Precinto).where(Precinto.orden_id == o.id)).numero == "900"

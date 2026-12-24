@@ -11,7 +11,7 @@
   <div><dt>Licencia</dt><dd>{{ m.chapa(o.licencia.numero, href='/licencias/' ~ o.licencia_id) if o.licencia else '—' }}</dd></div>
   <div><dt>Vehículo</dt><dd>{{ m.chapa(o.vehiculo.patente, href='/vehiculos/' ~ o.vehiculo_id) if o.vehiculo else '—' }}</dd></div>
   <div><dt>Taxímetro</dt><dd>{{ m.chapa(o.equipo.id_reloj, 'reloj', '/equipos/' ~ o.equipo_id) if o.equipo else '—' }}</dd></div>
-  <div><dt>Precinto vigente</dt><dd>{{ m.chapa(precinto_vigente.numero) if precinto_vigente else '—' }}</dd></div>
+  <div><dt>Último precinto</dt><dd>{{ m.chapa(ultimo_precinto.numero) if ultimo_precinto else '—' }}</dd></div>
   <div><dt>Total de la orden</dt><dd>{{ pesos(saldo.total) }} <span class="sub">(suma de los renglones)</span></dd></div>
   {% if presupuestos_vinculados %}<div><dt>Presupuestado</dt><dd>{% for p in presupuestos_vinculados %}<a href="/presupuestos/{{ p.id }}">{{ p.numero }}</a> {{ pesos(p.total_centavos) }} ({{ p.estado }}){{ '; ' if not loop.last }}{% endfor %}</dd></div>{% endif %}
   <div><dt>Pagado</dt><dd>{{ pesos(saldo.pagado) }}</dd></div>
@@ -49,17 +49,17 @@
     <button class="boton" type="submit">Guardar</button></form></details>
 {% endif %}
 {% if not o.cerrada %}
-{% if o.equipo_id %}<details class="plegable" {{ 'open' if faltan }}><summary>Registrar precinto nuevo (cambio de tarifa / instalación)</summary>
+{% if o.equipo_id %}<details class="plegable"><summary>Actualizar precinto (opcional)</summary>
   <form method="post" action="/ordenes/{{ o.id }}/precinto">{{ m.csrf(request) }}<div class="cuadricula">
-    {{ m.campo("numero", "Número de precinto nuevo", {}, requerido=true) }}{{ m.campo("fecha", "Fecha", {}, "date") }}{{ m.campo("motivo", "Motivo", {}, ayuda="Vacío = según el tipo de orden") }}</div>
-    <button class="boton" type="submit">Registrar precinto</button></form></details>{% endif %}
+    {{ m.campo("numero", "Número de precinto", {}, requerido=true) }}{{ m.campo("fecha", "Fecha", {}, "date", ayuda="Vacía = hoy") }}</div>
+    <button class="boton" type="submit">Guardar precinto</button></form></details>{% endif %}
 {% if o.licencia_id %}<details class="plegable" {{ 'open' if faltan }}><summary>Registrar cambio de vehículo / taxímetro en la licencia</summary>
   <form method="post" action="/ordenes/{{ o.id }}/asignacion">{{ m.csrf(request) }}<div class="cuadricula">
     <label class="campo">Qué se modifica <select name="asignacion_id"><option value="">La unidad de esta orden (vehículo/taxímetro)</option>
       {% for u in unidades %}<option value="{{ u.id }}">Unidad: {{ u.vehiculo.patente if u.vehiculo else 'sin vehículo' }} / {{ u.equipo.id_reloj if u.equipo else 'sin taxímetro' }}</option>{% endfor %}<option value="nueva">Agregar una unidad nueva a la licencia</option></select></label>
     <label class="campo">Vehículo <select name="vehiculo_id"><option value="">— Sin vehículo —</option>{% for v in vehiculos_op %}<option value="{{ v.id }}" {{ 'selected' if o.vehiculo_id == v.id }}>{{ v.patente or ('Vehículo ' ~ v.id) }} {{ v.marca or '' }}</option>{% endfor %}</select></label>
     <label class="campo">Taxímetro <select name="equipo_id"><option value="">— Sin taxímetro —</option>{% for e in equipos_op %}<option value="{{ e.id }}" {{ 'selected' if o.equipo_id == e.id }}>{{ e.id_reloj or ('Equipo ' ~ e.id) }} {{ e.marca or '' }}</option>{% endfor %}</select></label>
-    {{ m.campo("fecha", "Fecha", {}, "date") }}{{ m.campo("precinto", "Precinto nuevo", {}, ayuda="Obligatorio si entra un taxímetro nuevo") }}
+    {{ m.campo("fecha", "Fecha", {}, "date") }}{{ m.campo("precinto", "Precinto", {}, ayuda="Opcional") }}
     {% if usuario.es_admin %}{{ m.campo("motivo_excepcion", "Motivo de excepción (admin)", {}) }}{% endif %}</div>
     <button class="boton" type="submit" data-confirmar="¿Registrar el cambio en la licencia?">Registrar cambio</button></form></details>{% endif %}
 {% endif %}

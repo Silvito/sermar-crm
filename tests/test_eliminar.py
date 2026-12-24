@@ -104,19 +104,14 @@ def test_se_conserva_el_historial_tecnico_pero_sin_orden(db, admin):
     o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "instalacion"}, admin)
     ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=v.id, equipo_id=e.id, fecha=ANTES, actor=admin, precinto_numero="P1")
     o2 = ordenes.crear(db, {"licencia_id": l.id, "tipo": "cambio_tarifa"}, admin)
-    ordenes.registrar_cambio_precinto(db, o2, "P2", None, None, admin)
+    ordenes.registrar_cambio_precinto(db, o2, "P2", admin)
     ordenes.eliminar(db, o, admin)
     ordenes.eliminar(db, o2, admin)
-    precintos = db.scalars(select(Precinto).where(Precinto.equipo_id == e.id)).all()
-    assert {p.numero for p in precintos} == {"P1", "P2"} and all(p.orden_id is None for p in precintos)   # el precinto sigue
+    (p,) = db.scalars(select(Precinto).where(Precinto.equipo_id == e.id)).all()
+    assert p.numero == "P2" and p.orden_id is None                         # el último precinto sigue
     asig = db.scalars(select(Asignacion).where(Asignacion.licencia_id == l.id)).all()
     assert asig and all(a.orden_id is None and a.orden_fin_id is None for a in asig)
-    assert precintos[-1].numero in ("P1", "P2") and precintos_vigente_ok(db, e.id)
     sin_referencias_rotas(db)
-
-
-def precintos_vigente_ok(db, equipo_id):
-    return len(db.scalars(select(Precinto).where(Precinto.equipo_id == equipo_id, Precinto.fecha_retiro.is_(None))).all()) == 1
 
 
 def test_presupuestos_y_compraventas_vinculados_quedan_sin_orden(db, admin):

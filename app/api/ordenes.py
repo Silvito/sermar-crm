@@ -117,7 +117,7 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
                                            and (not p.orden_id or p.orden_id == id_)] if not o.items and not o.cerrada else []),
                   adjuntos=adjuntos.listar(db, "orden", id_),
                   estados=EstadoOrden.TODOS, formas=FormaPago.TODOS,
-                  tipos_pago=TipoPago.TODOS, precinto_vigente=_precinto(db, o), **opciones(db),
+                  tipos_pago=TipoPago.TODOS, ultimo_precinto=_precinto(db, o), **opciones(db),
                   **_contexto_unidades(db, o.entidad_id, _unidad_actual(db, o)),
                   **_contexto_licencia(db, o.licencia.numero if o.licencia else "", _unidad_actual(db, o)),
                   unidades=asignaciones.unidades_vigentes(db, o.licencia_id) if o.licencia_id else [],
@@ -134,7 +134,7 @@ def _unidad_actual(db, o) -> str:
 
 def _precinto(db, o):
     from app.services import precintos
-    return precintos.vigente(db, o.equipo_id) if o.equipo_id else None
+    return precintos.ultimo(db, o.equipo_id) if o.equipo_id else None
 
 
 @router.get("/{id_}/imprimir")
@@ -190,9 +190,9 @@ def quitar_item(id_: int, item_id: int, request: Request, db: Session = Depends(
 def precinto(id_: int, request: Request, datos: dict = Depends(form_datos), db: Session = Depends(get_db),
              usuario: Usuario = Depends(usuario_actual)):
     o = o404(db, OrdenTrabajo, id_)
-    r, *_ = ejecutar(request, db, lambda: svc.registrar_cambio_precinto(db, o, datos.get("numero"), datos.get("fecha"),
-                                                                       datos.get("motivo"), usuario),
-                     "Precinto nuevo registrado; el anterior quedó en el historial.", f"/ordenes/{id_}")
+    r, *_ = ejecutar(request, db, lambda: svc.registrar_cambio_precinto(db, o, datos.get("numero"), usuario,
+                                                                       datos.get("fecha")),
+                     "Precinto guardado.", f"/ordenes/{id_}")
     return r
 
 
