@@ -12,5 +12,5 @@ rem desaparece mientras corre.
   )
   echo.
   pause
-  exit /b
+  exit
 )

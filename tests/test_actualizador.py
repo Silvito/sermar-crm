@@ -274,6 +274,19 @@ def test_volver_atras_restaura_el_backup_correcto(taller):
     assert "TERMINÓ BIEN" in taller.correr("primera-vez", "SI\n")[1] and taller.version() != "0.7.0"   # y se puede de nuevo
 
 
+def test_volver_atras_de_a_una_version(taller):
+    taller.primera_vez()
+    intermedia = taller.commit
+    taller.abrir_sermar()
+    taller.publicar("docs/novedad.md", "nuevo\n")
+    assert taller.correr("actualizar", "SI\n")[0] == 0
+    codigo, salida = taller.correr("volver", "VOLVER\n")
+    assert codigo == 0 and "La base no cambió" in salida and taller.commit == intermedia
+    codigo, salida = taller.correr("volver", "VOLVER\n")
+    assert codigo == 0 and "SE PIERDE" in salida and taller.version() == "0.7.0"
+    assert taller.sql("SELECT version_num FROM alembic_version") == [("0007",)]
+
+
 def test_volver_atras_sin_haber_abierto_conserva_la_base(taller):
     taller.primera_vez()
     taller.sql("UPDATE equipos SET observaciones = 'x'")

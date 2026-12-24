@@ -270,7 +270,8 @@ def actualizar(inst: Instalacion) -> None:
     ficha_previa = inst.ficha.read_text(encoding="utf-8") if inst.ficha.is_file() else None
     inst.guardar_ficha({"desde": viejo, "desde_version": v_viejo, "hasta": nuevo, "hasta_version": v_nuevo,
                         "backup": copia["ruta"], "revision": copia["revision"],
-                        "fecha": datetime.now().isoformat(timespec="seconds")})
+                        "fecha": datetime.now().isoformat(timespec="seconds"),
+                        "anterior": json.loads(ficha_previa) if ficha_previa else None})     # para volver de a un paso
     try:
         inst.git("merge", "--ff-only", "--quiet", nuevo)
         print("4/4  Comprobando…")
@@ -352,7 +353,10 @@ def volver(inst: Instalacion) -> None:
         _deshacer(inst, actual, ficha["hasta_version"], exc)
         raise Detener(f"No se pudo volver atrás; SERMAR sigue en la versión {ficha['hasta_version']}.\n"
                       f"  Backup de los datos de recién: {seguridad['ruta']}\n  Detalle: {exc}") from exc
-    inst.ficha.unlink(missing_ok=True)
+    if (ficha.get("anterior") or {}).get("hasta") == destino:
+        inst.guardar_ficha(ficha["anterior"])
+    else:
+        inst.ficha.unlink(missing_ok=True)
     inst.anotar(f"VUELTA ATRÁS TERMINADA: versión {version}, commit {destino}"
                 + (f", restaurado {backup}" if restaurar else ", sin tocar la base"))
     print(f"\nTERMINÓ BIEN: SERMAR volvió a la versión {version}. Ya puede abrir run.bat.")
