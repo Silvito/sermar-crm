@@ -10,7 +10,9 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 ## Estado actual (actualizado el 23/12/2026)
 
 - **Versión:** `0.7.0` (`APP_VERSION` en `app/core/config.py`), **ya integrada en `main` y publicada en `origin/main`**.
-  `main`, `origin/main` y la rama `certificados-precintado` apuntan al mismo commit (`085bb9c`).
+  El código de `main` es el del commit `085bb9c` (donde sigue la rama `certificados-precintado`); los commits
+  posteriores en `main` son merges de pull requests **solo de documentación** (el primero, PR #1, el 23/12/2026).
+  Ver el commit actual con `git log -1 main`.
 - **Módulos incorporados después del Bloque 1:** Tarifadas y certificados (`0.5.0`), Recepción digital con
   Tailscale Funnel (`0.6.0`) y Certificados de precintado (`0.7.0`). Detalle en `PROJECT_HANDOFF.md` §3.1 y §3.10;
   certificados de precintado en `README.md` y `docs/reglas_de_negocio.md`.
