@@ -1,4 +1,7 @@
-"""Certificados de precintado (CP-AAAA-0001).
+"""Certificados de precintado (CP-AAAA-0001). Módulo RETIRADO en la 0.8.0.
+
+Solo queda el modelo: la tabla y sus filas se conservan, sin pantallas ni servicios que las usen. Lo que sigue describe
+cómo funcionaba.
 
 Un certificado se emite solamente con un precinto nuevo:
   - rotura_precinto: se coloca en el momento un precinto nuevo (el anterior se retira y queda en el historial);

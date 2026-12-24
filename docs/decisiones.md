@@ -15,7 +15,21 @@
 | 11 | Backup local + externo configurable | `app/services/backup.py` |
 | 12 | Excel: original intacto, copia de trabajo | Etapa 3 |
 
-## Tarifadas y certificados (17/11/2026)
+## Simplificación de precintos, certificados y órdenes (24/12/2026, versión 0.8.0)
+Reemplaza las decisiones anteriores que la contradigan; esas quedan más abajo como antecedente.
+
+| Tema | Decisión | Estado |
+|---|---|---|
+| Precintos | Solo importa el último número de cada reloj: una fila en uso que se sobrescribe; números repetidos permitidos; ningún trabajo exige precinto. Los precintos históricos ya cargados se conservan «por ahora» | **Usuario** |
+| Tipos de orden | Reparación (por defecto), Diagnóstico y Nueva instalación. Las órdenes viejas conservan su tipo | **Usuario** |
+| Entrega | Sin exigencias técnicas; el presupuesto aprobado sin cargar avisa, no bloquea | **Usuario** |
+| Cliente | Sigue siendo obligatorio en la orden; licencia, vehículo y taxímetro son opcionales | **Usuario** |
+| Recepción digital | Genera la orden con tipo Reparación por defecto. Los textos públicos y el aviso de privacidad no se tocaron | **Usuario** |
+| Tarifadas y Certificados de precintado | Se retiran los módulos; se conservan tablas y filas; la `0008` quita los tres triggers sobre `ordenes_trabajo` | **Usuario** |
+| Certificado | Rápido, desde la orden: prellenado, editable, sin validaciones, estados ni versiones; número de la orden; copia opcional como adjunto; mismo diseño de PDF | **Usuario** |
+| `CHECK` de tipos de orden | No cambia: la base acepta los 11 tipos y el servicio solo los 3 nuevos (evita recrear `ordenes_trabajo`) | Agente |
+
+## Tarifadas y certificados (17/11/2026) — módulo retirado en la 0.8.0
 | Tema | Decisión | Estado |
 |---|---|---|
 | Modelo del certificado | El del usuario (documento Word original, que queda solo en la PC y no se versiona porque tiene datos del taller y metadatos personales), sin tarifa aplicada, sin homologación INTI/fabricante, sin firma del titular ni firma digital; un único bloque de firma del responsable técnico y sello del taller, sin nombre de firmante | **Usuario** |
@@ -31,7 +45,7 @@
 | Generador de PDF | Propio, sin dependencias nuevas (fuentes estándar del PDF), tamaño A4 (el modelo original era Carta) | Agente |
 | PDF guardado | Dentro de la base (columna `certificados.pdf`): atómico con el resto y viaja en los backups | Agente |
 
-## Certificados de precintado (19/11/2026, versión 0.7.0)
+## Certificados de precintado (19/11/2026, versión 0.7.0) — módulo retirado en la 0.8.0
 | Tema | Decisión | Estado |
 |---|---|---|
 | Módulo | Independiente de las tarifadas y de las órdenes de trabajo; tabla nueva `certificados_precinto` (no se modifica `certificados`) | **Usuario** |
@@ -68,8 +82,8 @@
 | Correcciones de auditoría (18/11/2026; A1, A2 y M3 reemplazadas el mismo día, ver «Tailscale Funnel») | ~~A1: no se lee YAML del usuario (se genera la configuración y se verifica la efectiva en vivo; sin dependencias nuevas).~~ ~~A2: solo el cloudflared de Archivos de programa con firma Authenticode válida de «Cloudflare, Inc.»~~; se eliminaron los ajustes `recepcion_tunel_exe`, `recepcion_tunel_config` y `recepcion_cabecera_ip`; el túnel simulado de las pruebas se inyecta solo desde código de pruebas. A3/M1: mutex, evento y Job Object con nombre; sin cierres por PID. M2: puertos validados al guardar y al usar. ~~M3: IP solo de `CF-Connecting-IP` válida~~. **Vigente hoy:** A1, A2 y M3 eran de Cloudflare Tunnel, que se eliminó. Rige la política de la fila «Tailscale Funnel»: solo el `tailscale.exe` oficial con firma válida de «Tailscale Inc.», sin ajustes para usar otro ejecutable; la publicación se verifica con el estado de Funnel, no con un YAML; IP del visitante solo de `X-Forwarded-For` con `Tailscale-Funnel-Request: ?1`. Siguen vigentes A3/M1, M2 y que el Tailscale simulado se inyecte solo desde código de pruebas | Pedido del usuario (auditoría independiente) |
 
 ## Aclaraciones posteriores
-- **Precintos:** un taxímetro lleva un solo precinto a la vez; cada cambio de tarifa o instalación nueva retira el anterior y registra otro (`uq_precintos_vigente`).
+- **Precintos** *(reemplazada en la 0.8.0)***:** un taxímetro lleva un solo precinto a la vez; cada cambio de tarifa o instalación nueva retira el anterior y registra otro (`uq_precintos_vigente`).
 - **Propiedad de los taxímetros:** el dueño es el titular de la licencia donde está instalado (decisión del taller). Se aplicó a los equipos importados y se mantiene en cada instalación y cambio de titular.
 - **Cantidades:** enteras (unidades). Si hiciera falta vender por metro, se amplía.
-- **Entrega de órdenes:** se exigen los registros técnicos según el tipo de trabajo (precinto, asignación).
+- **Entrega de órdenes** *(reemplazada en la 0.8.0: no se exige nada)***:** se exigen los registros técnicos según el tipo de trabajo (precinto, asignación).
 - **Varias unidades por licencia (aclaración posterior):** un titular puede tener varios vehículos y taxímetros en servicio al mismo tiempo, tanto en distintas licencias como dentro de una misma licencia. Se relajó la restricción «una asignación vigente por licencia»; las demás protecciones se mantienen.

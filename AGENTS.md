@@ -7,18 +7,25 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 > `CLAUDE.md` y `AGENTS.md` tienen **el mismo contenido** (uno lo lee Claude Code y el otro los demás agentes).
 > Si se cambia uno, cambiar el otro igual.
 
-## Estado actual (actualizado el 23/12/2026)
+## Estado actual (actualizado el 24/12/2026)
 
-- **Versión:** `0.7.0` (`APP_VERSION` en `app/core/config.py`), **ya integrada en `main` y publicada en `origin/main`**.
+- **Versión en desarrollo:** `0.8.0`, en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`), **sin
+  integrar en `main` ni publicar**. Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
+  Diagnóstico y Nueva instalación; entrega sin exigencias) y certificados (formulario rápido desde la orden). **Retira**
+  Tarifadas y Certificados de precintado, conservando sus tablas y filas.
+- **Versión en `main`:** `0.7.0` (`APP_VERSION` en `app/core/config.py`), **ya integrada en `main` y publicada en `origin/main`**.
   El código de `main` es el del commit `085bb9c` (donde sigue la rama `certificados-precintado`); los commits
   posteriores en `main` son merges de pull requests **solo de documentación** (el primero, PR #1, el 23/12/2026).
   Ver el commit actual con `git log -1 main`.
 - **Módulos incorporados después del Bloque 1:** Tarifadas y certificados (`0.5.0`), Recepción digital con
   Tailscale Funnel (`0.6.0`) y Certificados de precintado (`0.7.0`). Detalle en `PROJECT_HANDOFF.md` §3.1 y §3.10;
   certificados de precintado en `README.md` y `docs/reglas_de_negocio.md`.
-- **Migraciones:** `0001` a `0007` en `main`; la base de esta copia de desarrollo está en `0007`. La notebook del taller
-  ya aplicó la `0006` (lo informó el usuario); la `0007` (certificados de precintado) **no** está aplicada en la notebook.
-- **Pruebas de referencia:** **786 aprobadas y 1 omitida** (787 pruebas), en unos **9 minutos** (último resultado
+- **Migraciones:** `0001` a `0007` en `main` y `0008` (quita los triggers `trg_ordenes_tarifada_*`) en la rama de la `0.8.0`.
+  **`run.bat` con la `0.8.0` aplica la `0008` sola** (con backup previo): no iniciarlo en esta copia sin
+  autorización. La base de esta copia de desarrollo está en `0007`. La notebook del taller ya aplicó la `0006` (lo informó el usuario); la `0007` (certificados de precintado) **no** está aplicada en la notebook.
+- **Pruebas de referencia de la `0.8.0`:** **697 aprobadas y 2 omitidas** (699 pruebas; 24/12/2026, en esta copia, **sin Tailscale
+  instalado**). Son 88 menos que en `0.7.0`: se fueron las 139 de los módulos retirados y se agregaron 51.
+- **Pruebas de referencia de `main` (`0.7.0`):** **786 aprobadas y 1 omitida** (787 pruebas), en unos **9 minutos** (último resultado
   verificado: 23/12/2026, Windows 11, Python 3.11.9, sobre `085bb9c`: vale igual para `main` y `certificados-precintado`).
   Es una referencia y cambia cuando se agregan pruebas: si da otro número, averiguar por qué antes de seguir. La
   omitida es la comparación opcional con una lista local de datos reales (`tests/test_higiene_datos.py`). En una PC
@@ -69,8 +76,8 @@ Son **dos procesos independientes**:
 1. Leer **`PROJECT_HANDOFF.md`** («Informe técnico de continuidad») completo: estado, decisiones, riesgos y plan.
    Es la fuente de verdad.
 2. Leer `README.md`, `docs/reglas_de_negocio.md` y `docs/decisiones.md`.
-3. Ejecutar `.venv\Scripts\python.exe -m pytest` y comparar con la referencia de «Estado actual» (786 aprobadas y
-   1 omitida).
+3. Ejecutar `.venv\Scripts\python.exe -m pytest` y comparar con la referencia de «Estado actual» (según la
+   versión de la rama).
 4. Confirmar `git status` limpio y que `main` coincide con `origin/main`.
 
 ## Estado de las tareas
@@ -83,9 +90,10 @@ Son **dos procesos independientes**:
   que la CSP bloquea; el usuario no recuerda si se corrigió antes. No afirmar que está corregido. Ver informe §4.2.
 - **Tarifadas y certificados (`0.5.0`) y Recepción digital con Tailscale Funnel (`0.6.0`): COMPLETADAS**, probadas en
   desarrollo y en la notebook del taller según el usuario.
-- **Certificados de precintado (`0.7.0`): IMPLEMENTADO e integrado en `main`**, con pruebas
-  (`tests/test_certificados_precinto.py`, 33). Falta la verificación manual en navegador y del PDF impreso, y llevarlo
-  a la notebook del taller (allí la `0007` no está aplicada; procedimiento abajo).
+- **Certificados de precintado (`0.7.0`):** integrado en `main`, nunca llevado a la notebook. **Retirado en la `0.8.0`**,
+  igual que Tarifadas.
+- **Simplificación (`0.8.0`): IMPLEMENTADA en su rama**, con pruebas. Falta la verificación manual en navegador y del PDF
+  impreso, integrarla en `main` y llevarla a la notebook (allí no están aplicadas la `0007` ni la `0008`).
 - **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.
@@ -109,9 +117,11 @@ se actualiza por **copia selectiva de carpetas**.
 
 - La lógica de negocio va en `app/services/`; las rutas (`app/api/`) solo reciben y responden.
 - **Dinero en centavos enteros.** Nunca `float`.
-- **No borrar datos**: se cierran períodos (`fecha_fin`) o se anula con motivo. Única excepción: eliminar órdenes y presupuestos (solo administradores, con confirmación).
+- **No borrar datos**: se cierran períodos (`fecha_fin`) o se anula con motivo. Excepciones: eliminar órdenes y presupuestos (solo administradores, con confirmación) y el último precinto de cada
+  reloj, que se sobrescribe (`0.8.0`; los precintos históricos se conservan). Tampoco borrar las tablas ni filas de los
+  módulos retirados.
 - «Vigente» = `fecha_fin IS NULL`. Fecha `NULL` = desconocida; **no se inventan datos**.
-- **No editar migraciones ya aplicadas** (`migrations/versions/0001`–`0006`): crear una nueva. Probarla sobre una
+- **No editar migraciones ya aplicadas** (`migrations/versions/0001`–`0007`; tampoco la `0008` una vez aplicada): crear una nueva. Probarla sobre una
   **base poblada**: una copia temporal fuera del proyecto, o la base de esta copia de desarrollo después de un backup.
 - No versionar ni compartir `data/`, `.env`, `data/config/secret.key`, `data/config/settings.json`,
   `data/config/taller.json`, `docs/CERTIFICADO_MODELO.doc` ni `Clientes*.xlsx` (`.gitignore` los excluye;

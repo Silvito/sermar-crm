@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | **Fecha del informe** | 10/11/2026 (redacción original) |
-| **Última actualización** | **23/12/2026**: alineación de la documentación con el repositorio (solo documentación): `0.7.0` ya está integrada en `main` = `origin/main` = `certificados-precintado` (`085bb9c`); suite verificada: 786 aprobadas y 1 omitida (§3.7, §3.9). **19/11/2026 (tarde)**: Certificados de precintado (`0.7.0`, migración `0007`), desarrollados en la rama `certificados-precintado` e integrados en `main` el mismo día por *fast-forward* (§3.1, §3.9). **19/11/2026**: Tarifadas y certificados (`0.5.0`), Recepción digital con Tailscale Funnel (`0.6.0`), migraciones `0005`–`0006`, integración de `recepcion-digital` en `main` (§3.9, §3.10). *Antecedente:* 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo; 17/11/2026: rama `tarifadas-certificados` (estado preservado en el commit `3d0f323`) |
-| **Versión de la aplicación** | `0.7.0` en `main` = `origin/main` = `certificados-precintado` (`APP_VERSION` en `app/core/config.py`). *Antecedentes:* `0.4.5` (10/11/2026), `0.5.0` (Tarifadas, 17/11/2026), `0.6.0` (Recepción digital; fue la versión de `main` hasta la integración de `0.7.0`, 19/11/2026) |
+| **Última actualización** | **24/12/2026**: `0.8.0`, simplificación de precintos, certificados y órdenes (migración `0008`), en la rama `simplificacion-precintos-certificados-ordenes`, **sin integrar en `main` ni publicar** (§3.1, §7.1). **23/12/2026**: alineación de la documentación con el repositorio (solo documentación): `0.7.0` ya está integrada en `main` = `origin/main` = `certificados-precintado` (`085bb9c`); suite verificada: 786 aprobadas y 1 omitida (§3.7, §3.9). **19/11/2026 (tarde)**: Certificados de precintado (`0.7.0`, migración `0007`), desarrollados en la rama `certificados-precintado` e integrados en `main` el mismo día por *fast-forward* (§3.1, §3.9). **19/11/2026**: Tarifadas y certificados (`0.5.0`), Recepción digital con Tailscale Funnel (`0.6.0`), migraciones `0005`–`0006`, integración de `recepcion-digital` en `main` (§3.9, §3.10). *Antecedente:* 11/11/2026: entorno nuevo `H:\SERMAR-LIMPIO`, repositorio Git, T0 completada, decisiones del entorno de desarrollo; 17/11/2026: rama `tarifadas-certificados` (estado preservado en el commit `3d0f323`) |
+| **Versión de la aplicación** | `0.8.0` en la rama `simplificacion-precintos-certificados-ordenes`; `0.7.0` en `main` = `origin/main` = `certificados-precintado` (`APP_VERSION` en `app/core/config.py`). *Antecedentes:* `0.4.5` (10/11/2026), `0.5.0` (Tarifadas, 17/11/2026), `0.6.0` (Recepción digital; fue la versión de `main` hasta la integración de `0.7.0`, 19/11/2026) |
 | **Carpeta de trabajo** | `H:\SERMAR-LIMPIO` (copia de desarrollo). La carpeta anterior `H:\SERMAR` fue eliminada |
 | **Repositorio** | Git, remoto `origin` (GitHub). Al 23/12/2026: el código de `main` = `origin/main` es el de `085bb9c` (*feat: agregar certificados de precintado*, `0.7.0`), donde sigue `certificados-precintado`; después solo se agregaron a `main` merges de pull requests de documentación (PR #1, merge `50d963c`, 23/12/2026). Commit actual: `git log -1 main` (§3.9). *Antecedentes:* el 19/11/2026 `recepcion-digital` se integró en `main` por *fast-forward* en `f23d8cc` y, tras un commit de documentación, `main` = `origin/main` = `0371b6b`; antes de esa integración, `main` estaba en `a43c1c2` (Tarifadas integrada) |
 | **Último paquete `.zip` entregado** (antecedente) | `SERMAR_eliminar.zip`. Desde la versión en Git, el código vive en el repositorio |
-| **Estado de las pruebas** | 787 pruebas automatizadas: **786 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`), en unos **9 minutos**, con 1 aviso `StarletteDeprecationWarning` (P11). Vale para `main` y `certificados-precintado` (mismo código: `085bb9c`; los commits posteriores de `main` son solo documentación). Último resultado verificado: **23/12/2026**, Windows 11, Python 3.11.9, entorno `.venv` de `H:\SERMAR-LIMPIO`. Es una referencia: cambia al agregar pruebas. En una PC **sin Tailscale instalado** se omite además `tests/test_tailscale_funnel.py::test_programa_oficial_instalado_se_acepta` (solo lee la firma del programa instalado) y el resultado es **785 aprobadas y 2 omitidas** (así dio el 23/12/2026 en una corrida en esta copia sin Tailscale en *Archivos de programa*). Antecedentes: 786 y 1 el 19/11/2026 en la rama `certificados-precintado`; 753 y 1 (754 pruebas) el 19/11/2026 en `recepcion-digital`, cuando `main` estaba en `0.6.0`; 392 aprobadas y 1 omitida el 17/11/2026 (rama `tarifadas-certificados`); 269 y 1 el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
+| **Estado de las pruebas** | **`0.8.0` (24/12/2026): 699 pruebas: 697 aprobadas y 2 omitidas.** *Antecedente, `0.7.0`:* 787 pruebas automatizadas: **786 aprobadas y 1 omitida** (la verificación opcional con lista local de `tests/test_higiene_datos.py`), en unos **9 minutos**, con 1 aviso `StarletteDeprecationWarning` (P11). Vale para `main` y `certificados-precintado` (mismo código: `085bb9c`; los commits posteriores de `main` son solo documentación). Último resultado verificado: **23/12/2026**, Windows 11, Python 3.11.9, entorno `.venv` de `H:\SERMAR-LIMPIO`. Es una referencia: cambia al agregar pruebas. En una PC **sin Tailscale instalado** se omite además `tests/test_tailscale_funnel.py::test_programa_oficial_instalado_se_acepta` (solo lee la firma del programa instalado) y el resultado es **785 aprobadas y 2 omitidas** (así dio el 23/12/2026 en una corrida en esta copia sin Tailscale en *Archivos de programa*). Antecedentes: 786 y 1 el 19/11/2026 en la rama `certificados-precintado`; 753 y 1 (754 pruebas) el 19/11/2026 en `recepcion-digital`, cuando `main` estaba en `0.6.0`; 392 aprobadas y 1 omitida el 17/11/2026 (rama `tarifadas-certificados`); 269 y 1 el 11/11/2026 en `main`; antes del saneamiento de privacidad eran 265 pruebas en Linux, Python 3.12.3 |
 | **Origen de este documento** | Análisis del historial completo de la conversación de desarrollo y relevamiento del código (comandos de solo lectura). No se modificó código para generarlo. La actualización del 11/11/2026 agrega lo verificado en el entorno nuevo y las decisiones del usuario sobre ese entorno. La del 19/11/2026 agrega Tarifadas, Recepción digital y Tailscale Funnel, a partir del código, `README.md`, `docs/` y lo que informó el usuario sobre la notebook del taller. La del 23/12/2026 alinea el estado con el repositorio (Git, pruebas, rutas y esquema), sin cambios de código |
 | **Idioma del proyecto** | Español (código, nombres de tablas, mensajes y documentación) |
 
@@ -38,8 +38,9 @@ Las pruebas automatizadas usan `TestClient` de Starlette: **no ejecutan JavaScri
 7. **Resuelto (T0):** el proyecto está en Git, con el historial saneado y publicado en `origin` (GitHub). Ver §3.9.
 8. Nunca se ejecutó el sistema en un navegador real durante el desarrollo (el agente anterior no tenía uno). La apariencia, el diseño responsive, la impresión y las interacciones HTMX son **[?]** salvo lo que el usuario confirmó.
 9. Hay reglas de negocio **críticas** codificadas y protegidas por pruebas (§1.4). No relajarlas para avanzar más rápido.
-10. Nunca editar migraciones ya aplicadas (`0001`–`0006`). Los datos de **esta copia de desarrollo** (`H:\SERMAR-LIMPIO\data`) se pueden usar para pruebas; la base de la notebook del taller no se toca desde acá y **nunca se le copian datos de desarrollo**.
+10. Nunca editar migraciones ya aplicadas (`0001`–`0007`). Los datos de **esta copia de desarrollo** (`H:\SERMAR-LIMPIO\data`) se pueden usar para pruebas; la base de la notebook del taller no se toca desde acá y **nunca se le copian datos de desarrollo**.
 11. **Después del Bloque 1 se agregaron dos módulos** pedidos por el usuario (no estaban en la especificación original): **Tarifadas y certificados** (`0.5.0`: campañas de cambio de tarifa, certificado PDF, WhatsApp asistido) y **Recepción digital por QR** (`0.6.0`: formulario público para celular, panel interno «Recepciones», publicación con **Tailscale Funnel**). Ambos están probados en desarrollo y, según el usuario, en la notebook del taller (acceso externo, envío de recepciones, cierre y reinicio del servicio). Ver §3.1 y §3.10. Después se agregó un tercero, **Certificados de precintado** (`0.7.0`, migración `0007`), ya integrado en `main`: tiene pruebas automáticas, pero falta la verificación manual en navegador y del PDF impreso, y la `0007` **no está aplicada** en la notebook del taller.
+    **En la `0.8.0` se retiraron** Tarifadas y Certificados de precintado (se conservan sus tablas y filas) y los reemplaza un certificado rápido desde la orden; los precintos y la entrega de órdenes se simplificaron (§1.4.5, §1.4.7).
 12. **El CRM sigue sin exponerse a Internet** (puerto 8000, red local). Lo único público es el formulario de la recepción, que escucha en `127.0.0.1:8001` y publica Tailscale Funnel. Nunca publicar el 8000 ni usar `tailscale funnel reset` (§3.10).
 
 ---
@@ -133,11 +134,11 @@ El texto completo y la ubicación en el código de cada regla están en `docs/re
 - **El dueño de un taxímetro instalado es el titular de la licencia.** Al instalarlo sin dueño se le asigna el titular; si el titular cambia, el equipo lo acompaña (todos los equipos de todas las unidades); si el dueño real es otro (p. ej. una venta pendiente de registrar) se **respeta** y se crea el aviso `propietario_distinto` (Servicio: `propiedad.py`, `asignaciones.py`, `licencias.cambiar_titular`).
 - Los períodos de asignación no se superponen y no hay fechas futuras (Servicio).
 
-#### 1.4.5 Precintos
-- **Un taxímetro lleva un solo precinto vigente** (BD: `uq_precintos_vigente`).
-- **Cada cambio de tarifa y cada instalación nueva exige un precinto nuevo.** El anterior se retira (`fecha_retiro`), no se borra.
-- Cada número de precinto se usa **una sola vez** (Servicio: `precintos.validar_numero_nuevo`; no hay restricción UNIQUE en BD porque el Excel real podía traer repetidos).
-- Al retirar un taxímetro de una unidad, su precinto se cierra con motivo «Desinstalación».
+#### 1.4.5 Precintos (reglas de la `0.8.0`)
+- **De cada taxímetro importa solo el último precinto**: una fila en uso (BD: `uq_precintos_vigente`) que se **sobrescribe** al cargar otro número (`precintos.cambiar_precinto`); el anterior queda en `registro_actividad`. Es la excepción a «nunca se sobrescribe» de §1.4.2, decidida por el usuario.
+- **Los números se pueden repetir.** Ningún trabajo exige precinto. Retirar un taxímetro de una unidad no toca su precinto.
+- Las filas retiradas por versiones anteriores se conservan y no se muestran.
+- *Antecedente (hasta `0.7.0`):* cada número se usaba una sola vez y cada cambio de tarifa o instalación exigía uno nuevo.
 - **ID_RELOJ NO es único** (decisión aprobada): se permiten repetidos, se marcan `requiere_revision` y se genera una alerta `id_reloj_repetido` en `alertas_revision`.
 
 #### 1.4.6 Compraventa de taxímetros (`transacciones_equipo`)
@@ -150,10 +151,12 @@ El texto completo y la ubicación en el código de cada regla están en `docs/re
 - Los renglones guardan **precio y costo congelados** al cargarse. Cambiar la tarifa o el costo no altera lo ya cargado.
 - Los repuestos **descuentan stock al cargarse** y lo devuelven si se quitan.
 - **Orden entregada o cancelada = bloqueada.** Solo un administrador puede reabrirla.
-- **Al entregar se exigen los registros técnicos del tipo de trabajo:** cambio de tarifa e instalación → precinto nuevo registrado desde la orden; instalación, cambio de taxímetro y cambio de vehículo → cambio de unidad registrado desde la orden; desinstalación → retiro registrado. Se registran **desde la propia orden** (`ordenes.registrar_cambio_precinto`, `registrar_cambio_asignacion`).
-- No se puede entregar una orden **sin renglones** que tenga un presupuesto **aprobado** vinculado (hay que cargarlo).
+- **Tres tipos** (`0.8.0`): Reparación (por defecto), Diagnóstico y Nueva instalación. Las órdenes viejas conservan su tipo.
+- **Entregar no exige registros técnicos** (`0.8.0`). Precinto y cambio de unidad son opcionales y se cargan desde la propia orden (`ordenes.registrar_cambio_precinto`, `registrar_cambio_asignacion`). El cliente sigue siendo obligatorio.
+- **Certificado rápido** desde la orden (`certificado_orden.py`): prellenado, editable, sin validaciones; copia opcional como adjunto.
+- Una orden **sin renglones** con un presupuesto **aprobado** vinculado muestra un aviso al entregar; no bloquea (`0.8.0`).
 - Cancelar exige que no haya pagos vigentes.
-- Una orden se crea **por número de licencia** (trae titular y unidades; si hay una sola unidad se completa; si hay varias, se elige). El número tipeado se resuelve **también en el servidor** (`ordenes._resolver_vinculos`). Mientras está abierta se pueden corregir cliente, licencia, vehículo y taxímetro (`ordenes.vincular`) con límites: no se cambia el cliente si hay pagos o presupuestos, ni la licencia/taxímetro si ya hay precintos o cambios registrados desde la orden.
+- Una orden se crea **por número de licencia** (trae titular y unidades; si hay una sola unidad se completa; si hay varias, se elige). El número tipeado se resuelve **también en el servidor** (`ordenes._resolver_vinculos`). Mientras está abierta se pueden corregir cliente, licencia, vehículo y taxímetro (`ordenes.vincular`) con límites: no se cambia el cliente si hay pagos o presupuestos, ni se cambia la licencia/taxímetro si ya hay precintos o cambios registrados desde la orden (completar una licencia vacía sí).
 
 #### 1.4.8 Presupuestos, IVA y pagos
 - Número `PR-AAAA-0001`. Estados: `borrador`, `enviado`, `aprobado`, `rechazado`. Aprobado/rechazado: solo un administrador reabre (a borrador).
@@ -219,11 +222,11 @@ Decisiones explícitas del usuario: **no usar React, microservicios ni servicios
 | Dinero | `presupuestos`, `presupuesto_items`, `pagos` |
 | Sistema | `usuarios`, `registro_actividad`, `secuencias`, `adjuntos`, `alertas_revision` |
 | Importador | `import_lotes`, `import_filas` |
-| Tarifadas (`0005`) | `campanas_tarifa`, `campana_items`, `certificados`, `tarifada_eventos` |
+| Tarifadas (`0005`; módulo retirado, tablas conservadas) | `campanas_tarifa`, `campana_items`, `certificados`, `tarifada_eventos` |
 | Recepción digital (`0006`) | `recepciones`, `recepcion_eventos`, `recepcion_habilitacion` (una sola fila, creada **deshabilitada**) |
-| Certificados de precintado (`0007`) | `certificados_precinto` |
+| Certificados de precintado (`0007`; módulo retirado, tabla conservada) | `certificados_precinto` |
 
-- **Migraciones** (cadena lineal `0001`–`0007`; con el código actual `alembic_version` debe terminar en `0007`; *antecedente:* hasta el 17/11/2026 terminaba en `0004` y hasta `0.6.0` en `0006`). La copia de desarrollo está en `0007` (medido el 23/12/2026). La notebook del taller aplicó la `0006` (informado por el usuario, 19/11/2026); la **`0007` no está aplicada allá**:
+- **Migraciones** (cadena lineal `0001`–`0008`; con el código actual `alembic_version` debe terminar en `0008`; *antecedente:* hasta el 17/11/2026 terminaba en `0004` y hasta `0.6.0` en `0006`). La copia de desarrollo está en `0007` (medido el 23/12/2026). La notebook del taller aplicó la `0006` (informado por el usuario, 19/11/2026); la **`0007` no está aplicada allá**:
 
 | Revisión | Contenido |
 |---|---|
@@ -234,6 +237,7 @@ Decisiones explícitas del usuario: **no usar React, microservicios ni servicios
 | `0005_tarifadas_y_certificados` | Tablas de campañas, renglones, certificados y eventos; triggers de conservación. Corre dentro de un `SAVEPOINT` (un corte no deja nada a medias), limpia restos vacíos de un intento anterior y se detiene sin tocar nada si encuentra datos o una estructura distinta |
 | `0006_recepciones` | Solo **agrega** `recepciones`, `recepcion_eventos` y `recepcion_habilitacion`, con índices (incluido el único del comprobante) y triggers de conservación (una recepción no se borra; sus datos originales y su historial no cambian). No toca `ordenes_trabajo`: el vínculo vive en `recepciones.orden_id` (único). Mismo esquema de `SAVEPOINT` que la `0005`; la vuelta atrás se niega si hay recepciones |
 | `0007_certificados_precinto` | Solo **agrega** `certificados_precinto`, con sus índices y tres triggers de conservación; no modifica tablas existentes. Corre en un `SAVEPOINT`, se detiene si encuentra la tabla de un intento anterior y verifica lo creado; la vuelta atrás se niega si hay certificados emitidos |
+| `0008_retirar_triggers_tarifadas` | Quita los tres triggers `trg_ordenes_tarifada_*` de `ordenes_trabajo`. **No borra ni modifica tablas ni filas.** `SAVEPOINT` y verificación; la vuelta atrás los recrea |
 
 - **Restricciones clave** (índices únicos parciales): `uq_entidades_es_propia`, `uq_licencia_titulares_vigente`, `uq_propiedad_equipo_vigente`, `uq_asignaciones_equipo_vigente`, `uq_precintos_vigente`, `uq_servicio_precios_vigente`. Únicos comunes: `licencias.numero`, `vehiculos.patente_normalizada`, `usuarios.username`, `ordenes_trabajo.numero`, `presupuestos.numero`, `productos.codigo`, `servicios.nombre`, `secuencias(clave, anio)`.
 - **Valores permitidos** (estados, tipos) se guardan como texto con restricciones `CHECK` generadas desde `app/models/constantes.py`. **Agregar o renombrar un valor exige una migración** (ver §6.4).
@@ -255,9 +259,9 @@ SERMAR-LIMPIO/                (H:\SERMAR-LIMPIO)
 │  ├─ schemas/                Pydantic (solo backup)
 │  ├─ templates/              Jinja2: layout.html, macros.html, base.html + una carpeta por módulo
 │  └─ static/                 css/app.css, js/app.js, js/htmx.min.js (+ licencia de htmx)
-├─ migrations/                env.py, script.py.mako, versions/0001..0007
+├─ migrations/                env.py, script.py.mako, versions/0001..0008
 ├─ scripts/                   sermar.py (CLI), recepcion.py (supervisor de la recepción digital) y .bat de Windows
-├─ tests/                     pytest (29 archivos de pruebas + conftest.py; ayudantes/ con el Tailscale simulado y el supervisor de prueba)
+├─ tests/                     pytest (30 archivos de pruebas + conftest.py; ayudantes/ con el Tailscale simulado y el supervisor de prueba)
 ├─ docs/                      decisiones.md, importacion.md, migracion_a_otra_pc.md, reglas_de_negocio.md, taller.ejemplo.json
 │                             (CERTIFICADO_MODELO.doc existe solo en la PC: ignorado por git, tiene datos del taller)
 │                             ai-handoff/: informes de auditoría fechados (instantáneas históricas; no reemplazan a este informe)
@@ -448,6 +452,7 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | **Tailscale Funnel** (18-19/11/2026, decisión del usuario) | Reemplaza a Cloudflare como único mecanismo de publicación; identidad de la PC verificada; correcciones de dos auditorías (commit `b295783`). Probado por el usuario en la notebook del taller | 0.6.0 | 753 aprobadas, 1 omitida |
 | **Certificados de precintado** (19/11/2026, pedido del usuario) | Módulo independiente: certificado `CP-AAAA-0001` solo con precinto nuevo (rotura de precinto o nueva instalación), mismo PDF que las tarifadas, anulación por administrador con reemplazo; migración `0007`. Desarrollado en la rama `certificados-precintado` (`085bb9c`) e **integrado en `main`** por *fast-forward* el mismo día; publicado en `origin/main`. Verificación manual en navegador y del PDF impreso: **[?]** pendiente | 0.7.0 | 786 aprobadas, 1 omitida |
 | Alineación documental (23/12/2026) | Documentación actualizada al estado real del repositorio; suite repetida sobre `085bb9c` (= `main`). Sin cambios de código | 0.7.0 | 786 aprobadas, 1 omitida |
+| **Simplificación** (24/12/2026, pedido del usuario) | Precintos: solo el último, repetidos permitidos. Órdenes: tres tipos, entrega sin exigencias. Se retiran Tarifadas y Certificados de precintado (datos conservados; migración `0008`). Certificado rápido desde la orden. Rama `simplificacion-precintos-certificados-ordenes`, sin integrar | 0.8.0 | 699 pruebas: 697 aprobadas y 2 omitidas |
 | **Bloque 2** | Agenda, seguimiento comercial, reportes, usuarios, backups web, exportaciones | — | **No iniciado** |
 | **Bloque 3** | Pruebas integrales, seguridad, instalación definitiva | — | **No iniciado** |
 
@@ -506,8 +511,9 @@ El plan original tenía 8 etapas. El usuario pidió después agruparlas en 3 blo
 | Migraciones `0005` y `0006` | **[A]** (`tests/test_migracion_0005.py`, `tests/test_migracion_0006.py`: cortes, reintentos, vuelta atrás, `integrity_check`). **[U]** la notebook del taller ya aplicó la `0006` (informado por el usuario, 19/11/2026) |
 | Migración `0007` | **[A]** (`tests/test_certificados_precinto.py`: sobre base con datos, estructura, reintento y vuelta atrás negada con certificados emitidos; `tests/test_migraciones.py`: esquema y triggers presentes). La base de la copia de desarrollo está en `0007` con `PRAGMA integrity_check = ok` (consulta de solo lectura, 23/12/2026): 34 tablas de negocio + `alembic_version`, 90 claves foráneas, 67 índices (11 parciales, 9 únicos) y 15 triggers de conservación (8 de la `0005`, 4 de la `0006`, 3 de la `0007`). **[?]** En la notebook del taller **no está aplicada** (sigue en `0006`, según el usuario) |
 | Suite completa | **[A]** 787 pruebas: 786 aprobadas y 1 omitida (23/12/2026, sobre `085bb9c` = `main`) |
-| Tarifadas y certificados | **[A]** (`tests/test_tarifadas.py`, `tests/test_datos_taller.py`). **[?]** No consta en este informe una confirmación explícita del usuario del uso con clientes reales; el PDF impreso y el WhatsApp real no se verifican con pruebas |
-| Certificados de precintado | **[A]** (`tests/test_certificados_precinto.py`, 33 pruebas: servicio, pantallas y migración `0007`). **[?]** pantallas en navegador, PDF impreso, migración `0007` en la notebook del taller (no aplicada) |
+| Tarifadas y Certificados de precintado | **Retirados en la `0.8.0`.** **[A]** datos conservados y rutas inexistentes (`tests/test_modulos_retirados.py`) |
+| Certificado rápido desde la orden (`0.8.0`) | **[A]** (`tests/test_certificado_orden.py`, `tests/test_datos_taller.py`). **[?]** pantalla en navegador y PDF impreso |
+| Migración `0008` | **[A]** (`tests/test_modulos_retirados.py`: ida y vuelta, corte, reintento). Probada además sobre una copia temporal de la base de desarrollo (24/12/2026): datos idénticos, `integrity_check` y `foreign_key_check` limpios. **No aplicada** en `data\` ni en la notebook |
 | Recepción digital y Tailscale Funnel | **[A]** con Tailscale **simulado** (8 archivos de pruebas, Apéndice A). **[U]** probada en desarrollo y en la notebook del taller: acceso externo, envío de recepciones, cierre y reinicio del servicio (informado por el usuario, 19/11/2026) |
 
 ### 3.4 Funcionalidades parcialmente implementadas
@@ -547,7 +553,7 @@ Ver el plan ordenado en §5. Lista corta: Agenda; Seguimiento comercial (oportun
 
 ### 3.7 Estado actual de la aplicación
 
-- **Código:** versión `0.7.0` en `main` = `origin/main` (código de `085bb9c` = `certificados-precintado`, integrada por *fast-forward* el 19/11/2026; después, solo merges de documentación); **786 pruebas aprobadas y 1 omitida [A]** (787 pruebas; 23/12/2026, sobre `085bb9c`); sin errores conocidos de integridad de datos. **P2 sigue pendiente** (§4.2). *Antecedentes:* 19/11/2026: `0.6.0` en `main` (`f23d8cc`/`0371b6b`), 753 aprobadas y 1 omitida; 17/11/2026: `0.4.5` en `main`, `0.5.0` en `tarifadas-certificados`, 392 aprobadas y 1 omitida.
+- **Código (24/12/2026):** versión `0.8.0` en la rama `simplificacion-precintos-certificados-ordenes`, sin integrar ni publicar; 699 pruebas: 697 aprobadas y 2 omitidas. La base `data\` de esta copia sigue en `0007`: **la `0.8.0` aplicará la `0008` al iniciar `run.bat`** (con backup previo). *En `main`:* versión `0.7.0` en `main` = `origin/main` (código de `085bb9c` = `certificados-precintado`, integrada por *fast-forward* el 19/11/2026; después, solo merges de documentación); **786 pruebas aprobadas y 1 omitida [A]** (787 pruebas; 23/12/2026, sobre `085bb9c`); sin errores conocidos de integridad de datos. **P2 sigue pendiente** (§4.2). *Antecedentes:* 19/11/2026: `0.6.0` en `main` (`f23d8cc`/`0371b6b`), 753 aprobadas y 1 omitida; 17/11/2026: `0.4.5` en `main`, `0.5.0` en `tarifadas-certificados`, 392 aprobadas y 1 omitida.
 - **Copia de desarrollo (esta):** Windows 11, `H:\SERMAR-LIMPIO`, Python 3.11.9 en `.venv`, base en `H:\SERMAR-LIMPIO\data`, en la migración **`0007`** con `integrity_check = ok` (medido el 23/12/2026, solo lectura; ver §3.3). *Antecedente:* el 11/11/2026 estaba en la migración `0004`. Detalle y reglas de uso en §3.9.
 - **Base operativa (notebook del taller):** es otra máquina, la usa el padre del usuario. Según el usuario (19/11/2026) ya corre la Recepción digital y aplicó la migración `0006`, con Tailscale instalado y la identidad de esa PC verificada. **`0.7.0` y la migración `0007` todavía no se llevaron allá** (se hace con el procedimiento de §3.11). **Se desconoce:** versión de Python, carpeta y tipo de unidad (ver P13), si hay backups externos configurados y la cantidad de usuarios. Se actualiza por **copia selectiva de carpetas** (§3.11). *Antecedente:* el informe original suponía que la producción corría en `H:\SERMAR` (deducido de un traceback que el usuario pegó); esa carpeta estaba en esta misma máquina y ya fue eliminada.
 - **Datos:** el usuario importó su Excel real. Resultado de la prueba del agente sobre una copia **[R]**: 185 licencias, titulares, vehículos y taxímetros creados; 101 precintos «último conocido»; 185 propietarios asignados por la regla del titular; 4 filas retenidas (3 licencias: la (número omitido), duplicada en el Excel y citada en la especificación original, y dos que comparten una misma patente); 32 avisos en «Para revisar». La copia de desarrollo tiene 185 licencias (conteo del 11/11/2026). **Qué hay en la notebook del taller y si se resolvieron las filas retenidas: se desconoce.**
@@ -669,6 +675,7 @@ Reglas completas en `docs/reglas_de_negocio.md` y decisiones en `docs/decisiones
 - Es la instalación **operativa**, en otra máquina; la usa el padre del usuario. Esta copia de desarrollo nunca la toca.
 - Corre la Recepción digital (`0.6.0`) con Tailscale Funnel: probados acceso externo, envío de recepciones, cierre y reinicio del servicio. Tailscale está instalado y la identidad de **esa** PC está verificada en su propio `settings.json`.
 - Su base aplicó la migración `0006`. **Todavía no tiene `0.7.0`**: la migración `0007` (certificados de precintado) **no está aplicada** allá. Llevarla requiere este procedimiento completo y revisar la `0007` antes de iniciar (paso 6).
+- **La `0.8.0`** (sin integrar todavía) trae además la `0008`. Como la copia de carpetas no borra (P24), quitar allá, después del respaldo, los archivos que la `0.8.0` eliminó: `app\api\` y `app\services\` `tarifadas.py` y `certificados_precinto.py`, `app\templates\tarifadas\`, `app\templates\precintados\`, `tests\test_tarifadas.py` y `tests\test_certificados_precinto.py`. Si quedan, la aplicación no los usa.
 - **Se desconoce:** versión de Python, carpeta y tipo de unidad de `data\` (P13), backups externos, cantidad de usuarios, si quedaron archivos obsoletos de versiones anteriores (P24).
 
 **Procedimiento de actualización acordado con el usuario.** Las actualizaciones se hacen por **copia selectiva de carpetas**. **No reemplazar este procedimiento por `git pull`** sin que el usuario lo decida.
@@ -830,7 +837,7 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 - Todos los reportes (T7) dependen de que `pagos`, `ordenes_trabajo`, `orden_items` (con `costo_unitario_centavos`), `transacciones_equipo` y `movimientos_inventario` mantengan su semántica actual.
 - Seguimiento comercial (T9) alimenta el indicador del dashboard y la agenda (T8).
 - La restauración web (T6) depende de poder **detener o aislar el acceso a la base** durante el reemplazo (`app/services/backup.py: restaurar_backup`).
-- Cualquier tabla nueva exige una **migración nueva** (`0008` en adelante; *antecedente:* antes de `0.5.0` era `0005` y antes de `0.7.0`, `0007`) y actualizar `tests/test_migraciones.py` si cambian los índices parciales o los triggers de conservación.
+- Cualquier tabla nueva exige una **migración nueva** (`0009` en adelante; *antecedente:* antes de `0.5.0` era `0005` y antes de `0.7.0`, `0007`) y actualizar `tests/test_migraciones.py` si cambian los índices parciales o los triggers de conservación.
 - La recepción digital genera órdenes con el circuito normal (`ordenes.py`) y alimenta el WhatsApp del certificado (`tarifadas.py`): cambios en órdenes o tarifadas deben correr `tests/test_recepciones.py` y `tests/test_tarifadas.py`.
 - Cambiar valores de `app/models/constantes.py` exige migración (CHECK) y revisar plantillas y pruebas.
 
@@ -854,7 +861,7 @@ Esfuerzo: S = horas, M = 1 a 2 jornadas, L = varias jornadas.
 ### 6.1 Qué revisar antes de modificar código
 
 1. Leer, en este orden: este informe → `README.md` → `docs/reglas_de_negocio.md` → `docs/decisiones.md` → `docs/importacion.md`.
-2. Ejecutar la suite completa (≈ 9 min) y compararla con la referencia: **786 pruebas aprobadas y 1 omitida** (787 pruebas; 23/12/2026, `main` = `certificados-precintado`). Si el número cambió, averiguar por qué antes de tocar nada. *Antecedentes:* 753 y 1 (19/11/2026, `recepcion-digital`, `0.6.0`); 392 y 1 (17/11/2026, `tarifadas-certificados`); 269 y 1 (11/11/2026, `main`).
+2. Ejecutar la suite completa (≈ 9 min) y compararla con la referencia: **699 pruebas: 697 aprobadas y 2 omitidas** (`0.8.0`; en `main`, `0.7.0`: 786 aprobadas y 1 omitida). Si el número cambió, averiguar por qué antes de tocar nada. *Antecedentes:* 753 y 1 (19/11/2026, `recepcion-digital`, `0.6.0`); 392 y 1 (17/11/2026, `tarifadas-certificados`); 269 y 1 (11/11/2026, `main`).
 3. Leer `app/models/constantes.py`, `app/models/taller.py` y los modelos de `app/models/` relacionados con lo que se vaya a cambiar, y el servicio correspondiente en `app/services/`.
 4. Revisar la lista de «No romper» (§6.2) y las decisiones pendientes (§5.1). **Si falta una decisión del usuario, preguntar; no suponer.**
 5. Respetar las reglas del entorno de desarrollo (§3.9): una sola base en `H:\SERMAR-LIMPIO\data` (sin `data_dev`), servidor apagado salvo para probar, puerto 8000. Los datos de esta copia se pueden usar para pruebas, pero no borrarlos ni recrearlos por iniciativa propia. **La base de la notebook del taller nunca se toca desde el entorno de desarrollo.**
@@ -868,7 +875,7 @@ Cada punto indica la prueba que lo protege.
 |---|---|---|
 | 1 | Una sola titularidad, propiedad y precinto vigentes; historiales sin sobrescribir | `tests/test_modelos_integridad.py` |
 | 2 | Varias unidades por licencia; un taxímetro en un solo lugar; excepción de vehículo solo de administrador | `tests/test_unidades.py`, `tests/test_operaciones_equipos.py` |
-| 3 | Instalación/cambio de taxímetro exige precinto nuevo; no se reutilizan números | `tests/test_operaciones_equipos.py`, `tests/test_taller.py` |
+| 3 | Precintos: solo el último de cada reloj, números repetidos permitidos, filas históricas conservadas (`0.8.0`) | `tests/test_operaciones_equipos.py`, `tests/test_taller.py` |
 | 4 | Regla del titular como dueño del taxímetro | `tests/test_operaciones_equipos.py`, `tests/test_unidades.py` |
 | 5 | Compraventa cambia solo la propiedad | `tests/test_operaciones_equipos.py` |
 | 6 | Precios congelados; órdenes cerradas bloqueadas; exigencias de entrega | `tests/test_taller.py` |
@@ -882,11 +889,11 @@ Cada punto indica la prueba que lo protege.
 | 14 | Autenticación, bloqueo, CSRF, permisos de administrador | `tests/test_auth.py`, `tests/test_web.py`, `tests/test_web_taller.py` |
 | 15 | Esquema = migraciones; índices parciales | `tests/test_migraciones.py` |
 | 16 | Numeración OT-/PR- sin duplicados con concurrencia | `tests/test_secuencias.py` |
-| 17 | Tarifadas: respaldo por la orden, certificado inmutable y versionado, estados en orden | `tests/test_tarifadas.py`, `tests/test_datos_taller.py` |
+| 17 | Datos de los módulos retirados (Tarifadas y Certificados de precintado): tablas, filas y triggers de conservación | `tests/test_modulos_retirados.py`, `tests/test_migraciones.py` |
 | 18 | Migraciones `0005` y `0006` atómicas, con reintento y vuelta atrás segura | `tests/test_migracion_0005.py`, `tests/test_migracion_0006.py` |
 | 19 | Recepciones: reglas, coincidencias, una sola orden por recepción, constancias que no cambian | `tests/test_recepciones.py`, `tests/test_recepcion_publica.py` |
 | 20 | Supervisor y Tailscale Funnel: verificaciones previas, nunca el puerto 8000, cierre seguro, carreras entre iniciar y detener, identidad | `tests/test_servicio_recepcion.py`, `tests/test_tailscale_funnel.py`, `tests/test_recepcion_config_y_carreras.py`, `tests/test_auditoria_recepcion.py` |
-| 21 | Certificados de precintado: solo con precinto nuevo, numeración `CP-AAAA-0001`, anulación solo de administrador con reemplazo, constancias que no cambian; migración `0007` con reintento y vuelta atrás segura | `tests/test_certificados_precinto.py` |
+| 21 | Certificado rápido de la orden: siempre se genera, no modifica fichas, copia opcional | `tests/test_certificado_orden.py`, `tests/test_datos_taller.py` |
 
 ### 6.3 Convenciones que debe respetar
 
@@ -931,7 +938,7 @@ from app.core.migraciones import _config
 from alembic import command
 command.upgrade(_config(), "head")          # deja la base temporal en la última revisión
 EOF
-alembic revision --autogenerate -m "descripcion" --rev-id 0008   # la siguiente libre (0001-0007 en main; la notebook del taller está en 0006)
+alembic revision --autogenerate -m "descripcion" --rev-id 0009   # la siguiente libre (0001-0007 en main, 0008 en la rama de la 0.8.0; la notebook del taller está en 0006)
 # Revisar el archivo generado: modo batch, nombres de constraints, sqlite_where en índices parciales.
 python -m pytest tests/test_migraciones.py   # el esquema de los modelos debe coincidir con las migraciones
 ```
@@ -995,7 +1002,8 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ### 7.1 Dónde quedó exactamente el desarrollo
 
-- **Último trabajo funcional (19/11/2026):** versión `0.7.0`, **Certificados de precintado** (migración `0007`), **ya integrada en `main`** y publicada en `origin/main` (`085bb9c`, §3.9). Se desarrolló en la rama `certificados-precintado`, que hoy coincide con `main`. Última verificación: **786 pruebas aprobadas y 1 omitida** (23/12/2026). **Falta:** verificación manual en navegador y del PDF impreso, y llevarla a la notebook del taller (allí la `0007` no está aplicada; §3.11).
+- **Último trabajo funcional (24/12/2026):** versión `0.8.0`, simplificación de precintos, certificados y órdenes, en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`). 699 pruebas: 697 aprobadas y 2 omitidas. **Falta:** verificación manual en navegador y del PDF impreso, aplicar la `0008` en `data\` (con autorización del usuario), integrar en `main` y llevarla a la notebook del taller (§3.11). **P2 sigue pendiente.**
+- *Antecedente (19/11/2026):* versión `0.7.0`, **Certificados de precintado** (migración `0007`), **ya integrada en `main`** y publicada en `origin/main` (`085bb9c`, §3.9). Se desarrolló en la rama `certificados-precintado`, que hoy coincide con `main`. Última verificación: **786 pruebas aprobadas y 1 omitida** (23/12/2026). **Falta:** verificación manual en navegador y del PDF impreso, y llevarla a la notebook del taller (allí la `0007` no está aplicada; §3.11).
 - *Antecedente (19/11/2026):* `0.6.0`, **Recepción digital por QR con Tailscale Funnel** (§3.10), desarrollada en la rama `recepcion-digital` sobre **Tarifadas y certificados** `0.5.0`: primero se publicó con Cloudflare Tunnel (`695817a`) y luego se reemplazó por Tailscale Funnel (`b295783`). Probada por el usuario en la notebook del taller. Integrada en `main` por *fast-forward* (`f23d8cc`) con 753 pruebas aprobadas y 1 omitida.
 - **No hay trabajo a medio hacer en el código.** Cada entrega pasó la suite completa.
 - *Antecedente (10-11/11/2026):* el último trabajo entregado era `0.4.5` (`SERMAR_eliminar.zip`: eliminación de órdenes y presupuestos), seguido de T0; 269 aprobadas y 1 omitida.
@@ -1035,9 +1043,9 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ---
 
-## Apéndice A — Inventario de pruebas (787: 786 aprobadas, 1 omitida; 23/12/2026)
+## Apéndice A — Inventario de pruebas (699 pruebas: 697 aprobadas y 2 omitidas; 24/12/2026)
 
-*Antecedentes:* el 17/11/2026 eran 393 (392 aprobadas, 1 omitida); el 19/11/2026, en `0.6.0`, 754 (753 aprobadas, 1 omitida). Los números por archivo salen de `pytest --collect-only` del 23/12/2026 (29 archivos; la suma da 787).
+*Antecedentes:* el 23/12/2026, en `0.7.0`, 787 (786 aprobadas, 1 omitida); el 17/11/2026 eran 393 (392 aprobadas, 1 omitida); el 19/11/2026, en `0.6.0`, 754 (753 aprobadas, 1 omitida). Los números por archivo salen de la corrida del 24/12/2026 (30 archivos).
 
 | Archivo | N.º | Qué protege |
 |---|---|---|
@@ -1048,36 +1056,37 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 | `tests/test_backup.py` | 15 | Backup, verificación, restauración, destino externo, retención |
 | `tests/test_migraciones.py` | 4 | Esquema = migraciones; índices parciales; triggers de conservación presentes (detecta si una migración futura los pierde) |
 | `tests/test_migracion_0005.py` | 12 | Migración `0005` ante cortes: vuelta atrás completa ante un error, limpieza segura de restos vacíos de un intento anterior, detención sin tocar nada si hay datos o estructura distinta, reintentos, `integrity_check` y `foreign_key_check` (bases temporales) |
-| `tests/test_servicios_modulos.py` | 19 | Clientes, licencias, vehículos, equipos, búsqueda global, paginación |
+| `tests/test_servicios_modulos.py` | 18 | Clientes, licencias, vehículos, equipos, búsqueda global, paginación |
 | `tests/test_importacion.py` | 18 | Importador de Excel |
 | `tests/test_web.py` | 13 | Pantallas de la Etapa 3 y formularios |
-| `tests/test_operaciones_equipos.py` | 22 | Precintos, asignaciones, propiedad, compraventa |
-| `tests/test_taller.py` | 29 | Servicios, inventario, órdenes, presupuestos, pagos, adjuntos |
-| `tests/test_web_taller.py` | 16 | Flujos del Bloque 1 por HTTP |
+| `tests/test_operaciones_equipos.py` | 23 | Precintos, asignaciones, propiedad, compraventa |
+| `tests/test_taller.py` | 33 | Servicios, inventario, órdenes, presupuestos, pagos, adjuntos |
+| `tests/test_web_taller.py` | 18 | Flujos del Bloque 1 por HTTP |
 | `tests/test_unidades.py` | 17 | Varias unidades por licencia |
 | `tests/test_orden_presupuesto.py` | 7 | Presupuesto vinculado a orden, pagos |
-| `tests/test_orden_vinculos.py` | 16 | Vínculos automáticos y edición de la orden |
+| `tests/test_orden_vinculos.py` | 17 | Vínculos automáticos y edición de la orden |
 | `tests/test_orden_por_licencia.py` | 15 | Orden por número de licencia |
 | `tests/test_eliminar.py` | 22 | Eliminación de órdenes y presupuestos |
 | `tests/test_higiene_datos.py` | 14 | Higiene de privacidad: los archivos versionados de `tests/`, `docs/` y los `.md` de la raíz no deben tener datos reales. Exige patentes de ejemplo claramente ficticias (empiezan con «ZZ», o con números repetidos, 000 o 123) y números de 5 a 7 cifras (relojes, precintos) que empiecen con 8 o 9, los rangos reservados para pruebas. Desde el 17/11/2026 también: ningún CUIT/CUIL válido; teléfonos de ejemplo con «499» después del código de área; documentos `.doc`/`.docx` publicables revisados por dentro (texto y metadatos de autor/empresa); no se publican planillas. No guarda datos reales. La prueba con lista local se **omite** salvo que `SERMAR_HIGIENE_LISTA` apunte a un archivo de valores reales **fuera** del repositorio |
-| `tests/test_tarifadas.py` | 106 | Tarifadas y certificados: campañas, tarifada respaldada por la orden de cambio de tarifa (precinto, estados, titular; precinto vigente al emitir y corrección histórica tras una reparación), certificado PDF y su contenido, WhatsApp asistido, estados en orden, versiones, triggers de conservación, indicadores del panel, huella SHA-256, pantallas y permisos |
 | `tests/test_datos_taller.py` | 21 | Datos del taller del certificado: solo desde `data/config/taller.json` local, nunca del código versionado |
 | `tests/test_migracion_0006.py` | 20 | Migración `0006`: estructura, coherencia con los modelos, cortes, reintento y vuelta atrás (bases temporales) |
-| `tests/test_recepciones.py` | 45 | Reglas del servicio de recepciones: validación, coincidencias, estados, orden de trabajo, certificado |
+| `tests/test_recepciones.py` | 43 | Reglas del servicio de recepciones: validación, coincidencias, estados, orden de trabajo, certificado |
 | `tests/test_recepcion_publica.py` | 22 | Formulario público por HTTP (sin login), aplicación pública separada y panel interno |
 | `tests/test_servicio_recepcion.py` | 49 | Habilitación, supervisor real con Tailscale simulado, correcciones de auditoría A2-A3 y M1-M3 |
 | `tests/test_tailscale_funnel.py` | 164 | Tailscale Funnel: firma del ejecutable, identidad, estado de Serve/Funnel, verificación periódica, cookie `Secure`, IP del visitante, ajustes viejos de Cloudflare ignorados |
 | `tests/test_recepcion_config_y_carreras.py` | 11 | Carreras entre iniciar y detener, con pausas reproducibles en el arranque |
 | `tests/test_auditoria_recepcion.py` | 24 | Regresiones de la auditoría independiente de la recepción (M4, B1-B4, O1, O3, O5, O6) |
-| `tests/test_certificados_precinto.py` | 33 | Certificados de precintado (`0.7.0`): emisión solo con precinto nuevo, numeración, PDF, anulación por administrador con reemplazo, pantallas y permisos; migración `0007` sobre base con datos, reintento y vuelta atrás |
+| `tests/test_certificado_orden.py` | 23 | Certificado rápido de la orden: datos prellenados, edición sin tocar fichas, textos raros o larguísimos, copia como adjunto, pantallas y permisos |
+| `tests/test_modulos_retirados.py` | 9 | Tarifadas y Certificados de precintado retirados: migración `0008` (ida, vuelta, corte, reintento), datos y triggers conservados, rutas inexistentes |
+| `tests/test_telefonos.py` | 14 | Normalización de teléfonos (WhatsApp) |
 
 Las pruebas de la recepción **nunca** usan `data\`, los puertos 8000/8001 ni el Tailscale real (`tests/ayudantes/tailscale_falso.py`, `tests/ayudantes/supervisor_prueba.py`, `conftest.sin_tailscale_real`).
 
 **Lo que estas pruebas NO cubren:** JavaScript/HTMX en navegador, apariencia, impresión, scripts `.bat`, la instalación de la notebook del taller, carga desde celular, restauración con el servidor en marcha, rendimiento con grandes volúmenes, **Tailscale real**, el QR impreso escaneado con datos móviles. (Desde el 11/11/2026 la suite sí corre en Windows con Python 3.11.9.)
 
-## Apéndice B — Rutas HTTP (140 del CRM + 6 de la aplicación pública = 146)
+## Apéndice B — Rutas HTTP (120 del CRM + 6 de la aplicación pública = 126)
 
-*Antecedentes:* hasta `0.4.5` eran 103; en `0.6.0`, 134 + 6. Conteo del 23/12/2026 por decoradores `@router.*` de `app/api/`.
+*Antecedentes:* hasta `0.4.5` eran 103; en `0.6.0`, 134 + 6; en `0.7.0`, 140 + 6. Conteo del 24/12/2026 por decoradores `@router.*` de `app/api/`.
 
 Todas exigen sesión salvo `GET /salud`, `GET /login`, `POST /login` y `/static/*`. Los `POST` exigen CSRF.
 
@@ -1091,16 +1100,14 @@ Todas exigen sesión salvo `GET /salud`, `GET /login`, `POST /login` y `/static/
 | `revision.py` (2) | `GET /revision`, `POST /revision/{id}` |
 | `buscar.py` (2) | `GET /buscar`, `GET /buscar/rapida` |
 | `importar.py` (9) | `/importar`, `POST /importar/subir`, `/importar/{id}`, `POST …/analizar`, `…/revision`, `POST …/rehacer`, `POST …/confirmar`, `…/informe`, `…/informe.csv` (**admin**) |
-| `ordenes.py` (17) | `/ordenes`, `…/por-licencia`, `…/unidades`, `…/nueva`, `…/{id}`, `…/{id}/imprimir`, `POST …/editar`, `POST …/vinculos`, `POST …/estado`, `POST …/items`, `POST …/items/{item}/quitar`, `POST …/precinto`, `POST …/asignacion`, `POST …/copiar-presupuesto`, `GET/POST …/{id}/eliminar` (**admin**) |
+| `ordenes.py` (19) | `/ordenes`, `…/por-licencia`, `…/unidades`, `…/nueva`, `…/{id}`, `…/{id}/imprimir`, `POST …/editar`, `POST …/vinculos`, `POST …/estado`, `POST …/items`, `POST …/items/{item}/quitar`, `POST …/precinto`, `POST …/asignacion`, `POST …/copiar-presupuesto`, `GET/POST …/{id}/certificado`, `GET/POST …/{id}/eliminar` (**admin**) |
 | `presupuestos.py` (12) | `/presupuestos`, `…/nuevo`, `…/{id}`, `…/{id}/imprimir`, `POST …/editar`, `…/estado`, `…/items`, `…/items/{item}/quitar`, `…/vincular`, `GET/POST …/{id}/eliminar` (**admin**) |
 | `inventario.py` (7) | `/inventario`, `…/nuevo`, `…/{id}`, `…/{id}/editar`, `POST …/{id}/movimiento` |
 | `servicios.py` (6) | `/servicios`, `…/nuevo` (**admin**), `…/{id}`, `POST …/editar` y `POST …/precio` (**admin**) |
 | `compraventas.py` (6) | `/compraventas`, `…/nueva`, `…/{id}`, `POST …/concretar`, `POST …/anular` |
 | `cobranzas.py` (6) | `GET /cobranzas`, `POST /pagos`, `POST /pagos/{id}/anular` (**admin**), `POST /adjuntos/nuevo/{tipo}/{id}`, `GET /adjuntos/{id}/archivo`, `POST /adjuntos/{id}/eliminar` |
 | `backups.py` (4) | `GET/POST /api/backups`, `POST /api/backups/{nombre}/verificar`, `PUT /api/backups/configuracion` (**admin**, JSON, requieren `X-CSRF-Token`) |
-| `tarifadas.py` (16) | `/tarifadas`, `…/campanas/nueva`, `…/campanas/{id}`, `…/campanas/{id}/incorporar`, `…/items/{id}`, `POST …/items/{id}/tarifada`, `…/telefono`, `…/certificado`, `…/excluir`, `/tarifadas/certificados/{id}`, `…/pdf`, `…/whatsapp`, `POST …/estado`, `POST …/corregir` |
 | `recepciones.py` (15) | `/recepciones`, `…/servicio` (GET/POST), `POST …/direccion`, `…/qr`, `…/qr.svg`, `…/qr.png`, `…/cartel`, `…/{id}`, `POST …/{id}/estado`, `…/vincular`, `…/contacto`, `…/observaciones`, `…/telefono-ficha`, `…/generar-ot` |
-| `certificados_precinto.py` (6) | `GET /precintados`, `GET /precintados/nuevo`, `POST /precintados/nuevo`, `GET /precintados/{id}`, `GET /precintados/{id}/pdf`, `POST /precintados/{id}/anular` (**admin**) |
 | **Aplicación pública** `recepcion_publica.py` (6) | `GET /recepcion/salud`, `GET /recepcion`, `POST /recepcion/revisar`, `POST /recepcion/corregir`, `POST /recepcion/confirmar`, `GET /recepcion/listo`. **Sin login**, con CSRF; solo las sirve `crear_app_publica` en `127.0.0.1:8001` |
 
 ## Apéndice C — Comandos de referencia
@@ -1138,7 +1145,7 @@ python -m pytest tests/test_eliminar.py -k "pagos"   # un subconjunto
 | **Licencia** | Número de licencia municipal de taxi |
 | **Titular** | Persona que figura como titular de una licencia (una `entidad`) |
 | **ID_RELOJ** | Número de chapa identificatoria del taxímetro (no único) |
-| **Precinto** | Sello colocado en el taxímetro; se renueva con cada cambio de tarifa o instalación |
+| **Precinto** | Sello colocado en el taxímetro; se guarda solo el último número, que puede repetirse |
 | **Unidad** | Una fila vigente de `asignaciones`: un vehículo y/o un taxímetro en servicio en una licencia |
 | **Vigente** | Período abierto (`fecha_fin` vacía) |
 | **Chapa** | Elemento visual: licencias, patentes e ID_RELOJ se muestran como placas |
@@ -1146,8 +1153,8 @@ python -m pytest tests/test_eliminar.py -k "pagos"   # un subconjunto
 | **Retenida** | Fila del importador que no se importó por duplicado o conflicto |
 | **FUL-MAR / DIGITAC** | Marcas de taxímetros |
 | **ARCA** | Organismo fiscal argentino (no hay integración) |
-| **Campaña / tarifada** | Actualización de tarifas de un período; cada taxímetro incorporado tiene un renglón y un certificado |
-| **Certificado de precintado** | Constancia `CP-AAAA-0001` que se emite cuando se coloca un precinto nuevo (rotura de precinto o nueva instalación); se anula, no se borra |
+| **Campaña / tarifada** (módulo retirado en la `0.8.0`) | Actualización de tarifas de un período; cada taxímetro incorporado tiene un renglón y un certificado |
+| **Certificado de precintado** (módulo retirado en la `0.8.0`) | Constancia `CP-AAAA-0001` que se emite cuando se coloca un precinto nuevo (rotura de precinto o nueva instalación); se anula, no se borra |
 | **Recepción** | Datos que deja un cliente desde el formulario público del QR; no es una orden hasta que el taller la genera |
 | **Tailscale Funnel** | Servicio de Tailscale que publica por HTTPS, con el nombre `NOMBRE.RED.ts.net` de la PC, un puerto local |
 | **Supervisor** | Proceso de `run_recepcion.bat` que abre, vigila y cierra el formulario público y Funnel |

@@ -17,11 +17,14 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 | Los períodos no se superponen (fechas validadas contra asignaciones anteriores); no hay fechas futuras | Servicio |
 | La ubicación física del equipo (taller / en vehículo…) es independiente | `equipos.ubicacion` |
 
-## Precintos
-- Un solo precinto vigente por taxímetro (BD). Cada número se usa una sola vez (Servicio).
-- Cambio de tarifa e instalación nueva exigen precinto nuevo; el anterior se retira (`fecha_retiro`), nunca se sobrescribe.
-- Al retirar un taxímetro de una licencia, su precinto se cierra con motivo «Desinstalación».
-- Los precintos importados del Excel son «último conocido», con fecha desconocida.
+## Precintos (0.8.0)
+- De cada taxímetro importa **solo el último número**. Hay una sola fila en uso por taxímetro (BD: `uq_precintos_vigente`) y al cargar otro número se sobrescribe (Servicio: `precintos.cambiar_precinto`). El número anterior queda únicamente en `registro_actividad`.
+- Los números **se pueden repetir**, en el mismo taxímetro o en otro (el proveedor los repite). No hay controles de unicidad ni avisos.
+- Solo hace falta el número; sin fecha se toma la de hoy. Ningún trabajo exige precinto, tampoco la instalación.
+- Retirar un taxímetro de una licencia no toca su precinto.
+- Las filas retiradas por versiones anteriores se conservan en la base: no se muestran, no se buscan ni se modifican. Si un reloj solo tiene filas retiradas, vale la última.
+- Los precintos importados del Excel tienen fecha desconocida.
+- *Antecedente (hasta 0.7.0):* cada número se usaba una sola vez; cambio de tarifa e instalación exigían precinto nuevo; el anterior se retiraba con `fecha_retiro`.
 
 ## Compraventa
 - Tipos: `venta_sermar`, `compra_sermar`, `entre_taxistas`, `intermediacion` (única con comisión de SERMAR).
@@ -30,8 +33,10 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 ## Órdenes de trabajo
 - Numeración `OT-AAAA-0001` por año, transaccional (probada con concurrencia).
 - Renglones con **precio y costo congelados** al cargarse. Orden entregada/cancelada = bloqueada; solo un administrador reabre.
-- Entregar exige los registros técnicos del tipo de trabajo (ver README). Cancelar exige que no haya pagos vigentes.
-- Vínculos de la orden: se crea por el **número de licencia** (trae el titular y las unidades; con una sola unidad se completa; con varias se elige). El número tipeado se resuelve en el servidor, así que vale aunque la pantalla no alcance a actualizarse. Alternativa por cliente: con una única licencia se infiere. Un cliente elegido a mano tiene prioridad sobre el titular. Se pueden editar mientras está abierta (cambiar a otra licencia cambia al titular, salvo que haya pagos o presupuestos); no se puede cambiar el cliente si hay pagos o presupuestos, ni la licencia/taxímetro si ya se registraron precintos o cambios desde la orden.
+- Tres tipos de trabajo: `reparacion` (por defecto), `diagnostico` e `instalacion` («Nueva instalación»). Las órdenes creadas antes de la 0.8.0 conservan su tipo (la base los sigue aceptando: `TipoOrden.HISTORICOS`), pero no se pueden crear nuevas con ellos.
+- Una orden necesita **cliente** (directo o por la licencia) y tipo. Licencia, vehículo, taxímetro y precinto son opcionales.
+- Entregar **no exige nada más**. Un presupuesto aprobado sin cargar en una orden sin renglones es un aviso, no un bloqueo (`ordenes.avisos_para_entregar`). Cancelar exige que no haya pagos vigentes. *Antecedente (hasta 0.7.0):* se exigían los registros técnicos de cada tipo y cargar el presupuesto aprobado.
+- Vínculos de la orden: se crea por el **número de licencia** (trae el titular y las unidades; con una sola unidad se completa; con varias se elige). El número tipeado se resuelve en el servidor, así que vale aunque la pantalla no alcance a actualizarse. Alternativa por cliente: con una única licencia se infiere. Un cliente elegido a mano tiene prioridad sobre el titular. Se pueden editar mientras está abierta (cambiar a otra licencia cambia al titular, salvo que haya pagos o presupuestos); no se puede cambiar el cliente si hay pagos o presupuestos, ni cambiar la licencia/taxímetro si ya se registraron precintos o cambios desde la orden (completar una licencia que estaba vacía sí se puede).
 - Presupuesto vinculado: no carga la orden solo; se aprueba y se carga con el botón (solo en una orden sin renglones, para no duplicar importes).
 - Repuestos: descuentan stock al cargarse; se devuelven al quitarse. El presupuesto no consume stock.
 
@@ -56,7 +61,19 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 ## Permisos
 - **Administrador:** todo. **Operador:** operación diaria; no cambia tarifas, no anula pagos, no autoriza excepciones, no reabre órdenes, no importa ni hace backups.
 
-## Tarifadas y certificados (0.5.0)
+## Certificado de la orden (0.8.0)
+| Regla | Dónde |
+|---|---|
+| Se genera desde la orden, en cualquier estado y las veces que haga falta. Formulario prellenado con las fichas (titular de la licencia o cliente, licencia, vehículo, taxímetro, último precinto) y editable | Servicio (`certificado_orden.datos_iniciales`) |
+| Nada es obligatorio ni se valida: vacío = «—»; dato del taller faltante = en blanco; carácter no imprimible = «?»; texto largo = letra más chica y, si no entra, corte con «…» | Servicio (`certificado_pdf.generar`) |
+| Lleva el número de la orden; sin numeración propia, estados, versiones ni aprobaciones | Servicio |
+| Lo editado vale solo para ese PDF: no modifica fichas ni la orden | Servicio |
+| Copia opcional (tildada por defecto) como adjunto de la orden, categoría `certificado`; una copia idéntica no se repite | Servicio (`certificado_orden.generar`) |
+| Exige sesión; POST con CSRF; sin JavaScript en línea | Rutas (`/ordenes/{id}/certificado`) |
+
+## Tarifadas y certificados (0.5.0) — RETIRADO en la 0.8.0
+> **Antecedente.** El módulo ya no existe (sin pantallas ni servicios); sus tablas y filas se conservan, con los triggers `trg_certificados_*` y `trg_tarifada_eventos_*`. La `0008` quitó los triggers `trg_ordenes_tarifada_*`: esas órdenes vuelven a ser comunes. Al eliminar una, el renglón de la campaña se conserva sin orden asociada.
+
 | Regla | Dónde |
 |---|---|
 | Un renglón por taxímetro y campaña (no se repite) | BD (`uq_campana_items_campana_equipo`) + Servicio |
@@ -92,7 +109,7 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 |---|---|
 | Una recepción no es una orden de trabajo: no crea órdenes, ni toca precintos, fichas de clientes, licencias, vehículos ni taxímetros | Servicio (`recepciones`) |
 | Formulario público en dos pasos (cargar → revisar → confirmar). Hasta confirmar no se guarda nada; los datos viajan en un comprobante firmado que vence a los 30 min y se acepta una sola vez | Ruta (`recepcion_publica`) |
-| Obligatorios: licencia, patente, nombre y apellido (dos palabras, solo letras), WhatsApp (se normaliza como en Tarifadas: 10 cifras), relación con el vehículo (lista fija; «Otro» exige detalle). Todo se valida en el servidor | Servicio + BD (`CHECK`) |
+| Obligatorios: licencia, patente, nombre y apellido (dos palabras, solo letras), WhatsApp (se normaliza a 10 cifras, `telefonos.normalizar_telefono`), relación con el vehículo (lista fija; «Otro» exige detalle). Todo se valida en el servidor | Servicio + BD (`CHECK`) |
 | Confirmar exige aceptar el aviso de privacidad; se guarda versión, texto exacto, huella y fecha. Sin datos del taller configurados el formulario no se ofrece | Servicio |
 | Los datos informados no cambian nunca y la recepción no se borra; el historial no se modifica ni se borra | BD (triggers `trg_recepciones_*`, `trg_recepcion_eventos_*`) |
 | La respuesta pública es la misma exista o no la licencia; el formulario no consulta ni lista recepciones | Ruta |
@@ -102,9 +119,9 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 | Todas las respuestas del formulario público llevan las cabeceras de seguridad, también el 413 por tamaño y un error inesperado (500 genérico, sin detalles) | `app/main.py` |
 | Al recibirla se detecta: licencia existente o no, titular, teléfono igual/vacío/distinto al de la ficha, patente en la licencia o en otra, posible duplicado (12 h). Si hay algo para verificar, nace «Para revisar»; si no, «Pendiente». La licencia se vincula como referencia | Servicio (`analizar`) |
 | Estados: pendiente → para revisar / lista para generar OT / cancelada; para revisar → lista / cancelada; lista → para revisar / cancelada; «OT generada» solo con el botón; cancelada → para revisar solo administrador con motivo. Cancelar exige motivo. «Lista» exige licencia vinculada con titular. UPDATE condicional (no se pisan cambios simultáneos) | Servicio |
-| Generar la orden usa `ordenes.crear` (tipo cambio de tarifa por defecto) y vincula `orden_id` (único): una recepción genera una sola orden, también con dos personas a la vez | Servicio + BD (`uq_recepciones_orden_id`) |
+| Generar la orden usa `ordenes.crear` (tipo reparación por defecto desde la 0.8.0; se puede elegir diagnóstico o nueva instalación) y vincula `orden_id` (único): una recepción genera una sola orden, también con dos personas a la vez | Servicio + BD (`uq_recepciones_orden_id`) |
 | Eliminar la orden (administrador) devuelve la recepción a «Lista para generar OT» y lo anota en el historial | Servicio (`ordenes.eliminar`) |
-| El teléfono de la recepción es el contacto de la operación: el certificado de la tarifada respaldada por esa orden se envía a ese WhatsApp (`tarifadas.contacto_de`). Se corrige solo con motivo. Se incorpora a la ficha del titular solo si la ficha no tiene teléfono y una persona lo decide | Servicio |
+| El teléfono de la recepción es el contacto de la operación: se ve también en la orden. Se corrige solo con motivo. Se incorpora a la ficha del titular solo si la ficha no tiene teléfono y una persona lo decide | Servicio |
 | La dirección del QR es configurable (administrador); se rechazan direcciones de esta PC o de desarrollo y se advierte si es de la red local o http | Servicio (`qr`) |
 | El formulario se sirve SOLO en el proceso público (`crear_app_publica`, `run_recepcion.bat`); SERMAR (`run.bat`) no lo sirve | `app/main.py` |
 | Habilitación administrativa: tabla `recepcion_habilitacion` (una fila, empieza deshabilitada), fuente única. Solo un administrador la cambia, en la MISMA transacción que su registro de actividad: si falla el registro o el commit, no cambia nada. Se lee en cada solicitud; si no se puede leer, se considera deshabilitada. No modifica recepciones | Servicio (`servicio_recepcion`) + BD |
@@ -119,7 +136,9 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 | Arranque y cierre simultáneos: `stop_recepcion.bat` siempre deja un pedido de cierre con su hora (`data/tmp/recepcion_detener.json`). El supervisor lo obedece si es posterior al momento en que se lanzó (creación del proceso según Windows); uno anterior no impide arrancar. Lo revisa al crear la instancia, antes de lanzar el servidor, antes de lanzar Funnel, mientras espera que Funnel confirme y en cada vuelta. Crear la instancia + escribir su estado, y mirar si hay instancia + dejar el pedido + borrar un estado viejo, van con un mutex de arbitraje: nunca se intercalan | `servicio_recepcion` + `procesos.Arbitraje` |
 | IP del visitante: solo `X-Forwarded-For`, y solo si la conexión viene de esta PC, trae exactamente una `Tailscale-Funnel-Request: ?1` y exactamente una `X-Forwarded-For` con UNA IP válida. Tailscale borra la marca que mande el visitante y reemplaza `X-Forwarded-For` por la IP de origen. `CF-Connecting-IP`, `X-Real-IP`, listas o valores repetidos no se usan; Uvicorn corre con `--no-proxy-headers`. Sin IP confiable se aplica solo el límite global | Ruta (`recepcion_publica._ip`) + `limite.py` |
 
-## Certificados de precintado (0.7.0)
+## Certificados de precintado (0.7.0) — RETIRADO en la 0.8.0
+> **Antecedente.** El módulo ya no existe; la tabla `certificados_precinto`, sus filas y sus triggers se conservan.
+
 | Regla | Dónde |
 |---|---|
 | Sin precinto nuevo no hay certificado. Rotura: se coloca un precinto nuevo con `precintos.cambiar_precinto` (retira el vigente, número usado una sola vez, fecha no futura). Nueva instalación: se certifica el precinto que registró la instalación (vigente, motivo «Instalación», misma fecha que el inicio de la unidad actual, sin certificado); no se pide otro | Servicio (`certificados_precinto`) |
@@ -136,9 +155,10 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 | Pantallas y PDF exigen sesión; POST con CSRF; sin JavaScript en línea | Rutas |
 
 ## Migraciones
+- `0008` quita los tres triggers `trg_ordenes_tarifada_*` de `ordenes_trabajo`. No borra ni modifica tablas ni filas. Corre en un `SAVEPOINT` y verifica el resultado; la vuelta atrás los recrea iguales.
 - `0007` agrega `certificados_precinto` con sus índices y tres triggers de conservación. No modifica tablas existentes. Corre en un `SAVEPOINT`, se detiene si encuentra la tabla de un intento anterior y verifica lo creado; la vuelta atrás se niega si hay certificados emitidos.
 - `0006` agrega `recepciones`, `recepcion_eventos` y `recepcion_habilitacion` (una fila, deshabilitada) con sus triggers de conservación. No modifica tablas existentes. Corre en un `SAVEPOINT` y verifica lo creado; la vuelta atrás se niega si hay recepciones cargadas.
-- `0005` agrega `campanas_tarifa`, `campana_items` (con `orden_id` único hacia `ordenes_trabajo`), `certificados`, `tarifada_eventos` y los triggers de conservación. No modifica columnas ni datos de tablas existentes; agrega tres triggers sobre `ordenes_trabajo` (una orden vinculada no se borra, no se cancela y solo puede estar «listo para entregar» o «entregado»). **Atención:** una migración futura que recree `certificados`, `tarifada_eventos` u `ordenes_trabajo` en modo *batch* debe volver a crear sus triggers (los tres de `ordenes_trabajo`, los tres de `certificados` y los dos de `tarifada_eventos`); `tests/test_migraciones.py::test_triggers_de_conservacion_presentes` falla si alguno se pierde.
+- `0005` agrega `campanas_tarifa`, `campana_items` (con `orden_id` único hacia `ordenes_trabajo`), `certificados`, `tarifada_eventos` y los triggers de conservación. No modifica columnas ni datos de tablas existentes; agrega tres triggers sobre `ordenes_trabajo` (una orden vinculada no se borra, no se cancela y solo puede estar «listo para entregar» o «entregado»). **Atención:** una migración futura que recree `certificados`, `tarifada_eventos` u `ordenes_trabajo` en modo *batch* debe volver a crear sus triggers (los tres de `certificados` y los dos de `tarifada_eventos`; los de `ordenes_trabajo` los retiró la `0008`); `tests/test_migraciones.py::test_triggers_de_conservacion_presentes` falla si alguno se pierde.
   La `0005` corre dentro de un `SAVEPOINT` (en SQLite, una transacción real: un error no deja nada a medias). Si encuentra restos de un intento anterior cortado, los limpia solo si tienen exactamente la estructura esperada y están vacíos; si no, se detiene sin tocar nada. Al terminar verifica tablas, columnas, claves foráneas, índices y triggers (`tests/test_migracion_0005.py`).
 - `0004` reemplaza el índice único «una asignación vigente por licencia» por uno común (sin tocar datos).
 - `0003` convierte los vínculos `orden_id` / `transaccion_id` en claves foráneas y completa la propiedad de los equipos instalados según la regla del titular.

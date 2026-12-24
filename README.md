@@ -58,7 +58,7 @@ Todo vive en la carpeta `data\` (independiente del código):
 - **Para revisar:** datos dudosos (ID_RELOJ repetido, titular con nombre repetido, marca dudosa…). Nada se borra
   ni se corrige solo; cada aviso se cierra a mano como *Revisado* o *Descartar*.
 - **Historial:** «actual» = período abierto; «fecha desconocida» = dato que no se conoce y no se inventó.
-- Un taxímetro lleva **un solo precinto vigente**; cada cambio de tarifa o instalación nueva lo retira y registra otro.
+- De cada taxímetro se guarda **solo el último precinto**: al cargar otro número, reemplaza al anterior. Los números se pueden repetir.
 - Dinero siempre en centavos enteros; los importes se escriben en pesos con formato argentino (`1.234,56`).
 
 ## Operaciones del taller (Bloque 1)
@@ -71,9 +71,10 @@ Todo vive en la carpeta `data\` (independiente del código):
   existe avisa y sugiere parecidos. Alternativa: «Sin licencia, o buscar por el nombre del cliente». Desde la ficha del cliente o de
   la licencia hay un botón «Nueva orden» por cada unidad. Mientras la orden está abierta se pueden corregir licencia, vehículo,
   taxímetro y cliente (elegir otra licencia trae su titular).
-- **Al entregar** se exigen los registros técnicos del tipo de trabajo: cambio de tarifa e instalación → precinto nuevo;
-  instalación, cambio de taxímetro o de vehículo → cambio registrado en la licencia; desinstalación → retiro registrado.
-  Se cargan desde la propia orden, que queda vinculada.
+- **Tipos de trabajo:** *Reparación* (viene elegida), *Diagnóstico* y *Nueva instalación*. Las órdenes viejas conservan el tipo que tenían.
+- **Para crear y entregar una orden alcanza con el cliente (o su licencia) y el tipo.** Precinto, vehículo, taxímetro y cambios en la
+  licencia son opcionales y se pueden cargar desde la orden. Si hay un presupuesto aprobado sin cargar, se avisa pero no se impide entregar.
+- **Certificado:** botón *Certificado* en la ficha de la orden (ver más abajo).
 - **Dueño del taxímetro = titular de la licencia** donde está instalado. Si el titular cambia, el equipo lo acompaña.
   Si el dueño es otro (p. ej. una venta pendiente de registrar) se respeta y aparece un aviso en *Para revisar*.
 - **Varios vehículos y taxímetros por licencia:** cada licencia tiene «unidades» (vehículo y/o taxímetro) en servicio a la vez. Se agregan,
@@ -95,31 +96,19 @@ Todo vive en la carpeta `data\` (independiente del código):
 
 Detalle técnico y todas las reglas: `docs/reglas_de_negocio.md`.
 
-## Tarifadas y certificados (versión 0.5.0)
+## Certificado desde la orden de trabajo (versión 0.8.0)
 
-Menú **Tarifadas y certificados**. Sirve para cada actualización de tarifas (por ejemplo «Tarifada diciembre 2026»).
+1. Abrir la orden → **Certificado**. Se abre un formulario ya completado con lo que hay en las fichas: titular, licencia,
+   dominio, marca del vehículo, reloj, marca del taxímetro, último precinto, fecha de hoy y el tipo de trabajo como observación.
+2. Cambiar a mano lo que haga falta. **Nada es obligatorio**: lo que queda vacío sale con una raya. Lo que se escribe acá vale
+   solo para el certificado, **no modifica las fichas**.
+3. **Ver e imprimir** abre el PDF en otra pestaña; **Descargar PDF** lo guarda en la PC.
 
-1. **Nueva campaña** → **Incorporar taxímetros** (todos los que están en servicio, o uno por uno). Hay un renglón y un
-   certificado por cada taxímetro. No se copian clientes ni vehículos: se usan las fichas existentes.
-2. El trabajo se hace con una **orden de trabajo de cambio de tarifa**, donde se registra el precinto colocado. Con la
-   orden «lista para entregar» o «entregada», en el renglón del cliente: **Registrar la tarifada con esta orden** (si hay
-   una sola se sugiere; si no hay ninguna, el botón «Crear orden de cambio de tarifa» la abre con la licencia y el
-   taxímetro cargados). Acá **no se carga otro precinto**: se usa el de la orden. Esa orden ya no se puede cancelar ni eliminar.
-3. **Generar certificado PDF**: los datos vienen solos (titular, licencia, vehículo, dominio, reloj, marca y el precinto de
-   la orden) y se pueden completar o corregir, salvo el precinto (si está mal, se corrige en la orden y se genera una versión nueva). Las observaciones vienen con «CAMBIO DE TARIFA» y se pueden reemplazar a mano.
-   Número `AAAA-0001` correlativo por año.
-4. **Teléfono:** si falta, se carga desde la misma pantalla y queda en la ficha del cliente (campo WhatsApp) para las
-   próximas campañas. Sin teléfono el certificado se genera igual y queda «pendiente de contacto».
-5. **Abrir WhatsApp con el mensaje** abre la conversación con el texto preparado. **No marca nada como enviado**: se
-   adjunta el PDF a mano, se envía y después se confirma con «Confirmo que lo envié por WhatsApp».
-6. Cuando el cliente trae el impreso: «El cliente trajo el certificado impreso» → «Firmado y sellado» → «Entregado al cliente».
-   Los pasos van en orden y cada uno queda en el historial con fecha y usuario.
-7. **Corregir** un certificado genera una **versión nueva** con el mismo número («2026-0001 v2») y un motivo. La versión
-   anterior y su PDF se conservan tal cual. Firmado o entregado: solo un administrador corrige.
-
-El PDF se guarda en la base al emitirlo y **nunca se regenera**: si después cambia el titular, el dominio, el reloj o el
-precinto, los certificados anteriores siguen igual. Se ven también en la ficha del cliente («Certificados de tarifa»).
-El sistema **no imprime** ni se conecta a WhatsApp Business: el cliente imprime el PDF por su cuenta.
+El certificado lleva el número de la orden (`OT-AAAA-0001`). Se puede hacer las veces que se quiera, también con la orden ya
+entregada; no tiene estados, versiones ni aprobaciones. Con **Guardar una copia en la orden** (viene tildado) el PDF queda en
+«Fotos y documentos» de la orden, para volver a imprimirlo; dos copias idénticas no se repiten.
+Los textos salen en mayúsculas. Un símbolo que no se puede imprimir (por ejemplo un emoji) sale como «?», y un texto demasiado
+largo se achica y, si aun así no entra, se corta con «…».
 
 ### Datos del taller en el certificado (configuración local, una vez por PC)
 
@@ -133,37 +122,20 @@ publica en Git. Para crearlo, copiar `docs\taller.ejemplo.json` a `data\config\t
 | `nombre` | Nombre del taller | Título grande |
 | `subtitulo` | Renglón debajo del nombre (titular del taller, p. ej. «DE …») | Debajo del título |
 | `habilitacion` | Solo el número de habilitación municipal | `HABILITACIÓN MUNICIPAL N.º …` |
-| `direccion` | Domicilio del taller | Encabezado (y en el mensaje de WhatsApp) |
+| `direccion` | Domicilio del taller | Encabezado |
 | `telefono` | Teléfono del taller | `TEL. …` |
 | `ingresos_brutos` | Solo el número | `I.B. …` |
 | `cuit` | CUIT con guiones | `CUIT …` |
 
-Todos son obligatorios. Si falta el archivo o algún dato, el certificado **no se genera** y la pantalla dice qué falta.
-Los certificados ya emitidos no cambian (el PDF quedó guardado). El backup **no** incluye este archivo: al pasar a otra PC
+Si falta el archivo o algún dato, el certificado **sale igual** con ese dato en blanco y la pantalla avisa cuál falta. En cambio, el
+aviso de privacidad de la **recepción digital** los necesita todos: si falta alguno, el formulario público no se ofrece. El backup **no** incluye este archivo: al pasar a otra PC
 hay que copiarlo a mano (ver `docs/migracion_a_otra_pc.md`).
 
-## Certificados de precintado (versión 0.7.0)
+## Módulos retirados en la 0.8.0
 
-Menú **Certificados de precintado** (o el botón *Emitir certificado de precintado* en la ficha del taxímetro). Se emite
-un certificado **solo cuando se coloca un precinto nuevo**, por uno de dos motivos:
-
-- **Rotura de precinto:** se escribe el número del precinto nuevo. El precinto vigente se retira (queda en el
-  historial) y el nuevo pasa a ser el vigente. Observación precargada: «ROTURA DE PRECINTO».
-- **Nueva instalación:** se certifica el precinto que ya se cargó al instalar el taxímetro en la unidad (desde la
-  licencia o la orden de trabajo); no se pide otro número. Observación precargada: «NUEVA INSTALACIÓN».
-
-Pasos: número de licencia → unidad → motivo → revisar los datos (salen de las fichas) → *Emitir certificado*. Las
-observaciones se pueden editar. El taxímetro tiene que estar instalado en una unidad vigente de una licencia con titular.
-Si el taxímetro tiene una tarifada registrada sin certificado, la pantalla avisa antes de colocar el precinto (no lo impide).
-
-El PDF es el **mismo modelo** que el de las tarifadas (mismo encabezado y datos del taller de `taller.json`), con número
-propio **CP-AAAA-0001**. Se guarda al emitirlo y no cambia nunca. No se vincula con órdenes de trabajo en esta versión.
-
-**Anular** (solo administradores, con motivo): el certificado queda en el historial marcado como anulado. Al anular se
-indica qué pasó con el precinto: *quedó bien colocado* (no se toca) o *el número se cargó mal* (se registra el número
-correcto con la misma fecha; el equivocado queda retirado en el historial). Después se puede emitir **un** certificado
-de reemplazo, que el PDF y la pantalla indican («Esta versión reemplaza a la emitida el …»). El precinto anterior
-nunca vuelve a quedar vigente.
+**Tarifadas y certificados** (0.5.0) y **Certificados de precintado** (0.7.0) ya no están en el menú ni tienen pantallas: los
+reemplaza el certificado de la orden. **Sus datos no se borraron**: campañas, certificados y PDF siguen en la base y viajan en los
+backups, pero no se pueden consultar desde el sistema.
 
 ## Recepción digital con QR (versión 0.6.0)
 
@@ -175,9 +147,9 @@ Menú **Recepciones**:
 1. Abrir la recepción: se ven los datos originales y las coincidencias con SERMAR (licencia, titular, patente,
    teléfono, posibles duplicados). Si la licencia no existe, cargarla desde Licencias y después **Vincular licencia**.
 2. **Pasar a «Lista para generar OT»** y luego **Generar Orden de Trabajo** (una sola vez). La orden sigue el
-   circuito normal: el precinto se registra desde la orden.
-3. Si esa orden respalda una tarifada, el certificado se envía al **WhatsApp de la recepción** (la ficha del
-   titular no se cambia). Se puede corregir el contacto desde la recepción, con motivo.
+   circuito normal; viene elegido el tipo *Reparación* (se puede cambiar por *Diagnóstico* o *Nueva instalación*).
+3. El **WhatsApp de la recepción** se ve también en la orden, para avisar al cliente (la ficha del titular no se
+   cambia). Se puede corregir el contacto desde la recepción, con motivo.
 
 **Código QR:** *Recepciones → Código QR del formulario*. La dirección **no se escribe a mano**: un administrador la
 verifica con Tailscale en *Recepciones → Recepción digital* («Verificar con Tailscale») y SERMAR arma
@@ -271,10 +243,11 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt
 
 `entidades` (personas y organizaciones; SERMAR es la entidad propia) · `licencias` + `licencia_titulares`
 (historial) · `vehiculos` · `equipos` + `propiedad_equipo` (historial) · `asignaciones` (licencia ↔ vehículo/equipo,
-con historial) + `asignacion_excepciones` · `precintos` (historial) · `adjuntos` · `alertas_revision` ·
+con historial) + `asignacion_excepciones` · `precintos` (el último de cada reloj; los viejos se conservan) · `adjuntos` · `alertas_revision` ·
 `secuencias` · `usuarios` · `registro_actividad` · `transacciones_equipo` · `servicios` + `servicio_precios` ·
 `productos` + `movimientos_inventario` · `ordenes_trabajo` + `orden_items` · `presupuestos` + `presupuesto_items` · `pagos` ·
 `campanas_tarifa` + `campana_items` · `certificados` (versiones, PDF guardado) · `tarifada_eventos` (historial) ·
 `recepciones` + `recepcion_eventos` · `certificados_precinto` (CP-AAAA-0001, PDF guardado, anulación con motivo).
+Las tablas de campañas y certificados son de los módulos retirados en la 0.8.0: se conservan sin uso.
 Vigente = `fecha_fin` vacía; fecha vacía = desconocida (no se inventa). Propiedad, instalación y ubicación
 física de un equipo son conceptos separados. 
