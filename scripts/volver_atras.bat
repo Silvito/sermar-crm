@@ -1,5 +1,5 @@
 @echo off
-chcp 65001 >nul
+chcp 65001 >nul <nul
 cd /d "%~dp0.."
 title SERMAR - Volver a la version anterior
 rem Todo va en un solo bloque: Windows lo lee entero antes de empezar, asi que no importa si este archivo cambia o

@@ -1,5 +1,5 @@
 @echo off
-chcp 65001 >nul
+chcp 65001 >nul <nul
 title SERMAR - Preparar las actualizaciones
 rem Se usa UNA vez, desde una copia descargada aparte (no desde la carpeta de SERMAR). Ver docs\actualizar_notebook.md
 set "CARPETA=%~1"
