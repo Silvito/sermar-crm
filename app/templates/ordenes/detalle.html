@@ -16,10 +16,6 @@
   {% if presupuestos_vinculados %}<div><dt>Presupuestado</dt><dd>{% for p in presupuestos_vinculados %}<a href="/presupuestos/{{ p.id }}">{{ p.numero }}</a> {{ pesos(p.total_centavos) }} ({{ p.estado }}){{ '; ' if not loop.last }}{% endfor %}</dd></div>{% endif %}
   <div><dt>Pagado</dt><dd>{{ pesos(saldo.pagado) }}</dd></div>
   {% if recepcion %}<div><dt>Recepción digital</dt><dd><a href="/recepciones/{{ recepcion.id }}">N.º {{ recepcion.id }}</a> · entregó {{ recepcion.nombre_informado }} ({{ recepcion.relacion_legible|lower }}) · WhatsApp {{ recepcion.telefono_contacto }}</dd></div>{% endif %}
-  {% if tarifada %}<div><dt>Tarifada</dt><dd><a href="/tarifadas/items/{{ tarifada.id }}">{{ tarifada.campana.nombre }}</a>
-    <span class="sub">(esta orden es la fuente del precinto; no se puede cancelar ni eliminar, y solo pasa entre «listo para entregar» y «entregado». Para corregir el precinto, un administrador la reabre como «listo para entregar» y después se genera una versión nueva del certificado)</span></dd></div>
-  <div><dt>Precinto de la tarifada</dt><dd>{{ m.chapa(precinto_de_la_orden.numero) if precinto_de_la_orden else '—' }}{% if precinto_historico %} <span class="sub">(ya lo retiró un trabajo posterior: mientras el precinto instalado sea otro, no se emite el certificado)</span>{% endif %}</dd></div>
-  <div><dt>Certificados</dt><dd>{% for c in certificados_tarifada %}<a href="/tarifadas/certificados/{{ c.id }}">{{ c.identificador }}</a> ({{ etiquetas_certificado[c.estado] }}{{ ', reemplazado' if not c.vigente }}){{ '; ' if not loop.last }}{% else %}todavía no se generó{% endfor %}</dd></div>{% endif %}
   <div><dt>Saldo pendiente</dt><dd>{% if saldo.total == 0 and saldo.pagado > 0 %}<span class="etiqueta ambar">Anticipo recibido: {{ pesos(saldo.pagado) }}</span> <span class="sub">la orden aún no tiene renglones</span>
     {% else %}<strong>{{ pesos(saldo.saldo) if saldo.saldo > 0 else '$ 0,00' }}</strong>{% if saldo.saldo < 0 %} <span class="etiqueta ambar">a favor del cliente {{ pesos(-saldo.saldo) }}</span>{% endif %}{% endif %}</dd></div>
 </dl></section>
@@ -54,7 +50,6 @@
 {% endif %}
 {% if not o.cerrada %}
 {% if o.equipo_id %}<details class="plegable" {{ 'open' if faltan }}><summary>Registrar precinto nuevo (cambio de tarifa / instalación)</summary>
-  {% if precinto_historico %}<p class="mensaje aviso" data-aviso="correccion-historica">El precinto {{ precinto_historico.numero }} de esta orden ya fue reemplazado por un trabajo posterior (instalado hoy: {{ precinto_vigente.numero if precinto_vigente else 'ninguno' }}). Registrar un número acá <strong>corrige el precinto registrado en la orden</strong> (por ejemplo, un error de tipeo) (mismo período de colocación y retiro); el precinto instalado hoy no se retira ni se cambia. Fecha vacía = la del registro que se corrige.</p>{% endif %}
   <form method="post" action="/ordenes/{{ o.id }}/precinto">{{ m.csrf(request) }}<div class="cuadricula">
     {{ m.campo("numero", "Número de precinto nuevo", {}, requerido=true) }}{{ m.campo("fecha", "Fecha", {}, "date") }}{{ m.campo("motivo", "Motivo", {}, ayuda="Vacío = según el tipo de orden") }}</div>
     <button class="boton" type="submit">Registrar precinto</button></form></details>{% endif %}

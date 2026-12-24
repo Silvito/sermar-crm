@@ -352,12 +352,13 @@ def test_qr_codifica_exactamente_la_direccion_del_formulario(sistema):
     assert qr.url_publica() == ""
 
 
-def test_tarifada_muestra_el_contacto_de_la_recepcion(client, db, admin):
-    from tests.test_recepciones import _tarifada_desde_recepcion
-    t, r, item, cert = _tarifada_desde_recepcion(db, admin, "297 499-0001")
+def test_la_orden_muestra_el_contacto_de_la_recepcion(client, db, admin):
+    from tests.test_recepciones import ER, recibir, svc, unidad
+    unidad(db, admin, whatsapp="297 499-0001")
+    r = recibir(db, telefono="297 499-0009")
+    svc.cambiar_estado(db, r, ER.LISTA, None, admin)
+    orden = svc.generar_ot(db, r, {}, admin)
     db.commit()
     hacer_login(client)
-    pagina = client.get(f"/tarifadas/items/{item.id}").text
-    assert "2974990009" in pagina and f"recepción digital N.º {r.id}" in pagina and "no se modifica" in pagina
-    enlace = client.get(f"/tarifadas/certificados/{cert.id}/whatsapp", follow_redirects=False)
-    assert enlace.status_code == 303 and "wa.me/5492974990009" in enlace.headers["location"]
+    pagina = client.get(f"/ordenes/{orden.id}").text
+    assert "2974990009" in pagina and f'href="/recepciones/{r.id}"' in pagina

@@ -13,7 +13,7 @@ from app.core.errores import ErrorValidacion
 from app.models import Recepcion, Usuario
 from app.models.constantes import EstadoRecepcion, TipoOrden
 from app.services import qr, recepciones as svc, servicio_recepcion, tailscale
-from app.services.tarifadas import telefono_de
+from app.services.telefonos import telefono_de
 
 router = APIRouter(prefix="/recepciones", dependencies=[Depends(usuario_actual)])
 CSRF = [Depends(verificar_csrf)]

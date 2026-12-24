@@ -106,8 +106,7 @@ def crear(request: Request, datos: dict = Depends(form_datos), db: Session = Dep
 @router.get("/{id_}")
 def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     o = o404(db, OrdenTrabajo, id_)
-    from app.services import recepciones, tarifadas
-    tarifada = svc.tarifada_vinculada(db, o)
+    from app.services import recepciones
     presup = list(db.scalars(select(Presupuesto).where(Presupuesto.entidad_id == o.entidad_id)
                              .order_by(Presupuesto.id.desc())))
     return render(request, "ordenes/detalle.html", usuario, o=o, seccion="ordenes", saldo=pagos.saldo_orden(db, o),
@@ -117,15 +116,12 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
                   presupuestos_aprobados=([p for p in presup if p.estado == EstadoPresupuesto.APROBADO
                                            and (not p.orden_id or p.orden_id == id_)] if not o.items and not o.cerrada else []),
                   adjuntos=adjuntos.listar(db, "orden", id_),
-                  estados=svc.ESTADOS_CON_TARIFADA if tarifada else EstadoOrden.TODOS, formas=FormaPago.TODOS,
+                  estados=EstadoOrden.TODOS, formas=FormaPago.TODOS,
                   tipos_pago=TipoPago.TODOS, precinto_vigente=_precinto(db, o), **opciones(db),
                   **_contexto_unidades(db, o.entidad_id, _unidad_actual(db, o)),
                   **_contexto_licencia(db, o.licencia.numero if o.licencia else "", _unidad_actual(db, o)),
                   unidades=asignaciones.unidades_vigentes(db, o.licencia_id) if o.licencia_id else [],
-                  tarifada=tarifada, certificados_tarifada=tarifadas.versiones(db, tarifada.id) if tarifada else [],
-                  precinto_de_la_orden=svc.precinto_de_la_orden(db, o) if tarifada else None,
-                  precinto_historico=svc.precinto_reemplazado_despues(db, o),
-                  etiquetas_certificado=tarifadas.ETIQUETA_ESTADO, recepcion=recepciones.de_orden(db, id_))
+                  recepcion=recepciones.de_orden(db, id_))
 
 
 def _unidad_actual(db, o) -> str:

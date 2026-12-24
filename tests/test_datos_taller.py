@@ -5,20 +5,14 @@ Todas las pruebas usan la carpeta de datos TEMPORAL del fixture `sistema` y valo
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
 
-from app.core import db as dbmod
 from app.core.errores import ErrorValidacion
-from app.models import Certificado
 from app.services import certificado_pdf
-from app.services import tarifadas as svc
 from tests.conftest import TALLER_PRUEBA, escribir_taller
-from tests.test_tarifadas import HOY, entrar, post, preparado
 
 RAIZ = Path(__file__).resolve().parents[1]
 DATOS_PDF = {"numero": "2026-0001", "fecha": "01/12/2026", "observaciones": "CAMBIO DE TARIFA"}
@@ -126,78 +120,6 @@ def test_caracteres_no_imprimibles_en_la_configuracion(sistema):
     with pytest.raises(ErrorValidacion, match="no puede imprimir: direccion") as error:
         certificado_pdf.generar(DATOS_PDF)
     assert "\U0001F600" not in error.value.mensaje
-
-
-def test_emitir_sin_configuracion_no_guarda_nada(db, admin, sistema):
-    _, item, _, _, _ = preparado(db, admin)
-    db.commit()
-    sistema.taller_file.unlink()
-    with pytest.raises(ErrorValidacion, match="Faltan los datos del taller"):
-        svc.emitir(db, item, svc.datos_actuales(db, item), admin)
-    db.rollback()
-    assert db.scalar(select(func.count()).select_from(Certificado)) == 0
-    escribir_taller(sistema)                                      # con la configuración vuelve a funcionar
-    cert = svc.emitir(db, item, svc.datos_actuales(db, item), admin)
-    assert cert.numero == f"{HOY.year}-0001"                      # el intento fallido no consumió el número
-
-
-def test_pantalla_sin_configuracion_avisa_y_no_emite(client, admin, sistema):
-    with dbmod.session_scope() as db:
-        _, item, _, _, _ = preparado(db, admin)
-        iid = item.id
-    sistema.taller_file.unlink()
-    t = entrar(client)
-    r = post(client, f"/tarifadas/items/{iid}/certificado", t, fecha=HOY.isoformat(), vehiculo_marca="Fiat Cronos",
-             dominio="ZZ111ZZ", reloj_numero="90001", reloj_marca="FUL-MAR", titular="Prueba Titular1", licencia="71",
-             observaciones="CAMBIO DE TARIFA")
-    assert r.status_code == 200 and "Faltan los datos del taller" in r.text and "Certificado generado" not in r.text
-    with dbmod.session_scope() as db:
-        assert db.scalar(select(func.count()).select_from(Certificado)) == 0
-
-
-# ------------------------------------------------------------------ WhatsApp: usa la configuración local
-
-def test_mensaje_de_whatsapp_usa_la_configuracion(db, admin, sistema):
-    _, item, _, _, _ = preparado(db, admin)
-    cert = svc.emitir(db, item, svc.datos_actuales(db, item), admin)
-    escribir_taller(sistema, OTRO_TALLER)
-    enlace = svc.enlace_whatsapp(db, cert)
-    assert "Otro%20Taller%20Inventado" in enlace and "Pasaje%20Ficticio%2022" in enlace
-    sistema.taller_file.unlink()
-    with pytest.raises(ErrorValidacion, match="Faltan los datos del taller"):
-        svc.enlace_whatsapp(db, cert)
-
-
-def test_whatsapp_sin_configuracion_responde_con_mensaje_claro(client, admin, sistema):
-    with dbmod.session_scope() as db:
-        _, item, _, _, _ = preparado(db, admin)
-        cert_id = svc.emitir(db, item, svc.datos_actuales(db, item), admin).id
-    sistema.taller_file.unlink()
-    entrar(client)
-    r = client.get(f"/tarifadas/certificados/{cert_id}/whatsapp", follow_redirects=False)
-    assert r.status_code == 409 and "Faltan los datos del taller" in r.text
-    assert client.get(f"/tarifadas/certificados/{cert_id}/pdf").status_code == 200   # el PDF guardado sigue igual
-
-
-# ------------------------------------------------------------------ 5: teléfonos de ejemplo ficticios
-
-def _es_ejemplo_ficticio(numero: str | None) -> bool:
-    return bool(numero) and any(numero[a:a + 3] == "499" for a in (2, 3, 4))
-
-
-def test_telefonos_de_ejemplo_son_ficticios_y_validos(db, admin):
-    ejemplos = re.findall(r"«([^»]+)»", svc.normalizar_telefono.__doc__)
-    assert len(ejemplos) == 4
-    assert {svc.normalizar_telefono(e) for e in ejemplos} == {"2974990001"}
-    t, _, _, _, _ = preparado(db, admin, whatsapp=None)
-    with pytest.raises(ErrorValidacion) as error:
-        svc.guardar_telefono(db, t, "123", admin)
-    del_mensaje = re.search(r"por ejemplo ([\d ]+) \(", error.value.mensaje).group(1)
-    plantilla = (RAIZ / "app/templates/tarifadas/item.html").read_text(encoding="utf-8")
-    de_plantilla = re.findall(r"ej\. ([\d ]*\d)", plantilla)
-    assert len(de_plantilla) == 2
-    for ejemplo in [del_mensaje, *de_plantilla]:
-        assert _es_ejemplo_ficticio(svc.normalizar_telefono(ejemplo)), ejemplo
 
 
 # ------------------------------------------------------------------ 7: la configuración local no se publica

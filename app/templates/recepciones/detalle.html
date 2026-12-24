@@ -43,9 +43,9 @@
   {% endif %}
 </section>
 
-<section class="tarjeta"><h2>Contacto para la tarifada y el certificado</h2>
+<section class="tarjeta"><h2>Contacto para este trabajo</h2>
   <p><strong>{{ r.telefono_contacto }}</strong>{% if r.telefono_contacto != r.telefono_normalizado %} <span class="sub">(corregido; informó {{ r.telefono_informado }})</span>{% endif %}</p>
-  <p class="sub">Si la orden que genera esta recepción respalda una tarifada, el certificado se envía a este WhatsApp. La ficha del titular no se modifica{% if telefono_ficha %} (en la ficha figura {{ telefono_ficha }}){% endif %}.</p>
+  <p class="sub">Es el WhatsApp para avisar y enviar el certificado de este trabajo; también se ve en la orden. La ficha del titular no se modifica{% if telefono_ficha %} (en la ficha figura {{ telefono_ficha }}){% endif %}.</p>
   {% if r.estado != 'cancelada' %}
   <details class="plegable" style="margin:.75rem 0 0"><summary>Corregir el teléfono de contacto</summary>
   <form method="post" action="/recepciones/{{ r.id }}/contacto" class="cuadricula" style="margin:0">{{ m.csrf(request) }}

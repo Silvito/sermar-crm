@@ -125,8 +125,6 @@ def vincular(db: Session, orden: OrdenTrabajo, datos: dict, actor: Usuario) -> O
     nueva_licencia_id = licencia.id if licencia else None
     nuevo_cliente = explicito or (derivado if licencia and licencia.id != orden.licencia_id else None) or orden.entidad_id
     if nuevo_cliente != orden.entidad_id:
-        if tarifada_vinculada(db, orden) is not None:
-            raise ErrorValidacion("No se puede cambiar el cliente: la orden respalda una tarifada (y su certificado).")
         if db.get(Entidad, nuevo_cliente) is None:
             raise ErrorValidacion("El cliente elegido no existe")
         if db.scalar(select(Pago.id).where(Pago.orden_id == orden.id).limit(1)) or \
@@ -228,30 +226,8 @@ def registrar_cambio_precinto(db: Session, orden: OrdenTrabajo, numero, fecha, m
     _abierta(orden)
     if not orden.equipo_id:
         raise ErrorValidacion("La orden no tiene taxímetro: elija uno antes de registrar el precinto")
-    historico = precinto_reemplazado_despues(db, orden)
-    if historico is not None:
-        # La orden respalda una tarifada y su precinto ya lo retiró un trabajo posterior (reparación, reinstalación):
-        # se corrige el registro histórico de la orden, sin retirar ni reemplazar el precinto vigente del taxímetro.
-        return precintos.corregir_historico(db, historico, numero, fecha, motivo, actor, orden_id=orden.id)
     motivo = limpiar(motivo) or ("Cambio de tarifa" if orden.tipo == TipoOrden.CAMBIO_TARIFA else "Cambio de precinto")
     return precintos.cambiar_precinto(db, orden.equipo, numero, fecha, motivo, actor, orden_id=orden.id)
-
-
-def precinto_de_la_orden(db: Session, orden: OrdenTrabajo) -> Precinto | None:
-    """Último precinto que esta orden registró en su taxímetro (si lo corrigió, el corregido)."""
-    if not orden.equipo_id:
-        return None
-    return db.scalar(select(Precinto).where(Precinto.orden_id == orden.id, Precinto.equipo_id == orden.equipo_id)
-                     .order_by(Precinto.id.desc()).limit(1))
-
-
-def precinto_reemplazado_despues(db: Session, orden: OrdenTrabajo) -> Precinto | None:
-    """Si la orden respalda una tarifada y su precinto ya no está vigente (lo retiró un trabajo posterior), ese
-    precinto: registrar otro desde la orden es corregir el histórico. Las órdenes sin tarifada no cambian."""
-    propio = precinto_de_la_orden(db, orden)
-    if propio is None or propio.fecha_retiro is None:
-        return None
-    return propio if tarifada_vinculada(db, orden) is not None else None
 
 
 def registrar_cambio_asignacion(db: Session, orden: OrdenTrabajo, *, vehiculo_id, equipo_id, fecha, actor: Usuario,
@@ -291,31 +267,11 @@ def faltantes_para_entregar(db: Session, orden: OrdenTrabajo) -> list[str]:
     return faltan
 
 
-ESTADOS_CON_TARIFADA = (EstadoOrden.LISTO, EstadoOrden.ENTREGADO)   # únicos estados de una orden vinculada
-
-
-def tarifada_vinculada(db: Session, orden: OrdenTrabajo) -> CampanaItem | None:
-    """Renglón de campaña de tarifas que esta orden respalda (fuente de su precinto). Mientras exista, la orden no se
-    cancela ni se elimina (también lo impide la base: triggers de la migración 0005) ni retrocede de «listo para
-    entregar»."""
-    return db.scalar(select(CampanaItem).where(CampanaItem.orden_id == orden.id))
-
-
 def cambiar_estado(db: Session, orden: OrdenTrabajo, nuevo: str, actor: Usuario) -> OrdenTrabajo:
     if nuevo not in EstadoOrden.TODOS:
         raise ErrorValidacion("Estado inválido")
     if nuevo == orden.estado:
         raise ErrorValidacion("La orden ya está en ese estado")
-    if (t := tarifada_vinculada(db, orden)) is not None:
-        # Una orden que respalda una tarifada no se cancela ni retrocede: solo pasa entre «listo para entregar» y
-        # «entregado». Para corregir el precinto, un administrador la reabre como «listo para entregar».
-        if nuevo == EstadoOrden.CANCELADO:
-            raise ErrorValidacion(f"La orden respalda la tarifada de «{t.campana.nombre}» (y su certificado): "
-                                  "no se puede cancelar.")
-        if nuevo not in ESTADOS_CON_TARIFADA:
-            raise ErrorValidacion(f"La orden respalda la tarifada de «{t.campana.nombre}»: no puede volver a un estado "
-                                  "anterior a «listo para entregar». Para corregir el precinto, un administrador la "
-                                  "reabre como «listo para entregar».")
     anterior = orden.estado
     if orden.cerrada:
         if nuevo in EstadoOrden.CERRADOS or not actor.es_admin:
@@ -389,9 +345,6 @@ def resumen_eliminacion(db: Session, orden: OrdenTrabajo) -> dict:
         "saldo_pendiente": max(saldo["saldo"], 0), "cerrada": orden.cerrada, "bloqueos": [],
         "recepciones": _contar(db, Recepcion, Recepcion.orden_id == orden.id),
     }
-    if t := tarifada_vinculada(db, orden):
-        r["bloqueos"].append(f"La orden respalda la tarifada de «{t.campana.nombre}» y su certificado (es la fuente del "
-                             "precinto): no se puede eliminar.")
     if activos:
         from app.core.dinero import formatear_pesos
         r["bloqueos"].append(f"La orden tiene {len(activos)} pago(s) vigente(s) por {formatear_pesos(r['monto_vigente'])}. "
@@ -430,6 +383,8 @@ def eliminar(db: Session, orden: OrdenTrabajo, actor: Usuario, devolver_stock: b
     desvincular_orden_eliminada(db, oid, numero, actor)        # la recepción vuelve a «lista para generar OT»
     db.execute(update(MovimientoInventario).where(MovimientoInventario.orden_id == oid).values(orden_id=None))
     db.execute(update(Precinto).where(Precinto.orden_id == oid).values(orden_id=None))
+    # renglones de campañas del módulo retirado «Tarifadas» (0.5.0 a 0.7.0): se conservan, como los certificados
+    db.execute(update(CampanaItem).where(CampanaItem.orden_id == oid).values(orden_id=None))
     db.execute(update(Asignacion).where(Asignacion.orden_id == oid).values(orden_id=None))
     db.execute(update(Asignacion).where(Asignacion.orden_fin_id == oid).values(orden_fin_id=None))
     db.execute(update(TransaccionEquipo).where(TransaccionEquipo.orden_id == oid).values(orden_id=None))

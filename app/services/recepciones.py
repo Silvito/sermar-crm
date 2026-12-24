@@ -7,8 +7,8 @@ Reglas:
   - Nada de lo recibido modifica fichas de clientes, licencias, vehículos, taxímetros ni precintos. Vincular una
     licencia es solo una referencia. El teléfono se incorpora a la ficha únicamente si la ficha no tiene ninguno y
     una persona del taller lo decide.
-  - El teléfono de la recepción es el contacto de ESA operación: si la orden respalda una tarifada, el certificado se
-    envía a ese número (tarifadas.contacto_de), sin tocar el teléfono de la ficha del titular.
+  - El teléfono de la recepción es el contacto de ESA operación (se muestra en la orden generada), sin tocar el
+    teléfono de la ficha del titular.
   - Las coincidencias (licencia, titular, patente, teléfono, duplicados) se calculan acá y solo se muestran en el
     panel interno. La respuesta pública es siempre la misma, exista o no la licencia.
   - Estados con transiciones fijas; cada cambio queda en el historial con usuario y fecha.
@@ -31,7 +31,7 @@ from app.models.constantes import (EstadoRecepcion as ER, EventoRecepcion as EV,
                                    TipoOrden)
 from app.services import asignaciones, auditoria, propiedad
 from app.services.comun import Pagina, contiene, filtro_palabras, limpiar, paginar, texto_libre
-from app.services.tarifadas import normalizar_telefono
+from app.services.telefonos import guardar_telefono, normalizar_telefono
 
 VENTANA_DUPLICADOS = timedelta(hours=12)
 TIPO_OT_DEFECTO = TipoOrden.CAMBIO_TARIFA
@@ -485,7 +485,6 @@ def telefono_a_ficha(db: Session, r: Recepcion, actor: Usuario) -> Entidad:
     if _telefonos_ficha(titular) or limpiar(titular.whatsapp) or limpiar(titular.telefono):
         raise ErrorValidacion("La ficha del titular ya tiene un teléfono: no se reemplaza desde la recepción. Si "
                               "corresponde cambiarlo, hágalo desde la ficha del cliente.")
-    from app.services.tarifadas import guardar_telefono
     guardar_telefono(db, titular, r.telefono_contacto, actor)
     _evento(db, r, EV.TELEFONO_FICHA, actor,
             detalle=f"WhatsApp {r.telefono_contacto} incorporado a la ficha de {titular.nombre_completo}")

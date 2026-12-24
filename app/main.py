@@ -11,9 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import (auth, backups, buscar, certificados_precinto, clientes, cobranzas, compraventas, equipos, importar,
+from app.api import (auth, backups, buscar, clientes, cobranzas, compraventas, equipos, importar,
                      inventario, licencias, ordenes, presupuestos, recepcion_publica, recepciones, revision, servicios,
-                     tarifadas, vehiculos)
+                     vehiculos)
 from app.api.deps import NoAutenticado
 from app.core.config import (APP_NOMBRE, APP_VERSION, BASE_DIR, cargar_settings, clave_derivada, get_rutas,
                              obtener_secret_key)
@@ -94,7 +94,7 @@ def crear_app(iniciar_scheduler: bool = True) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(backups.router)
     for modulo in (clientes, licencias, vehiculos, equipos, revision, buscar, importar, ordenes, presupuestos,
-                   inventario, servicios, compraventas, cobranzas, tarifadas, certificados_precinto, recepciones):
+                   inventario, servicios, compraventas, cobranzas, recepciones):
         app.include_router(modulo.router)
     # El formulario público NO se sirve acá: solo en crear_app_publica (run_recepcion.bat). SERMAR funciona igual
     # con la recepción digital cerrada.
