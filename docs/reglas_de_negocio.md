@@ -20,7 +20,7 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 ## Precintos (0.8.0)
 - De cada taxímetro importa **solo el último número**. Hay una sola fila en uso por taxímetro (BD: `uq_precintos_vigente`) y al cargar otro número se sobrescribe (Servicio: `precintos.cambiar_precinto`). El número anterior queda únicamente en `registro_actividad`.
 - Los números **se pueden repetir**, en el mismo taxímetro o en otro (el proveedor los repite). No hay controles de unicidad ni avisos.
-- Solo hace falta el número; sin fecha se toma la de hoy. Ningún trabajo exige precinto, tampoco la instalación.
+- Solo hace falta el número; sin fecha se toma la de hoy. La fecha no se controla (se acepta una futura) ni el formato del número. Ningún trabajo exige precinto, tampoco la instalación.
 - Retirar un taxímetro de una licencia no toca su precinto.
 - Las filas retiradas por versiones anteriores se conservan en la base: no se muestran, no se buscan ni se modifican. Si un reloj solo tiene filas retiradas, vale la última.
 - Los precintos importados del Excel tienen fecha desconocida.
@@ -36,7 +36,7 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 - Tres tipos de trabajo: `reparacion` (por defecto), `diagnostico` e `instalacion` («Nueva instalación»). Las órdenes creadas antes de la 0.8.0 conservan su tipo (la base los sigue aceptando: `TipoOrden.HISTORICOS`), pero no se pueden crear nuevas con ellos.
 - Una orden necesita **cliente** (directo o por la licencia) y tipo. Licencia, vehículo, taxímetro y precinto son opcionales.
 - Entregar **no exige nada más**. Un presupuesto aprobado sin cargar en una orden sin renglones es un aviso, no un bloqueo (`ordenes.avisos_para_entregar`). Cancelar exige que no haya pagos vigentes. *Antecedente (hasta 0.7.0):* se exigían los registros técnicos de cada tipo y cargar el presupuesto aprobado.
-- Vínculos de la orden: se crea por el **número de licencia** (trae el titular y las unidades; con una sola unidad se completa; con varias se elige). El número tipeado se resuelve en el servidor, así que vale aunque la pantalla no alcance a actualizarse. Alternativa por cliente: con una única licencia se infiere. Un cliente elegido a mano tiene prioridad sobre el titular. Se pueden editar mientras está abierta (cambiar a otra licencia cambia al titular, salvo que haya pagos o presupuestos); no se puede cambiar el cliente si hay pagos o presupuestos, ni cambiar la licencia/taxímetro si ya se registraron precintos o cambios desde la orden (completar una licencia que estaba vacía sí se puede).
+- Vínculos de la orden: se crea por el **número de licencia** (trae el titular y las unidades; con una sola unidad se completa; con varias se elige). El número tipeado se resuelve en el servidor, así que vale aunque la pantalla no alcance a actualizarse. Alternativa por cliente: con una única licencia se infiere. Un cliente elegido a mano tiene prioridad sobre el titular. Se pueden editar mientras está abierta (cambiar a otra licencia cambia al titular, salvo que haya pagos o presupuestos); no se puede cambiar el cliente si hay pagos o presupuestos, ni cambiar la licencia/taxímetro si ya se registraron precintos o cambios desde la orden (completar una licencia que estaba vacía sí se puede). El bloqueo sigue aunque otra orden cargue después otro precinto en el mismo reloj (`ordenes._registro_precinto`).
 - Presupuesto vinculado: no carga la orden solo; se aprueba y se carga con el botón (solo en una orden sin renglones, para no duplicar importes).
 - Repuestos: descuentan stock al cargarse; se devuelven al quitarse. El presupuesto no consume stock.
 
@@ -66,9 +66,10 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 |---|---|
 | Se genera desde la orden, en cualquier estado y las veces que haga falta. Formulario prellenado con las fichas (titular de la licencia o cliente, licencia, vehículo, taxímetro, último precinto) y editable | Servicio (`certificado_orden.datos_iniciales`) |
 | Nada es obligatorio ni se valida: vacío = «—»; dato del taller faltante = en blanco; carácter no imprimible = «?»; texto largo = letra más chica y, si no entra, corte con «…» | Servicio (`certificado_pdf.generar`) |
+| Si el titular de la licencia no es el cliente de la orden, o la orden no tiene licencia o titular, la pantalla lo avisa (no bloquea) | Servicio (`certificado_orden.aviso_titular`) |
 | Lleva el número de la orden; sin numeración propia, estados, versiones ni aprobaciones | Servicio |
 | Lo editado vale solo para ese PDF: no modifica fichas ni la orden | Servicio |
-| Copia opcional (tildada por defecto) como adjunto de la orden, categoría `certificado`; una copia idéntica no se repite | Servicio (`certificado_orden.generar`) |
+| Copia opcional (tildada por defecto) como adjunto de la orden, categoría `certificado`; una copia idéntica no se repite, ni con dos pedidos a la vez. Si la transacción no se confirma, el archivo se borra del disco | Servicio (`certificado_orden.generar`) |
 | Exige sesión; POST con CSRF; sin JavaScript en línea | Rutas (`/ordenes/{id}/certificado`) |
 
 ## Tarifadas y certificados (0.5.0) — RETIRADO en la 0.8.0

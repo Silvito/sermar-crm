@@ -27,6 +27,8 @@ Reemplaza las decisiones anteriores que la contradigan; esas quedan más abajo c
 | Recepción digital | Genera la orden con tipo Reparación por defecto. Los textos públicos y el aviso de privacidad no se tocaron | **Usuario** |
 | Tarifadas y Certificados de precintado | Se retiran los módulos; se conservan tablas y filas; la `0008` quita los tres triggers sobre `ordenes_trabajo` | **Usuario** |
 | Certificado | Rápido, desde la orden: prellenado, editable, sin validaciones, estados ni versiones; número de la orden; copia opcional como adjunto; mismo diseño de PDF | **Usuario** |
+| Fecha y formato del precinto | Sin control: se acepta cualquier fecha y cualquier texto como número (el pedido fue «sin motivo obligatorio ni control de fecha»). La auditoría sugirió rechazar fechas futuras; no se repuso | **Usuario** |
+| Licencia y taxímetro de una orden con precinto cargado | No se cambian, aunque otra orden cargue después otro precinto en el mismo reloj (se mira también `registro_actividad`) | Regla anterior, conservada |
 | `CHECK` de tipos de orden | No cambia: la base acepta los 11 tipos y el servicio solo los 3 nuevos (evita recrear `ordenes_trabajo`) | Agente |
 
 ## Tarifadas y certificados (17/11/2026) — módulo retirado en la 0.8.0
@@ -70,7 +72,7 @@ Reemplaza las decisiones anteriores que la contradigan; esas quedan más abajo c
 | Aviso de privacidad | Texto inicial redactado por el agente con los datos de `data/config/taller.json` (sin inventar datos). Versión `2026-11-v1`; cada recepción guarda la versión, el texto exacto y su huella. **Debe revisarse legalmente antes de usarlo en producción.** No se pide consentimiento para publicidad | **Usuario** (aprobó la redacción inicial) |
 | Permisos | Operadores y administradores gestionan recepciones; solo un administrador reabre una cancelada y verifica la dirección del QR (con Tailscale) | Propuesta del agente, sin objeción |
 | Duplicados | Misma licencia, patente y teléfono en las últimas 12 h con otra recepción abierta: se avisa, no se bloquea | Propuesta del agente, sin objeción |
-| Orden generada | Tipo «cambio de tarifa» por defecto (se puede elegir otro); se crea con `ordenes.crear`. Si un administrador elimina la orden, la recepción vuelve a «Lista para generar OT» | Propuesta del agente, sin objeción |
+| Orden generada | Tipo «reparación» por defecto desde la `0.8.0` (antes, «cambio de tarifa»); se puede elegir otro; se crea con `ordenes.crear`. Si un administrador elimina la orden, la recepción vuelve a «Lista para generar OT» | Propuesta del agente, sin objeción |
 | Vínculo con la orden | En `recepciones.orden_id` (único), no en `ordenes_trabajo`, para no recrear esa tabla y perder sus triggers | Agente |
 | Apertura y cierre manual (18/11/2026) | Dos procesos independientes (`run.bat` = solo SERMAR; `run_recepcion.bat` = formulario público + túnel; `stop_recepcion.bat`) y una habilitación administrativa en SERMAR, independiente del proceso. El formulario deja de servirse desde SERMAR | **Usuario** |
 | Habilitación por defecto | Deshabilitada (falla cerrada) hasta que un administrador la habilite | Agente |

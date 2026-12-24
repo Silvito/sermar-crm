@@ -1,5 +1,7 @@
 """Certificado rápido desde la orden de trabajo (0.8.0). Datos ficticios."""
 import re
+import threading
+import unicodedata
 
 import pytest
 from sqlalchemy import func, select
@@ -8,7 +10,7 @@ from app.core import db as dbmod
 from app.models import Adjunto, Entidad, Equipo, OrdenTrabajo, Precinto, Vehiculo
 from app.services import (asignaciones, certificado_orden as svc, certificado_pdf, entidades, equipos, licencias,
                           ordenes, vehiculos)
-from tests.conftest import hacer_login, token_csrf
+from tests.conftest import TALLER_PRUEBA, escribir_taller, hacer_login, token_csrf
 
 
 def orden_completa(db, admin):
@@ -113,6 +115,88 @@ def test_la_copia_se_guarda_en_la_orden_una_sola_vez_si_es_identica(db, admin, s
     assert a.nombre_original == f"certificado_{o.numero}.pdf" and (sistema.uploads / a.ruta_relativa).read_bytes() == pdf
     svc.generar(db, o, {**form, "precinto": "800009"}, admin, guardar_copia=True)       # otro contenido: otra copia
     assert db.scalar(select(func.count()).select_from(Adjunto)) == 2
+
+
+def _dentro_de_la_pagina(pdf: bytes) -> bool:
+    limite = certificado_pdf.ANCHO - certificado_pdf.MARGEN + 0.5
+    for fuente, tam, x, texto in re.findall(rb"/F(\d) ([\d.]+) Tf ([\d.-]+) [\d.-]+ Td \((.*?)\) Tj ET", pdf, re.S):
+        plano = re.sub(rb"\\(.)", rb"\1", texto).decode("cp1252")
+        x = float(x)
+        if x < certificado_pdf.MARGEN - 0.5 or x + certificado_pdf.ancho_texto(plano, float(tam), fuente == b"2") > limite:
+            return False
+    return True
+
+
+def test_encabezado_y_fecha_largos_no_se_salen(db, admin, sistema):
+    o = orden_minima(db, admin)
+    assert _dentro_de_la_pagina(svc.generar(db, o, {}, admin))
+    escribir_taller(sistema, {k: f"{v} " + "Texto largo " * 5 for k, v in TALLER_PRUEBA.items()})
+    pdf = svc.generar(db, o, {"fecha": "1" * 40}, admin)
+    assert _dentro_de_la_pagina(pdf) and f"FECHA: {'1' * 40}" in textos(pdf)
+    escribir_taller(sistema, {k: "Texto largo " * 60 for k in TALLER_PRUEBA})
+    pdf = svc.generar(db, o, {"fecha": "1" * 400}, admin)
+    assert _dentro_de_la_pagina(pdf) and any(t.startswith("FECHA: 1") and t.endswith("…") for t in textos(pdf))
+
+
+def test_tildes_descompuestas_y_letras_griegas_no_impiden_generar(db, admin, sistema):
+    escribir_taller(sistema, {**TALLER_PRUEBA, "nombre": unicodedata.normalize("NFD", "Taller Ñandú")})
+    pdf = svc.generar(db, orden_minima(db, admin), {"titular": chr(0x390) + chr(0x3B0) + " X"}, admin)
+    assert "TALLER ÑANDÚ" in textos(pdf) and any(t.startswith("?") and t.endswith(" X") for t in textos(pdf))
+
+
+def test_aviso_cuando_el_titular_no_es_el_cliente(db, admin):
+    assert "no tiene licencia" in svc.aviso_titular(db, orden_minima(db, admin))
+    o = orden_completa(db, admin)
+    assert svc.aviso_titular(db, o) is None
+    o.entidad_id = entidades.crear(db, {"nombre": "Otro", "apellido": "Cliente"}).id
+    db.flush()
+    db.refresh(o)
+    aviso = svc.aviso_titular(db, o)
+    assert "Titular" in aviso and "Otro" in aviso
+
+
+def test_dos_pedidos_a_la_vez_guardan_una_sola_copia(admin, sistema):
+    with dbmod.session_scope() as db:
+        o = orden_minima(db, admin)
+        oid, antes = o.id, o.actualizado_en
+    barrera, errores = threading.Barrier(4), []
+
+    def pedir():
+        try:
+            with dbmod.session_scope() as db:
+                o = db.get(OrdenTrabajo, oid)
+                barrera.wait()
+                svc.generar(db, o, {"titular": "Igual"}, admin, guardar_copia=True)
+        except Exception as exc:
+            errores.append(exc)
+
+    hilos = [threading.Thread(target=pedir) for _ in range(4)]
+    [h.start() for h in hilos]
+    [h.join() for h in hilos]
+    with dbmod.session_scope() as db:
+        assert errores == [] and db.scalar(select(func.count()).select_from(Adjunto)) == 1
+        assert db.get(OrdenTrabajo, oid).actualizado_en == antes                 # generar no modifica la orden
+    assert len([a for a in sistema.uploads.rglob("*") if a.is_file()]) == 1
+
+
+def test_si_no_se_confirma_no_queda_el_archivo(admin, sistema, monkeypatch):
+    from app.api.comun import intentar
+    with dbmod.session_scope() as db:
+        oid = orden_minima(db, admin).id
+    db = dbmod.get_sessionmaker()()
+    archivos = lambda: [a for a in sistema.uploads.rglob("*") if a.is_file()]     # noqa: E731
+
+    def falla_al_confirmar():
+        raise RuntimeError("disco lleno")
+    monkeypatch.setattr(db, "commit", falla_al_confirmar)
+    with pytest.raises(RuntimeError):
+        intentar(db, lambda: svc.generar(db, db.get(OrdenTrabajo, oid), {}, admin, guardar_copia=True))
+    assert archivos() == [] and db.scalar(select(func.count()).select_from(Adjunto)) == 0
+    monkeypatch.undo()
+    assert intentar(db, lambda: svc.generar(db, db.get(OrdenTrabajo, oid), {}, admin, guardar_copia=True))[1] is None
+    db.rollback()                                                                # ya confirmado: el archivo queda
+    assert len(archivos()) == 1
+    db.close()
 
 
 # ------------------------------------------------------------------ pantalla

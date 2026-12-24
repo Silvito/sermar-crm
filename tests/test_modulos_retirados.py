@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 
 from app.core import db as dbmod
 from app.core.migraciones import _config, revision_actual, revision_head
-from app.models import (Base, CampanaItem, CampanaTarifa, Certificado, CertificadoPrecinto, OrdenTrabajo, Precinto,
+from app.models import (Base, CampanaItem, CampanaTarifa, Certificado, CertificadoPrecinto, OrdenTrabajo, Precinto, RegistroActividad,
                         TarifadaEvento, Usuario)
 from app.models.constantes import Rol
 from app.services import asignaciones, entidades, equipos, licencias, ordenes, usuarios, vehiculos
@@ -121,6 +121,8 @@ def test_orden_de_una_campania_vieja_es_una_orden_comun(db, admin):
     ordenes.eliminar(db, o, admin)
     db.commit()
     item = db.scalar(select(CampanaItem))
+    copia = db.scalar(select(RegistroActividad).where(RegistroActividad.accion == "orden.eliminar")).detalle
+    assert copia["renglones_de_campana"] == [item.id]                            # el vínculo perdido queda anotado
     assert db.get(OrdenTrabajo, oid) is None and item.orden_id is None and item.estado == "tarifada"
     assert db.scalar(select(Certificado)).pdf == b"%PDF-1.4 viejo"
     assert db.scalar(select(CertificadoPrecinto)).pdf == b"%PDF-1.4 viejo"

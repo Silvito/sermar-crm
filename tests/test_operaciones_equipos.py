@@ -62,6 +62,14 @@ def test_precinto_numeros_repetidos_permitidos(db, admin):
     assert precintos.ultimo(db, e1.id).numero == "555"
 
 
+def test_precinto_sin_control_de_fecha(db, admin):
+    """Pedido del usuario (0.8.0): la fecha del precinto es un dato libre, no se controla."""
+    e = eq(db, "1")
+    futura = HOY + timedelta(days=30)
+    assert precintos.cambiar_precinto(db, e, "100", futura, actor=admin).fecha_colocacion == futura
+    assert precintos.cambiar_precinto(db, e, "101", HACE_UN_ANIO, actor=admin).fecha_colocacion == HACE_UN_ANIO
+
+
 def test_precintos_historicos_se_conservan_sin_tocarse(db, admin):
     """Base de una versión anterior: filas retiradas. No se modifican, aunque el reloj no tenga precinto en uso."""
     e = eq(db, "1")

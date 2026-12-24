@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 from datetime import date
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.models import OrdenTrabajo, Usuario
@@ -33,6 +34,20 @@ def datos_iniciales(db: Session, orden: OrdenTrabajo) -> dict:
     return {"fecha": date.today().isoformat(), **{k: valor or "" for k, valor in datos.items()}}
 
 
+def aviso_titular(db: Session, orden: OrdenTrabajo) -> str | None:
+    """Para que quien lo imprime sepa a nombre de quién sale cuando no es lo obvio. No bloquea nada."""
+    cliente = orden.entidad.nombre_completo
+    if orden.licencia_id is None:
+        return f"La orden no tiene licencia: como titular se puso al cliente, {cliente}."
+    titular = propiedad.titular_de(db, orden.licencia_id)
+    if titular is None:
+        return f"La licencia no tiene titular cargado: como titular se puso al cliente, {cliente}."
+    if titular.entidad_id != orden.entidad_id:
+        return (f"El titular de la licencia ({titular.entidad.nombre_completo}) no es el cliente de la orden ({cliente}). "
+                "El certificado sale con el titular; si corresponde otro nombre, cámbielo acá.")
+    return None
+
+
 def _fecha_impresa(valor: str | None) -> str:
     """AAAA-MM-DD (lo que manda el navegador) -> dd/mm/aaaa. Cualquier otro texto se imprime como vino."""
     valor = (valor or "").strip()
@@ -52,6 +67,10 @@ def generar(db: Session, orden: OrdenTrabajo, form: dict, actor: Usuario, guarda
     datos = {k: form.get(k) for k in (*CAMPOS, "observaciones")}
     pdf = certificado_pdf.generar({**datos, "numero": orden.numero, "fecha": _fecha_impresa(form.get("fecha"))})
     if guardar_copia:
+        # Toma el bloqueo de escritura antes de mirar: dos pedidos a la vez (doble clic) no guardan dos copias iguales.
+        db.execute(update(OrdenTrabajo).where(OrdenTrabajo.id == orden.id)
+                   .values(id=orden.id, actualizado_en=OrdenTrabajo.actualizado_en)
+                   .execution_options(synchronize_session=False))
         huella = hashlib.sha256(pdf).hexdigest()
         if all(a.sha256 != huella for a in adjuntos.listar(db, "orden", orden.id)):
             adjuntos.guardar(db, "orden", orden.id, nombre_archivo(orden), pdf, actor,

@@ -148,7 +148,8 @@ def imprimir(id_: int, request: Request, db: Session = Depends(get_db), usuario:
 def certificado(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     o = o404(db, OrdenTrabajo, id_)
     return render(request, "ordenes/certificado.html", usuario, o=o, seccion="ordenes", campos=certificado_orden.CAMPOS,
-                  datos=certificado_orden.datos_iniciales(db, o), faltan_taller=certificado_pdf.faltantes_taller())
+                  datos=certificado_orden.datos_iniciales(db, o), faltan_taller=certificado_pdf.faltantes_taller(),
+                  aviso_titular=certificado_orden.aviso_titular(db, o))
 
 
 @router.post("/{id_}/certificado", dependencies=CSRF)

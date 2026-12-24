@@ -23,8 +23,8 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 - **Migraciones:** `0001` a `0007` en `main` y `0008` (quita los triggers `trg_ordenes_tarifada_*`) en la rama de la `0.8.0`.
   La base de esta copia de desarrollo está en `0008` (aplicada el 24/12/2026 con autorización del usuario).
   La notebook del taller ya aplicó la `0006` (lo informó el usuario); la `0007` (certificados de precintado) **no** está aplicada en la notebook.
-- **Pruebas de referencia de la `0.8.0`:** **697 aprobadas y 2 omitidas** (699 pruebas; 24/12/2026, en esta copia, **sin Tailscale
-  instalado**). Son 88 menos que en `0.7.0`: se fueron las 139 de los módulos retirados y se agregaron 51.
+- **Pruebas de referencia de la `0.8.0`:** **704 aprobadas y 2 omitidas** (706 pruebas; 24/12/2026, en esta copia, **sin Tailscale
+  instalado**). Son 81 menos que en `0.7.0`: se fueron las 139 de los módulos retirados y se agregaron 58.
 - **Pruebas de referencia de `main` (`0.7.0`):** **786 aprobadas y 1 omitida** (787 pruebas), en unos **9 minutos** (último resultado
   verificado: 23/12/2026, Windows 11, Python 3.11.9, sobre `085bb9c`: vale igual para `main` y `certificados-precintado`).
   Es una referencia y cambia cuando se agregan pruebas: si da otro número, averiguar por qué antes de seguir. La
@@ -93,7 +93,7 @@ Son **dos procesos independientes**:
 - **Certificados de precintado (`0.7.0`):** integrado en `main`, nunca llevado a la notebook. **Retirado en la `0.8.0`**,
   igual que Tarifadas.
 - **Simplificación (`0.8.0`): IMPLEMENTADA en su rama**, con pruebas, y probada a mano por el usuario en esta copia
-  (24/12/2026: «funciona todo», sin detalle punto por punto). Falta auditarla, integrarla en `main` y llevarla a la notebook (allí no están aplicadas la `0007` ni la `0008`).
+  (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta integrarla en `main` y llevarla a la notebook (allí no están aplicadas la `0007` ni la `0008`).
 - **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.

@@ -6,7 +6,7 @@ import mimetypes
 import uuid
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_rutas
@@ -24,6 +24,20 @@ EXTENSIONES = {".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",), ".png": 
                ".gif": (b"GIF87a", b"GIF89a"), ".webp": (b"RIFF",), ".pdf": (b"%PDF",),
                ".txt": None, ".docx": (b"PK",), ".xlsx": (b"PK",)}
 IMAGENES = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+
+
+_NUEVOS = "adjuntos_sin_confirmar"         # Session.info: archivos escritos por una transacción todavía abierta
+
+
+@event.listens_for(Session, "after_commit")
+def _confirmar_archivos(db: Session) -> None:
+    db.info.pop(_NUEVOS, None)
+
+
+@event.listens_for(Session, "after_rollback")
+def _descartar_archivos(db: Session) -> None:
+    """Si la transacción no se confirmó, los archivos que escribió no quedan sueltos en el disco."""
+    borrar_archivos(db.info.pop(_NUEVOS, []))
 
 
 def guardar(db: Session, tipo: str, entidad_id: int, nombre_original: str, contenido: bytes, actor: Usuario,
@@ -48,6 +62,7 @@ def guardar(db: Session, tipo: str, entidad_id: int, nombre_original: str, conte
     relativa = Path(tipo) / str(entidad_id) / f"{uuid.uuid4().hex}{ext}"
     destino = rutas.uploads / relativa
     destino.parent.mkdir(parents=True, exist_ok=True)
+    db.info.setdefault(_NUEVOS, []).append(destino)
     destino.write_bytes(contenido)
     adj = Adjunto(entidad_tipo=tipo, entidad_id=entidad_id, categoria=categoria, nombre_original=nombre[:255],
                   ruta_relativa=relativa.as_posix(), mime_type=mimetypes.guess_type(nombre)[0],

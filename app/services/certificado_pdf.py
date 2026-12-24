@@ -178,9 +178,10 @@ def caracteres_no_imprimibles(texto: str | None, mayusculas: bool = True) -> lis
 
 def _cp1252(texto: str) -> bytes:
     """Texto -> bytes WinAnsi, escapando lo que el PDF exige. Lo que no se puede imprimir sale como «?»."""
+    texto = preparar(texto)                      # al pasar a mayúsculas pueden aparecer tildes sueltas
     for malo in caracteres_no_imprimibles(texto, mayusculas=False):
         texto = texto.replace(malo, "?")
-    crudo = texto.encode("cp1252")
+    crudo = texto.encode("cp1252", errors="replace")
     return crudo.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
 
 
@@ -224,6 +225,18 @@ def partir_lineas(texto: str, tam: float, ancho_max: float, negrita: bool = Fals
     return lineas
 
 
+def _ajustar(texto: str, tam: float, ancho_max: float, negrita: bool = False, minimo: float = 6) -> tuple[str, float]:
+    """Un solo renglón que entra en ancho_max: baja la letra hasta `minimo` y, si aun así no entra, corta con «…»."""
+    texto = preparar(texto).replace("\n", " ").strip()[:500]      # 500 letras no entran nunca en un renglón: se cortan igual
+    while tam > minimo and ancho_texto(texto, tam, negrita) > ancho_max:
+        tam = max(minimo, tam - 0.5)
+    if ancho_texto(texto, tam, negrita) > ancho_max:
+        while texto and ancho_texto(texto + "…", tam, negrita) > ancho_max:
+            texto = texto[:-1]
+        texto += "…"
+    return texto, tam
+
+
 class _Lienzo:
     def __init__(self) -> None:
         self.ops: list[bytes] = []
@@ -233,6 +246,7 @@ class _Lienzo:
         self.ops.append(b"BT " + fuente + b" %.2f Tf %.2f %.2f Td (" % (tam, x, y) + _cp1252(texto) + b") Tj ET")
 
     def centrado(self, y: float, texto: str, tam: float, negrita: bool = False) -> None:
+        texto, tam = _ajustar(texto, tam, ANCHO - 2 * MARGEN, negrita)
         self.texto((ANCHO - ancho_texto(texto, tam, negrita)) / 2, y, texto, tam, negrita)
 
     def linea(self, x1: float, y1: float, x2: float, y2: float, grosor: float = 0.8) -> None:
@@ -306,8 +320,8 @@ def generar(datos: dict) -> bytes:
     y -= 34
     numero = f"CERTIFICADO {datos.get('numero', '')}"
     c.texto(izq, y, numero, 12, True)
-    etiqueta_fecha = f"FECHA: {v('fecha')[:20]}"
-    c.texto(der - ancho_texto(etiqueta_fecha, 11, True), y, etiqueta_fecha, 11, True)
+    etiqueta_fecha, tam_fecha = _ajustar(f"FECHA: {v('fecha')}", 11, der - izq - ancho_texto(numero, 12, True) - 14, True)
+    c.texto(der - ancho_texto(etiqueta_fecha, tam_fecha, True), y, etiqueta_fecha, tam_fecha, True)
     y -= 12
 
     # Tabla de datos (dos columnas)

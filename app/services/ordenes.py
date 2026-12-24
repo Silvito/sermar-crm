@@ -9,14 +9,14 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.dinero import formatear_pesos as _pesos
 from app.core.errores import ErrorValidacion
 from app.core.texto import normalizar_codigo
 from app.models import (Asignacion, CampanaItem, Entidad, Equipo, Licencia, MovimientoInventario, OrdenItem, OrdenTrabajo, Pago, Precinto,
-                        Presupuesto, Recepcion, TransaccionEquipo, Usuario, Vehiculo)
+                        Presupuesto, Recepcion, RegistroActividad, TransaccionEquipo, Usuario, Vehiculo)
 from app.models.constantes import EstadoOrden, EstadoPresupuesto, TipoItem, TipoMovimiento, TipoOrden
 from app.services import adjuntos, asignaciones, auditoria, inventario, items as svc_items, pagos as svc_pagos, precintos
 from app.services.comun import Pagina, contiene, fecha_o_none, filtro_palabras, limpiar, paginar, texto_libre
@@ -131,7 +131,7 @@ def vincular(db: Session, orden: OrdenTrabajo, datos: dict, actor: Usuario) -> O
                 db.scalar(select(Presupuesto.id).where(Presupuesto.orden_id == orden.id).limit(1)):
             raise ErrorValidacion("No se puede cambiar el cliente: la orden ya tiene pagos o presupuestos vinculados. "
                                   "La licencia elegida pertenece a otro titular.")
-    con_precinto = db.scalar(select(Precinto.id).where(Precinto.orden_id == orden.id).limit(1))
+    con_precinto = _registro_precinto(db, orden)
     con_cambios = db.scalar(select(Asignacion.id).where((Asignacion.orden_id == orden.id) |
                                                         (Asignacion.orden_fin_id == orden.id)).limit(1))
     cambia_licencia = nueva_licencia_id != orden.licencia_id
@@ -147,6 +147,19 @@ def vincular(db: Session, orden: OrdenTrabajo, datos: dict, actor: Usuario) -> O
                         detalle={"antes": antes, "despues": {"entidad_id": nuevo_cliente, "licencia_id": nueva_licencia_id,
                                                              "vehiculo_id": vehiculo_id, "equipo_id": equipo_id}})
     return orden
+
+
+def _registro_precinto(db: Session, orden: OrdenTrabajo) -> bool:
+    """¿Se cargó algún precinto desde esta orden? No alcanza con precintos.orden_id: si otra orden carga después un
+    número en el mismo reloj, la fila en uso pasa a esa orden. El registro de actividad conserva las dos cargas."""
+    if db.scalar(select(Precinto.id).where(Precinto.orden_id == orden.id).limit(1)):
+        return True
+    # SQLite puede volver a usar el id de una orden eliminada: solo cuenta lo posterior a la creación de esta.
+    creada = select(func.max(RegistroActividad.id)).where(
+        RegistroActividad.accion == "orden.crear", RegistroActividad.entidad_id == orden.id).scalar_subquery()
+    return db.scalar(select(RegistroActividad.id).where(
+        RegistroActividad.accion == "precinto.colocar", RegistroActividad.id > func.coalesce(creada, 0),
+        RegistroActividad.detalle["orden_id"].as_integer() == orden.id).limit(1)) is not None
 
 
 def _abierta(orden: OrdenTrabajo) -> None:
@@ -372,6 +385,7 @@ def eliminar(db: Session, orden: OrdenTrabajo, actor: Usuario, devolver_stock: b
              "fecha_ingreso": orden.fecha_ingreso.isoformat(),
              "renglones": [{"descripcion": i.descripcion, "cantidad": i.cantidad, "precio_centavos": i.precio_unitario_centavos}
                            for i in orden.items], "pagos_anulados": anulados,
+             "renglones_de_campana": list(db.scalars(select(CampanaItem.id).where(CampanaItem.orden_id == oid))),
              "repuestos_devueltos_al_stock": bool(devolver_stock), "resumen": {k: v for k, v in resumen.items() if k != "bloqueos"}}
     if devolver_stock:
         for i in orden.items:

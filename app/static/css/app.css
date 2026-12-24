@@ -122,17 +122,6 @@ details.plegable[open] summary{margin-bottom:.75rem}
   .app{display:block}.hoja{border:0;margin:0;padding:0;max-width:none}
 }
 
-/* Tarifadas y certificados */
-.situacion{display:inline-block;padding:0 .5rem;border-radius:99px;font-size:.8rem;white-space:nowrap;background:#fff1cf;color:#7a4b00}
-.situacion.s-pendiente_presentacion{background:#e8edf1;color:var(--texto)}
-.situacion.s-entregado{background:#e0f2e6;color:#14602d}
-.situacion.s-excluido{background:#eceff2;color:#51606d}
-.situacion.s-pendiente_contacto{background:#fdeeed;color:#7d1a14}
-.pasos{list-style:none;padding:0;margin:0 0 1rem;display:flex;flex-wrap:wrap;gap:.35rem}
-.pasos li{padding:.2rem .6rem;border:1px solid var(--linea);border-radius:99px;font-size:.85rem;color:var(--apagado)}
-.pasos li.hecho{background:#e0f2e6;border-color:#9fd2ad;color:#14602d}
-.pasos li.actual{border-color:var(--ambar);background:#fff8e6;color:var(--ambar-osc);font-weight:600}
-
 /* ---- Recepción digital: formulario público (pensado primero para celular) ---- */
 .publica{max-width:560px;margin:0 auto;padding:1rem 1rem 2.5rem}
 .publica-cabeza{display:flex;gap:.6rem;align-items:baseline;background:var(--tinta);color:#fff;margin:-1rem -1rem 1.25rem;padding:.9rem 1rem;border-bottom:4px solid var(--ambar)}
