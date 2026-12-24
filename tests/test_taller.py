@@ -9,6 +9,7 @@ from app.core import db as dbmod
 from app.core.dinero import calcular_iva_desde_neto
 from app.core.errores import ErrorValidacion
 from app.models import (Adjunto, MovimientoInventario, OrdenItem, Pago, Precinto)
+from app.models.constantes import TipoOrden
 from app.services import (adjuntos, asignaciones, entidades, equipos, inventario, licencias, ordenes, pagos,
                           presupuestos, servicios, vehiculos)
 
@@ -211,43 +212,53 @@ def test_cancelar_exige_sin_pagos(db, admin):
         pagos.registrar(db, orden_id=o.id, monto="10", actor=admin)
 
 
-def test_cambio_de_tarifa_exige_precinto_nuevo_para_entregar(db, admin):
-    t = cliente(db)
-    l = licencias.crear(db, {"numero": "5", "titular_id": t.id, "fecha_alta": "2020-01-01"})
-    e = equipos.crear(db, {"id_reloj": "1"})
-    asignaciones.cambiar(db, l, vehiculo_id=None, equipo_id=e.id, fecha=AYER, actor=admin, precinto_numero="100")
-    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "cambio_tarifa"}, admin)
-    with pytest.raises(ErrorValidacion, match="precinto nuevo"):
-        ordenes.cambiar_estado(db, o, "entregado", admin)
-    assert not o.cerrada
-    p = ordenes.registrar_cambio_precinto(db, o, "101", admin)
-    assert p.orden_id == o.id and p.motivo == f"Orden {o.numero}"
+@pytest.mark.parametrize("tipo", ["reparacion", "diagnostico", "instalacion"])
+def test_se_entrega_sin_precinto_ni_asignacion_ni_otros_datos(db, admin, tipo):
+    o = ordenes.crear(db, {"entidad_id": cliente(db).id, "tipo": tipo}, admin)        # alta mínima: cliente y tipo
+    assert (o.licencia_id, o.vehiculo_id, o.equipo_id) == (None, None, None)
     ordenes.cambiar_estado(db, o, "entregado", admin)
-    assert [x.numero for x in db.scalars(select(Precinto).where(Precinto.equipo_id == e.id))] == ["101"]
+    assert o.cerrada and o.fecha_fin == HOY
 
 
-def test_instalacion_desde_la_orden_registra_asignacion_y_precinto(db, admin):
+def test_solo_hay_tres_tipos_de_orden(db, admin):
+    c = cliente(db)
+    assert set(TipoOrden.TODOS) == {"reparacion", "diagnostico", "instalacion"} == set(TipoOrden.NOMBRES)
+    for viejo in (*TipoOrden.HISTORICOS, "", None, "x"):
+        with pytest.raises(ErrorValidacion, match="tipo de trabajo"):
+            ordenes.crear(db, {"entidad_id": c.id, "tipo": viejo}, admin)
+
+
+def test_las_ordenes_viejas_conservan_su_tipo(db, admin):
+    o = orden(db, admin)
+    assert set(ordenes.tipos_para_filtrar(db)) == set(TipoOrden.TODOS)
+    for viejo in TipoOrden.HISTORICOS:                                               # la base los sigue aceptando
+        o.tipo = viejo
+        db.flush()
+    o.tipo = "cambio_tarifa"
+    ordenes.actualizar(db, o, {"observaciones": "x"}, admin)
+    ordenes.cambiar_estado(db, o, "entregado", admin)
+    assert o.tipo == "cambio_tarifa" and o.tipo_legible == "Cambio tarifa"
+    assert ordenes.tipos_para_filtrar(db)["cambio_tarifa"] == "Cambio tarifa"
+    assert ordenes.listar(db, tipo="cambio_tarifa").items == [o]
+
+
+def test_la_orden_exige_cliente(db, admin):
+    with pytest.raises(ErrorValidacion, match="Elija el cliente"):
+        ordenes.crear(db, {"tipo": "reparacion"}, admin)
+
+
+def test_precinto_y_asignacion_opcionales_desde_la_orden(db, admin):
     t = cliente(db)
     l = licencias.crear(db, {"numero": "7", "titular_id": t.id, "fecha_alta": "2020-01-01"})
     v, e = vehiculos.crear(db, {"patente": "BB222BB"}), equipos.crear(db, {"id_reloj": "2"})
     o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "instalacion"}, admin)
-    faltan = ordenes.faltantes_para_entregar(db, o)
-    assert len(faltan) == 2
-    nueva = ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin, precinto_numero="900")
-    assert nueva.orden_id == o.id and o.equipo_id == e.id and ordenes.faltantes_para_entregar(db, o) == []
-    assert db.scalar(select(Precinto).where(Precinto.orden_id == o.id)).numero == "900"
-    ordenes.cambiar_estado(db, o, "entregado", admin)
-
-
-def test_desinstalacion_exige_registrarla(db, admin):
-    t = cliente(db)
-    l = licencias.crear(db, {"numero": "8", "titular_id": t.id, "fecha_alta": "2020-01-01"})
-    e = equipos.crear(db, {"id_reloj": "3"})
-    asignaciones.cambiar(db, l, vehiculo_id=None, equipo_id=e.id, fecha=AYER, actor=admin, precinto_numero="1")
-    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "desinstalacion"}, admin)
-    with pytest.raises(ErrorValidacion, match="desinstalación"):
-        ordenes.cambiar_estado(db, o, "entregado", admin)
-    ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=None, equipo_id=None, fecha=HOY, actor=admin)
+    nueva = ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin)
+    assert nueva.orden_id == o.id and o.equipo_id == e.id
+    assert db.scalar(select(Precinto).where(Precinto.equipo_id == e.id)) is None
+    p = ordenes.registrar_cambio_precinto(db, o, "900", admin)
+    assert p.orden_id == o.id and p.motivo == f"Orden {o.numero}"
+    ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=None, equipo_id=None, fecha=None, actor=admin)   # desinstalar
+    assert asignaciones.unidades_vigentes(db, l.id) == []
     ordenes.cambiar_estado(db, o, "entregado", admin)
 
 

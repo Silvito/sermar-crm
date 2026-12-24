@@ -103,7 +103,7 @@ def test_se_conserva_el_historial_tecnico_pero_sin_orden(db, admin):
     v, e = vehiculos.crear(db, {"patente": "AA111AA"}), equipos.crear(db, {"id_reloj": "1"})
     o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "instalacion"}, admin)
     ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=v.id, equipo_id=e.id, fecha=ANTES, actor=admin, precinto_numero="P1")
-    o2 = ordenes.crear(db, {"licencia_id": l.id, "tipo": "cambio_tarifa"}, admin)
+    o2 = ordenes.crear(db, {"licencia_id": l.id, "tipo": "reparacion"}, admin)
     ordenes.registrar_cambio_precinto(db, o2, "P2", admin)
     ordenes.eliminar(db, o, admin)
     ordenes.eliminar(db, o2, admin)

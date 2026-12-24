@@ -34,7 +34,7 @@ from app.services.comun import Pagina, contiene, filtro_palabras, limpiar, pagin
 from app.services.telefonos import guardar_telefono, normalizar_telefono
 
 VENTANA_DUPLICADOS = timedelta(hours=12)
-TIPO_OT_DEFECTO = TipoOrden.CAMBIO_TARIFA
+TIPO_OT_DEFECTO = TipoOrden.DEFECTO
 
 # ---------------------------------------------------------------- textos para el público
 

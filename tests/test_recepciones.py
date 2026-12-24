@@ -281,7 +281,7 @@ def test_generar_ot_usa_el_circuito_existente_y_la_vincula(db, admin):
     r = lista_para_ot(db, admin)
     precintos_antes = contar(db, Precinto)
     orden = svc.generar_ot(db, r, {}, admin)
-    assert orden.numero.startswith("OT-") and orden.tipo == "cambio_tarifa" and orden.estado == "ingresado"
+    assert orden.numero.startswith("OT-") and orden.tipo == "reparacion" and orden.estado == "ingresado"
     assert (orden.licencia_id, orden.vehiculo_id, orden.entidad_id) == (r.licencia_id, r.vehiculo_id, r.entidad_id)
     assert orden.equipo_id is not None and f"Recepción digital N.º {r.id}" in orden.observaciones
     assert r.estado == ER.OT_GENERADA and r.orden_id == orden.id and r.ot_generada_por_id == admin.id
@@ -299,11 +299,12 @@ def test_generar_ot_exige_lista_y_tipo_valido(db, admin):
     with pytest.raises(ErrorValidacion, match="Lista para generar"):
         svc.generar_ot(db, r, {}, admin)
     svc.cambiar_estado(db, r, ER.LISTA, None, admin)
-    with pytest.raises(ErrorValidacion, match="tipo"):
-        svc.generar_ot(db, r, {"tipo": "inventado"}, admin)
+    for malo in ("inventado", "cambio_tarifa"):                 # los tipos viejos tampoco
+        with pytest.raises(ErrorValidacion, match="tipo"):
+            svc.generar_ot(db, r, {"tipo": malo}, admin)
     with pytest.raises(ErrorValidacion, match="unidad"):
         svc.generar_ot(db, r, {"unidad": "999999"}, admin)
-    assert svc.generar_ot(db, r, {"tipo": "reparacion"}, admin).tipo == "reparacion"
+    assert svc.generar_ot(db, r, {"tipo": "instalacion"}, admin).tipo == "instalacion"
 
 
 def test_generar_ot_simultaneo_crea_una_sola_orden(sistema, admin):

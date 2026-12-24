@@ -3,7 +3,7 @@
 {% block titulo %}Orden {{ o.numero }}{% endblock %}
 {% block contenido %}
 <div class="encabezado"><div><h1>{{ o.numero }} {{ m.estado(o.estado) }}</h1>
-  <p class="sub">{{ o.tipo|replace('_', ' ')|capitalize }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · cierre {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}</p></div>
+  <p class="sub">{{ o.tipo_legible }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · cierre {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}</p></div>
   <div class="acciones">{% if usuario.es_admin %}<a class="boton peligro" href="/ordenes/{{ o.id }}/eliminar">Eliminar orden</a>{% endif %}<a class="boton sec" href="/ordenes/{{ o.id }}/imprimir" target="_blank">Vista imprimible</a>
     <a class="boton sec" href="/presupuestos/nuevo?entidad_id={{ o.entidad_id }}&orden_id={{ o.id }}">Presupuestar</a></div></div>
 <section class="tarjeta"><dl class="ficha">
@@ -23,7 +23,7 @@
 {% if saldo.total == 0 and not o.items and presupuestos_vinculados and not o.cerrada %}<div class="mensaje aviso"><strong>La orden todavía no tiene renglones, por eso el total es $ 0,00.</strong>
   El presupuesto vinculado {% for p in presupuestos_vinculados %}{{ p.numero }} ({{ pesos(p.total_centavos) }}, {{ p.estado }}){{ ', ' if not loop.last }}{% endfor %} no carga la orden solo.
   {% if presupuestos_aprobados %}Use <strong>«Cargar un presupuesto aprobado»</strong> más abajo para traer sus renglones.{% else %}Apruébelo desde el presupuesto y después cárguelo acá.{% endif %}</div>{% endif %}
-{% if faltan %}<div class="mensaje aviso"><strong>Antes de entregar falta:</strong>{% for f in faltan %}<div>{{ f }}</div>{% endfor %}</div>{% endif %}
+{% if avisos %}<div class="mensaje aviso"><strong>Antes de entregar, revise:</strong>{% for f in avisos %}<div>{{ f }}</div>{% endfor %}</div>{% endif %}
 <form method="post" action="/ordenes/{{ o.id }}/estado" class="barra-filtros">{{ m.csrf(request) }}
   <select name="estado" aria-label="Nuevo estado">{% for e in estados %}<option value="{{ e }}" {{ 'selected' if e == o.estado }}>{{ e|replace('_', ' ')|capitalize }}</option>{% endfor %}</select>
   <button class="boton" type="submit" data-confirmar="¿Cambiar el estado de la orden?">Cambiar estado</button>
@@ -53,7 +53,7 @@
   <form method="post" action="/ordenes/{{ o.id }}/precinto">{{ m.csrf(request) }}<div class="cuadricula">
     {{ m.campo("numero", "Número de precinto", {}, requerido=true) }}{{ m.campo("fecha", "Fecha", {}, "date", ayuda="Vacía = hoy") }}</div>
     <button class="boton" type="submit">Guardar precinto</button></form></details>{% endif %}
-{% if o.licencia_id %}<details class="plegable" {{ 'open' if faltan }}><summary>Registrar cambio de vehículo / taxímetro en la licencia</summary>
+{% if o.licencia_id %}<details class="plegable"><summary>Registrar cambio de vehículo / taxímetro en la licencia (opcional)</summary>
   <form method="post" action="/ordenes/{{ o.id }}/asignacion">{{ m.csrf(request) }}<div class="cuadricula">
     <label class="campo">Qué se modifica <select name="asignacion_id"><option value="">La unidad de esta orden (vehículo/taxímetro)</option>
       {% for u in unidades %}<option value="{{ u.id }}">Unidad: {{ u.vehiculo.patente if u.vehiculo else 'sin vehículo' }} / {{ u.equipo.id_reloj if u.equipo else 'sin taxímetro' }}</option>{% endfor %}<option value="nueva">Agregar una unidad nueva a la licencia</option></select></label>

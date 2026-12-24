@@ -64,7 +64,7 @@ def base(sistema):
             e = equipos.crear(db, {"id_reloj": f"9000{n}"})
             a = asignaciones.cambiar(db, lic, vehiculo_id=v.id, equipo_id=e.id, fecha="2024-01-01", actor=admin,
                                      precinto_numero=f"80000{n}", agregar=True)
-            ordenes.crear(db, {"tipo": "cambio_tarifa", "unidad": str(a.id)}, admin)
+            ordenes.crear(db, {"tipo": "reparacion", "unidad": str(a.id)}, admin)
     command.downgrade(_config(), "0006")                     # el esquema que deja la 0006 (sin las posteriores)
     head = _esquema()
     command.downgrade(_config(), "0005")

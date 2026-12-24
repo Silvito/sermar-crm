@@ -143,7 +143,7 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
     return render(request, "recepciones/detalle.html", usuario, seccion="recepciones", r=r,
                   situacion=svc.situacion_actual(db, r), eventos=svc.historial(db, r.id),
                   transiciones=svc.transiciones_posibles(r, usuario), etiquetas=EstadoRecepcion.ETIQUETAS,
-                  unidades=unidades, seleccion=seleccion, tipos=TipoOrden.TODOS, tipo_defecto=svc.TIPO_OT_DEFECTO,
+                  unidades=unidades, seleccion=seleccion, tipos=TipoOrden.NOMBRES, tipo_defecto=svc.TIPO_OT_DEFECTO,
                   telefono_ficha=telefono_de(titular) if titular else None,
                   duplicado=db.get(Recepcion, r.posible_duplicado_de_id) if r.posible_duplicado_de_id else None)
 

@@ -5,7 +5,7 @@
 <h1>Eliminar la orden {{ o.numero }}</h1>
 <p class="mensaje error" role="alert"><strong>¿Está seguro de que quiere eliminar esta orden?</strong> Esta acción es definitiva: <strong>no se puede deshacer ni recuperar</strong>.</p>
 <section class="tarjeta"><dl class="ficha">
-  <div><dt>Cliente</dt><dd>{{ o.entidad.nombre_completo }}</dd></div><div><dt>Tipo</dt><dd>{{ o.tipo|replace('_', ' ')|capitalize }}</dd></div>
+  <div><dt>Cliente</dt><dd>{{ o.entidad.nombre_completo }}</dd></div><div><dt>Tipo</dt><dd>{{ o.tipo_legible }}</dd></div>
   <div><dt>Estado</dt><dd>{{ m.estado(o.estado) }}</dd></div><div><dt>Total</dt><dd>{{ pesos(o.total_centavos) }}</dd></div></dl></section>
 {% if r.bloqueos %}
 <div class="mensaje aviso"><strong>No se puede eliminar todavía:</strong>{% for b in r.bloqueos %}<div>{{ b }}</div>{% endfor %}</div>

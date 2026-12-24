@@ -128,7 +128,7 @@ def test_cambiar_el_cliente_solo_sin_pagos(db, admin):
 def test_con_registros_tecnicos_no_se_cambia_el_taximetro(db, admin):
     c = cliente(db)
     l, v, e, a = licencia_con_unidad(db, admin, c, "10", "AA111AA", "1")
-    o = ordenes.crear(db, {"entidad_id": c.id, "tipo": "cambio_tarifa"}, admin)
+    o = ordenes.crear(db, {"entidad_id": c.id, "tipo": "reparacion"}, admin)
     ordenes.registrar_cambio_precinto(db, o, "NUEVO", admin)
     otro = equipos.crear(db, {"id_reloj": "999"})
     with pytest.raises(ErrorValidacion, match="precintos o cambios"):

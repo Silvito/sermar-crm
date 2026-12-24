@@ -37,7 +37,7 @@
 {% else %}<tr><td colspan="5" class="vacio">Sin compraventas registradas.</td></tr>{% endfor %}</tbody></table></div>
 <h2>Órdenes de trabajo</h2>
 <div class="tabla-caja"><table><thead><tr><th>Orden</th><th>Tipo</th><th>Ingreso</th><th>Estado</th><th>Total</th></tr></thead><tbody>
-{% for o in ordenes %}<tr><td><a href="/ordenes/{{ o.id }}">{{ o.numero }}</a></td><td>{{ o.tipo|replace('_', ' ')|capitalize }}</td><td>{{ o.fecha_ingreso|fecha }}</td><td>{{ m.estado(o.estado) }}</td><td>{{ pesos(o.total_centavos) }}</td></tr>
+{% for o in ordenes %}<tr><td><a href="/ordenes/{{ o.id }}">{{ o.numero }}</a></td><td>{{ o.tipo_legible }}</td><td>{{ o.fecha_ingreso|fecha }}</td><td>{{ m.estado(o.estado) }}</td><td>{{ pesos(o.total_centavos) }}</td></tr>
 {% else %}<tr><td colspan="5" class="vacio">Sin órdenes de trabajo.</td></tr>{% endfor %}</tbody></table></div>
 {{ m.adjuntos_panel("equipo", equipo.id, adjuntos, request) }}
 <h2>Instalaciones</h2>

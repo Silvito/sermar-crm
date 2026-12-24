@@ -39,14 +39,15 @@ def test_no_se_carga_dos_veces_ni_sobre_una_orden_con_renglones(db, admin):
     assert o.total_centavos == 4000000                                                      # no se duplicó
 
 
-def test_no_se_entrega_una_orden_vacia_con_presupuesto_aprobado_vinculado(db, admin):
+def test_orden_vacia_con_presupuesto_aprobado_avisa_pero_se_entrega(db, admin):
     _, o, p = escenario(db, admin)
     presupuestos.cambiar_estado(db, p, "aprobado", admin)
-    assert any("presupuesto" in f.lower() for f in ordenes.faltantes_para_entregar(db, o))
-    with pytest.raises(ErrorValidacion, match="presupuesto aprobado"):
-        ordenes.cambiar_estado(db, o, "entregado", admin)
+    (aviso,) = ordenes.avisos_para_entregar(db, o)
+    assert p.numero in aviso and "40.000,00" in aviso
+    ordenes.cambiar_estado(db, o, "entregado", admin)                                       # es un aviso: no bloquea
+    ordenes.cambiar_estado(db, o, "listo_para_entregar", admin)
     ordenes.copiar_desde_presupuesto(db, o, p, admin)
-    ordenes.cambiar_estado(db, o, "entregado", admin)                                       # ya con renglones, se puede
+    assert ordenes.avisos_para_entregar(db, o) == []
 
 
 def test_orden_sin_presupuesto_puede_entregarse_en_cero(db, admin):

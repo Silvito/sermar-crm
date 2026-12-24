@@ -148,7 +148,7 @@ def test_orden_con_varias_unidades_no_adivina_cual(db, admin):
 
 def test_orden_cambio_de_tarifa_en_una_de_varias_unidades(db, admin):
     _, l, u = base(db, admin, 2)
-    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "cambio_tarifa", "equipo_id": u[1][2].id}, admin)
+    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "reparacion", "equipo_id": u[1][2].id}, admin)
     ordenes.registrar_cambio_precinto(db, o, "NUEVO-1", admin)
     assert precintos.ultimo(db, u[1][2].id).numero == "NUEVO-1" and precintos.ultimo(db, u[0][2].id).numero.startswith("P")
     ordenes.cambiar_estado(db, o, "entregado", admin)
@@ -160,13 +160,13 @@ def test_orden_instalacion_agrega_unidad_nueva(db, admin):
     o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "instalacion"}, admin)
     ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin,
                                         precinto_numero="PNEW", agregar=True)
-    assert len(asignaciones.unidades_vigentes(db, l.id)) == 3 and ordenes.faltantes_para_entregar(db, o) == []
+    assert len(asignaciones.unidades_vigentes(db, l.id)) == 3
     ordenes.cambiar_estado(db, o, "entregado", admin)
 
 
 def test_orden_sobre_unidad_se_deduce_del_equipo_de_la_orden(db, admin):
     _, l, u = base(db, admin, 2)
-    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "cambio_taximetro", "equipo_id": u[0][2].id}, admin)
+    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "reparacion", "equipo_id": u[0][2].id}, admin)
     nuevo = equipos.crear(db, {"id_reloj": "321"})
     ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=u[0][1].id, equipo_id=nuevo.id, fecha=None, actor=admin, precinto_numero="PC")
     vig = asignaciones.unidades_vigentes(db, l.id)

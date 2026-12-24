@@ -268,12 +268,15 @@ def test_panel_flujo_completo_hasta_la_orden(client, db, admin, pub):
     assert r.status_code == 303
     d = client.get(f"/recepciones/{rid}")
     assert "Generar Orden de Trabajo" in d.text
-    r = client.post(f"/recepciones/{rid}/generar-ot", data={"tipo": "cambio_tarifa", "csrf_token": csrf},
+    selector = re.search(r'<select name="tipo">(.*?)</select>', d.text, re.S).group(1)
+    assert re.findall(r'value="(\w+)"', selector) == ["reparacion", "diagnostico", "instalacion"]
+    assert re.search(r'value="reparacion" selected', selector)
+    r = client.post(f"/recepciones/{rid}/generar-ot", data={"tipo": "reparacion", "csrf_token": csrf},
                     follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/ordenes/")
     orden = client.get(r.headers["location"])
     assert f"/recepciones/{rid}" in orden.text and "2974990002" in orden.text
-    r = client.post(f"/recepciones/{rid}/generar-ot", data={"tipo": "cambio_tarifa", "csrf_token": csrf})
+    r = client.post(f"/recepciones/{rid}/generar-ot", data={"tipo": "reparacion", "csrf_token": csrf})
     assert "ya generó" in r.text
     db.expire_all()
     assert db.scalar(select(func.count()).select_from(OrdenTrabajo)) == 1

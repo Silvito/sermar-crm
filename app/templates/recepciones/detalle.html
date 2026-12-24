@@ -65,7 +65,7 @@
   <p class="sub">El {{ r.ot_generada_en|fechahora }}. El precinto y los demás datos, si hacen falta, se cargan desde la orden.</p>
   {% elif r.estado == 'lista_para_ot' %}
   <form method="post" action="/recepciones/{{ r.id }}/generar-ot" class="cuadricula" style="margin:0" data-confirmar="¿Generar la orden de trabajo de esta recepción?">{{ m.csrf(request) }}
-    <label class="campo">Tipo de trabajo<select name="tipo">{% for t in tipos %}<option value="{{ t }}" {{ 'selected' if t == tipo_defecto }}>{{ t|replace('_', ' ')|capitalize }}</option>{% endfor %}</select></label>
+    <label class="campo">Tipo de trabajo<select name="tipo">{% for t, nombre in tipos.items() %}<option value="{{ t }}" {{ 'selected' if t == tipo_defecto }}>{{ nombre }}</option>{% endfor %}</select></label>
     {% if unidades|length > 1 or (unidades and not seleccion) %}
     <label class="campo">Vehículo / taxímetro<select name="unidad"><option value="">Elegir después en la orden</option>
       {% for u in unidades %}<option value="{{ u.id }}" {{ 'selected' if seleccion == u.id|string }}>{{ u.vehiculo.patente if u.vehiculo else 'sin vehículo' }} · {{ u.equipo.id_reloj if u.equipo else 'sin taxímetro' }}</option>{% endfor %}</select></label>

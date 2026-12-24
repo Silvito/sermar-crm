@@ -22,7 +22,7 @@ def lista(request: Request, q: str = "", estado: str = "", tipo: str = "", abier
     pagina = svc.listar(db, q, estado or None, tipo or None, abiertas == "1", pagina=pagina_de(request))
     plantilla = "ordenes/_tabla.html" if es_htmx(request) else "ordenes/lista.html"
     return render(request, plantilla, usuario, pagina=pagina, q=q, estado=estado, tipo=tipo, abiertas=abiertas,
-                  seccion="ordenes", estados=EstadoOrden.TODOS, tipos=TipoOrden.TODOS)
+                  seccion="ordenes", estados=EstadoOrden.TODOS, tipos=svc.tipos_para_filtrar(db))
 
 
 def _contexto_unidades(db, entidad_id, seleccion: str = ""):
@@ -82,10 +82,10 @@ def nueva(request: Request, entidad_id: str = "", licencia_id: str = "", equipo_
             licencia_id = str(lics[0].id)
     lic = db.get(Licencia, int(licencia_id)) if licencia_id.isdigit() else None
     datos = {"licencia_numero": lic.numero if lic else "", "equipo_id": equipo_id, "tecnico_id": usuario.id,
-             "entidad_id": "" if lic else entidad_id, "tipo": tipo if tipo in TipoOrden.TODOS else ""}
+             "entidad_id": "" if lic else entidad_id, "tipo": tipo if tipo in TipoOrden.TODOS else TipoOrden.DEFECTO}
     ctx_cliente = _contexto_unidades(db, int(entidad_id) if entidad_id.isdigit() and not lic else None)
     return render(request, "ordenes/form.html", usuario, datos=datos, error=None, seccion="ordenes",
-                  tipos=TipoOrden.TODOS, **opciones(db), **ctx_cliente,
+                  tipos=TipoOrden.NOMBRES, **opciones(db), **ctx_cliente,
                   **_contexto_licencia(db, datos["licencia_numero"], seleccion))
 
 
@@ -96,7 +96,7 @@ def crear(request: Request, datos: dict = Depends(form_datos), db: Session = Dep
     if error:
         eid = datos.get("entidad_id", "")
         return render(request, "ordenes/form.html", usuario, 422, datos=datos, error=error, seccion="ordenes",
-                      tipos=TipoOrden.TODOS, **opciones(db),
+                      tipos=TipoOrden.NOMBRES, **opciones(db),
                       **_contexto_unidades(db, int(eid) if eid.isdigit() else None, datos.get("unidad", "")),
                       **_contexto_licencia(db, datos.get("licencia_numero", ""), datos.get("unidad", "")))
     flash(request, f"Orden {orden.numero} creada.")
@@ -110,7 +110,7 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
     presup = list(db.scalars(select(Presupuesto).where(Presupuesto.entidad_id == o.entidad_id)
                              .order_by(Presupuesto.id.desc())))
     return render(request, "ordenes/detalle.html", usuario, o=o, seccion="ordenes", saldo=pagos.saldo_orden(db, o),
-                  pagos=pagos.pagos_de_orden(db, id_), faltan=svc.faltantes_para_entregar(db, o),
+                  pagos=pagos.pagos_de_orden(db, id_), avisos=[] if o.cerrada else svc.avisos_para_entregar(db, o),
                   presupuestos_vinculados=[p for p in presup if p.orden_id == id_],
                   # se pueden cargar los aprobados, estén o no ya vinculados a esta orden, mientras la orden no tenga renglones
                   presupuestos_aprobados=([p for p in presup if p.estado == EstadoPresupuesto.APROBADO
@@ -165,8 +165,11 @@ def vinculos(id_: int, request: Request, datos: dict = Depends(form_datos), db: 
 def estado(id_: int, request: Request, datos: dict = Depends(form_datos), db: Session = Depends(get_db),
            usuario: Usuario = Depends(usuario_actual)):
     o = o404(db, OrdenTrabajo, id_)
-    r, *_ = ejecutar(request, db, lambda: svc.cambiar_estado(db, o, datos.get("estado", ""), usuario),
-                     "Estado actualizado.", f"/ordenes/{id_}")
+    r, _, error = ejecutar(request, db, lambda: svc.cambiar_estado(db, o, datos.get("estado", ""), usuario),
+                           "Estado actualizado.", f"/ordenes/{id_}")
+    if not error and o.estado == EstadoOrden.ENTREGADO:
+        for aviso in svc.avisos_para_entregar(db, o):
+            flash(request, aviso, "aviso")
     return r
 
 

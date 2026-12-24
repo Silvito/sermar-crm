@@ -252,22 +252,22 @@ def registrar_cambio_asignacion(db: Session, orden: OrdenTrabajo, *, vehiculo_id
     return nueva
 
 
-def faltantes_para_entregar(db: Session, orden: OrdenTrabajo) -> list[str]:
-    """Registros técnicos que el taller exige antes de entregar, según el tipo de trabajo."""
-    faltan = []
-    if orden.tipo in TipoOrden.EXIGEN_PRECINTO and not db.scalar(select(Precinto.id).where(Precinto.orden_id == orden.id)):
-        faltan.append("Falta registrar el número de precinto nuevo (cada cambio de tarifa o instalación lleva precinto nuevo).")
-    if orden.tipo in TipoOrden.EXIGEN_ASIGNACION and not db.scalar(select(Asignacion.id).where(Asignacion.orden_id == orden.id)):
-        faltan.append("Falta registrar el vehículo/taxímetro de la licencia desde esta orden.")
-    if orden.tipo == TipoOrden.DESINSTALACION and not db.scalar(select(Asignacion.id).where(Asignacion.orden_fin_id == orden.id)):
-        faltan.append("Falta registrar la desinstalación desde esta orden.")
-    if not orden.items:                      # orden vacía con un presupuesto aprobado: casi seguro falta cargarlo
-        aprobado = db.scalar(select(Presupuesto).where(Presupuesto.orden_id == orden.id,
-                                                       Presupuesto.estado == EstadoPresupuesto.APROBADO).limit(1))
-        if aprobado:
-            faltan.append(f"La orden no tiene renglones pero tiene el presupuesto aprobado {aprobado.numero} "
-                          f"({_pesos(aprobado.total_centavos)}): cárguelo en la orden para que el importe sea el correcto.")
-    return faltan
+def avisos_para_entregar(db: Session, orden: OrdenTrabajo) -> list[str]:
+    """Cosas para mirar antes de entregar. Son avisos: ninguno impide entregar la orden."""
+    if orden.items:
+        return []
+    aprobado = db.scalar(select(Presupuesto).where(Presupuesto.orden_id == orden.id,
+                                                   Presupuesto.estado == EstadoPresupuesto.APROBADO).limit(1))
+    if aprobado is None:
+        return []
+    return [f"La orden no tiene renglones pero tiene el presupuesto aprobado {aprobado.numero} "
+            f"({_pesos(aprobado.total_centavos)}): si no se carga en la orden, el total queda en $ 0,00."]
+
+
+def tipos_para_filtrar(db: Session) -> dict[str, str]:
+    """Los tipos actuales y, si quedan órdenes viejas de otros tipos, también esos (para poder encontrarlas)."""
+    usados = set(db.scalars(select(OrdenTrabajo.tipo).distinct()))
+    return {t: TipoOrden.nombre(t) for t in TipoOrden.ADMITIDOS if t in TipoOrden.TODOS or t in usados}
 
 
 def cambiar_estado(db: Session, orden: OrdenTrabajo, nuevo: str, actor: Usuario) -> OrdenTrabajo:
@@ -281,9 +281,6 @@ def cambiar_estado(db: Session, orden: OrdenTrabajo, nuevo: str, actor: Usuario)
             raise ErrorValidacion("Una orden cerrada solo puede reabrirla un administrador")
         orden.cerrada_en, orden.fecha_fin = None, None
     elif nuevo == EstadoOrden.ENTREGADO:
-        faltan = faltantes_para_entregar(db, orden)
-        if faltan:
-            raise ErrorValidacion(" ".join(faltan))
         recalcular_total(db, orden)                       # importes definitivos
         orden.fecha_fin, orden.cerrada_en = date.today(), datetime.now()
     elif nuevo == EstadoOrden.CANCELADO:
