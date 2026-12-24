@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,7 +10,7 @@ from app.api.deps import requiere_admin, usuario_actual, verificar_csrf
 from app.core.db import get_db
 from app.models import Equipo, OrdenTrabajo, Presupuesto, Usuario
 from app.models.constantes import EstadoOrden, EstadoPresupuesto, FormaPago, TipoOrden, TipoPago
-from app.services import adjuntos, asignaciones, equipos as svc_equipos, licencias as svc_licencias, ordenes as svc, pagos, propiedad
+from app.services import adjuntos, asignaciones, certificado_orden, certificado_pdf, licencias as svc_licencias, ordenes as svc, pagos, propiedad
 
 router = APIRouter(prefix="/ordenes", dependencies=[Depends(usuario_actual)])
 CSRF = [Depends(verificar_csrf)]
@@ -142,6 +142,27 @@ def imprimir(id_: int, request: Request, db: Session = Depends(get_db), usuario:
     o = o404(db, OrdenTrabajo, id_)
     return render(request, "ordenes/imprimir.html", usuario, o=o, saldo=pagos.saldo_orden(db, o),
                   precinto=_precinto(db, o))
+
+
+@router.get("/{id_}/certificado")
+def certificado(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    o = o404(db, OrdenTrabajo, id_)
+    return render(request, "ordenes/certificado.html", usuario, o=o, seccion="ordenes", campos=certificado_orden.CAMPOS,
+                  datos=certificado_orden.datos_iniciales(db, o), faltan_taller=certificado_pdf.faltantes_taller())
+
+
+@router.post("/{id_}/certificado", dependencies=CSRF)
+def generar_certificado(id_: int, request: Request, datos: dict = Depends(form_datos), db: Session = Depends(get_db),
+                        usuario: Usuario = Depends(usuario_actual)):
+    o = o404(db, OrdenTrabajo, id_)
+    pdf, error = intentar(db, lambda: certificado_orden.generar(db, o, datos, usuario, datos.get("guardar_copia") == "1"))
+    if error:
+        flash(request, error, "error")
+        return RedirectResponse(f"/ordenes/{id_}/certificado", 303)
+    modo = "attachment" if datos.get("accion") == "descargar" else "inline"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'{modo}; filename="{certificado_orden.nombre_archivo(o)}"',
+                             "Cache-Control": "private, no-store"})
 
 
 @router.post("/{id_}/editar", dependencies=CSRF)

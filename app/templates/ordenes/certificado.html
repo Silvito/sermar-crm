@@ -1,0 +1,18 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m with context %}
+{% block titulo %}Certificado {{ o.numero }}{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Certificado de la orden {{ o.numero }}</h1>
+  <p class="sub">Revise o cambie lo que haga falta. Lo que quede vacío sale con una raya. Estos cambios valen solo para el certificado: no modifican las fichas.</p></div>
+  <a class="boton sec" href="/ordenes/{{ o.id }}">Volver a la orden</a></div>
+{% if faltan_taller %}<p class="mensaje aviso">Faltan datos del taller y saldrán en blanco: {{ faltan_taller|join(', ') }}. Se completan en el archivo <code>data/config/taller.json</code>.</p>{% endif %}
+<form method="post" action="/ordenes/{{ o.id }}/certificado" class="tarjeta">{{ m.csrf(request) }}
+  <div class="cuadricula">
+    {% for clave, etiqueta in campos.items() %}{{ m.campo(clave, etiqueta, datos) }}
+    {% endfor %}{{ m.campo("fecha", "Fecha", datos, "date") }}</div>
+  {{ m.area("observaciones", "Observaciones", datos) }}
+  <p><label><input type="checkbox" name="guardar_copia" value="1" checked> Guardar una copia en la orden</label></p>
+  <p class="acciones"><button class="boton" type="submit" name="accion" value="ver" formtarget="_blank">Ver e imprimir</button>
+    <button class="boton sec" type="submit" name="accion" value="descargar">Descargar PDF</button></p>
+</form>
+{% endblock %}

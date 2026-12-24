@@ -68,9 +68,11 @@ def test_los_datos_del_taller_no_estan_en_el_servicio(sistema):
     assert set(certificado_pdf.CAMPOS_TALLER) == set(TALLER_PRUEBA)
     fuente = Path(certificado_pdf.__file__).read_text(encoding="utf-8")
     assert "taller.json" in fuente
-    sistema.taller_file.unlink()                                  # sin configuración no hay nada para imprimir
-    with pytest.raises(ErrorValidacion):
-        certificado_pdf.generar(DATOS_PDF)
+    sistema.taller_file.unlink()                                  # sin configuración, el certificado sale sin esos datos
+    pdf = certificado_pdf.generar(DATOS_PDF)
+    for texto in _encabezado(TALLER_PRUEBA):
+        assert texto not in pdf, texto
+    assert certificado_pdf.faltantes_taller() == list(certificado_pdf.CAMPOS_TALLER.values())
 
 
 # ------------------------------------------------------------------ 2: configuración faltante o mal escrita
@@ -78,11 +80,11 @@ def test_los_datos_del_taller_no_estan_en_el_servicio(sistema):
 def test_sin_archivo_de_configuracion_avisa_claramente(sistema):
     sistema.taller_file.unlink()
     with pytest.raises(ErrorValidacion) as error:
-        certificado_pdf.generar(DATOS_PDF)
+        certificado_pdf.datos_taller()
     mensaje = error.value.mensaje
     assert "Faltan los datos del taller" in mensaje and "no existe el archivo" in mensaje
     assert str(sistema.taller_file) in mensaje and "docs/taller.ejemplo.json" in mensaje
-    assert "no se generó" in mensaje
+    assert "No se generó" in mensaje
 
 
 @pytest.mark.parametrize("faltan", [["cuit"], ["telefono", "direccion"], list(TALLER_PRUEBA)])
@@ -92,7 +94,7 @@ def test_campos_faltantes_o_vacios_se_nombran(sistema, faltan):
         datos[clave] = "   "                                                    # los demás, vacíos
     escribir_taller(sistema, datos)
     with pytest.raises(ErrorValidacion, match="Faltan datos del taller") as error:
-        certificado_pdf.generar(DATOS_PDF)
+        certificado_pdf.datos_taller()
     mensaje = error.value.mensaje
     for clave in TALLER_PRUEBA:
         assert (f"{clave} (" in mensaje) == (clave in faltan), clave
@@ -105,8 +107,22 @@ def test_campos_faltantes_o_vacios_se_nombran(sistema, faltan):
 def test_configuracion_danada_avisa_sin_generar(sistema, contenido):
     sistema.taller_file.write_text(contenido, encoding="utf-8")
     with pytest.raises(ErrorValidacion, match="datos del taller") as error:
-        certificado_pdf.generar(DATOS_PDF)
-    assert "no se generó" in error.value.mensaje
+        certificado_pdf.datos_taller()
+    assert "No se generó" in error.value.mensaje
+
+
+@pytest.mark.parametrize("contenido", ["{no es json", "[1, 2]", "", '{"cuit": 5}'])
+def test_el_certificado_sale_igual_con_la_configuracion_danada(sistema, contenido):
+    sistema.taller_file.write_text(contenido, encoding="utf-8")
+    assert certificado_pdf.generar(DATOS_PDF).startswith(b"%PDF-1.4")
+
+
+def test_el_certificado_usa_los_datos_del_taller_que_haya(sistema):
+    escribir_taller(sistema, {"nombre": "Taller Ficticio", "cuit": "20-00000000-0"})
+    pdf = certificado_pdf.generar(DATOS_PDF)
+    assert b"TALLER FICTICIO" in pdf and b"(CUIT 20-00000000-0)" in pdf and b"TEL." not in pdf
+    assert "HABILITACIÓN".encode("cp1252") not in pdf
+    assert len(certificado_pdf.faltantes_taller()) == 5
 
 
 def test_valores_que_no_son_texto_cuentan_como_faltantes(sistema):
@@ -117,8 +133,8 @@ def test_valores_que_no_son_texto_cuentan_como_faltantes(sistema):
 
 def test_caracteres_no_imprimibles_en_la_configuracion(sistema):
     escribir_taller(sistema, {**TALLER_PRUEBA, "direccion": "Calle Inventada \U0001F600"})
-    with pytest.raises(ErrorValidacion, match="no puede imprimir: direccion") as error:
-        certificado_pdf.generar(DATOS_PDF)
+    with pytest.raises(ErrorValidacion, match="no se pueden imprimir: direccion") as error:
+        certificado_pdf.datos_taller()
     assert "\U0001F600" not in error.value.mensaje
 
 

@@ -5,6 +5,7 @@
 <div class="encabezado"><div><h1>{{ o.numero }} {{ m.estado(o.estado) }}</h1>
   <p class="sub">{{ o.tipo_legible }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · cierre {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}</p></div>
   <div class="acciones">{% if usuario.es_admin %}<a class="boton peligro" href="/ordenes/{{ o.id }}/eliminar">Eliminar orden</a>{% endif %}<a class="boton sec" href="/ordenes/{{ o.id }}/imprimir" target="_blank">Vista imprimible</a>
+    <a class="boton sec" href="/ordenes/{{ o.id }}/certificado">Certificado</a>
     <a class="boton sec" href="/presupuestos/nuevo?entidad_id={{ o.entidad_id }}&orden_id={{ o.id }}">Presupuestar</a></div></div>
 <section class="tarjeta"><dl class="ficha">
   <div><dt>Cliente</dt><dd><a href="/clientes/{{ o.entidad_id }}">{{ o.entidad.nombre_completo }}</a></dd></div>
