@@ -9,23 +9,23 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 
 ## Estado actual (actualizado el 24/12/2026)
 
-- **Versión en desarrollo:** `0.8.0`, en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`), **sin
-  integrar en `main` ni publicar**. Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
+- **Última versión:** `0.8.0`, hecha en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`); se integra
+  en `main` por pull request (comprobar con `git log main`). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
   Diagnóstico y Nueva instalación; entrega sin exigencias) y certificados (formulario rápido desde la orden). **Retira**
   Tarifadas y Certificados de precintado, conservando sus tablas y filas.
-- **Versión en `main`:** `0.7.0` (`APP_VERSION` en `app/core/config.py`), **ya integrada en `main` y publicada en `origin/main`**.
-  El código de `main` es el del commit `085bb9c` (donde sigue la rama `certificados-precintado`); los commits
-  posteriores en `main` son merges de pull requests **solo de documentación** (el primero, PR #1, el 23/12/2026).
+- **Versión anterior:** `0.7.0`, integrada en `main` y publicada en `origin/main`.
+  Su código es el del commit `085bb9c` (donde sigue la rama `certificados-precintado`); los commits
+  siguientes en `main`, hasta `19dba2f`, son merges de pull requests **solo de documentación** (el primero, PR #1, el 23/12/2026).
   Ver el commit actual con `git log -1 main`.
 - **Módulos incorporados después del Bloque 1:** Tarifadas y certificados (`0.5.0`), Recepción digital con
   Tailscale Funnel (`0.6.0`) y Certificados de precintado (`0.7.0`). Detalle en `PROJECT_HANDOFF.md` §3.1 y §3.10;
   certificados de precintado en `README.md` y `docs/reglas_de_negocio.md`.
-- **Migraciones:** `0001` a `0007` en `main` y `0008` (quita los triggers `trg_ordenes_tarifada_*`) en la rama de la `0.8.0`.
+- **Migraciones:** `0001` a `0008` (la `0008`, de la `0.8.0`, quita los triggers `trg_ordenes_tarifada_*`).
   La base de esta copia de desarrollo está en `0008` (aplicada el 24/12/2026 con autorización del usuario).
   La notebook del taller ya aplicó la `0006` (lo informó el usuario); la `0007` (certificados de precintado) **no** está aplicada en la notebook.
 - **Pruebas de referencia de la `0.8.0`:** **704 aprobadas y 2 omitidas** (706 pruebas; 24/12/2026, en esta copia, **sin Tailscale
   instalado**). Son 81 menos que en `0.7.0`: se fueron las 139 de los módulos retirados y se agregaron 58.
-- **Pruebas de referencia de `main` (`0.7.0`):** **786 aprobadas y 1 omitida** (787 pruebas), en unos **9 minutos** (último resultado
+- **Pruebas de referencia de la `0.7.0`:** **786 aprobadas y 1 omitida** (787 pruebas), en unos **9 minutos** (último resultado
   verificado: 23/12/2026, Windows 11, Python 3.11.9, sobre `085bb9c`: vale igual para `main` y `certificados-precintado`).
   Es una referencia y cambia cuando se agregan pruebas: si da otro número, averiguar por qué antes de seguir. La
   omitida es la comparación opcional con una lista local de datos reales (`tests/test_higiene_datos.py`). En una PC
@@ -92,8 +92,8 @@ Son **dos procesos independientes**:
   desarrollo y en la notebook del taller según el usuario.
 - **Certificados de precintado (`0.7.0`):** integrado en `main`, nunca llevado a la notebook. **Retirado en la `0.8.0`**,
   igual que Tarifadas.
-- **Simplificación (`0.8.0`): IMPLEMENTADA en su rama**, con pruebas, y probada a mano por el usuario en esta copia
-  (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta integrarla en `main` y llevarla a la notebook (allí no están aplicadas la `0007` ni la `0008`).
+- **Simplificación (`0.8.0`): IMPLEMENTADA**, con pruebas, y probada a mano por el usuario en esta copia
+  (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta llevarla a la notebook (allí no están aplicadas la `0007` ni la `0008`).
 - **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.
