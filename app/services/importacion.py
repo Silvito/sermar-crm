@@ -189,7 +189,7 @@ def analizar(db: Session, lote: ImportLote, hoja: str | None, mapeo: dict, usuar
                           "vacia": not any(limpio.values())})
     activos = [r for r in registros if not r["vacia"]]
 
-    por_lic, por_pat, por_rel, por_tit, por_pre = (defaultdict(list) for _ in range(5))
+    por_lic, por_pat, por_rel, por_tit = (defaultdict(list) for _ in range(4))
     for r in activos:
         c = r["c"]
         if c["licencia"]:
@@ -200,13 +200,10 @@ def analizar(db: Session, lote: ImportLote, hoja: str | None, mapeo: dict, usuar
             por_rel[normalizar_codigo(c["id_reloj"])].append(r["fila"])
         if c["titular"]:
             por_tit[normalizar_texto(c["titular"])].append(r["fila"])
-        if c["precinto"] and normalizar_codigo(c["precinto"]):
-            por_pre[normalizar_codigo(c["precinto"])].append(r["fila"])
 
     lic_existentes = set(db.scalars(select(Licencia.numero)))
     pat_existentes = set(db.scalars(select(Vehiculo.patente_normalizada).where(Vehiculo.patente_normalizada.is_not(None))))
     rel_existentes = set(db.scalars(select(Equipo.id_reloj_normalizado).where(Equipo.id_reloj_normalizado.is_not(None))))
-    pre_existentes = set(db.scalars(select(Precinto.numero_normalizado).where(Precinto.numero_normalizado.is_not(None))))
     tit_existentes = set(db.scalars(select(Entidad.nombre_normalizado).where(Entidad.es_propia.is_(False))))
 
     def otras(lista, fila):
@@ -259,9 +256,6 @@ def analizar(db: Session, lote: ImportLote, hoja: str | None, mapeo: dict, usuar
             if len(por_tit[tn]) > 1 or tn in tit_existentes:
                 m.append(_msg("aviso", "titular_similar", f"Hay otro titular con el mismo nombre «{c['titular']}». "
                               "Se crea como persona separada: revise si es la misma."))
-        pre = normalizar_codigo(c["precinto"])
-        if pre and (len(por_pre[pre]) > 1 or pre in pre_existentes):
-            m.append(_msg("aviso", "precinto_repetido", f"El precinto {c['precinto']} figura más de una vez."))
         if c["precinto"] and not c["id_reloj"]:
             m.append(_msg("aviso", "precinto_sin_reloj", "Hay precinto pero no ID_RELOJ: el precinto no se puede asociar."))
         r["estado"] = EstadoFila.ADVERTENCIA if any(x["nivel"] == "aviso" for x in m) else EstadoFila.OK
@@ -287,7 +281,7 @@ def analizar(db: Session, lote: ImportLote, hoja: str | None, mapeo: dict, usuar
 # ----------------------------------------------------------------- confirmación
 
 _ALERTAS_POR_CODIGO = {"id_reloj_formato": "equipo", "marca_dudosa": "equipo", "patente_formato": "vehiculo",
-                       "titular_similar": "entidad", "sin_titular": "licencia", "precinto_repetido": "equipo"}
+                       "titular_similar": "entidad", "sin_titular": "licencia"}
 
 
 def confirmar(db: Session, lote: ImportLote, usuario: Usuario) -> dict:
@@ -354,7 +348,7 @@ def confirmar(db: Session, lote: ImportLote, usuario: Usuario) -> dict:
                 tipo_ent = _ALERTAS_POR_CODIGO.get(x["codigo"])
                 destino = destinos.get(tipo_ent) if tipo_ent else None
                 if destino is not None:
-                    if tipo_ent == "equipo" and x["codigo"] != "precinto_repetido":
+                    if tipo_ent == "equipo":
                         destino.requiere_revision = True
                     alertas.crear_alerta(db, tipo=x["codigo"], entidad_tipo=tipo_ent, entidad_id=destino.id,
                                          descripcion=x["texto"], datos={"lote": lote_id, "fila": fila.numero_fila})

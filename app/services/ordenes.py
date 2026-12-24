@@ -9,14 +9,14 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.dinero import formatear_pesos as _pesos
 from app.core.errores import ErrorValidacion
 from app.core.texto import normalizar_codigo
 from app.models import (Asignacion, CampanaItem, Entidad, Equipo, Licencia, MovimientoInventario, OrdenItem, OrdenTrabajo, Pago, Precinto,
-                        Presupuesto, Recepcion, TransaccionEquipo, Usuario, Vehiculo)
+                        Presupuesto, Recepcion, RegistroActividad, TransaccionEquipo, Usuario, Vehiculo)
 from app.models.constantes import EstadoOrden, EstadoPresupuesto, TipoItem, TipoMovimiento, TipoOrden
 from app.services import adjuntos, asignaciones, auditoria, inventario, items as svc_items, pagos as svc_pagos, precintos
 from app.services.comun import Pagina, contiene, fecha_o_none, filtro_palabras, limpiar, paginar, texto_libre
@@ -125,17 +125,18 @@ def vincular(db: Session, orden: OrdenTrabajo, datos: dict, actor: Usuario) -> O
     nueva_licencia_id = licencia.id if licencia else None
     nuevo_cliente = explicito or (derivado if licencia and licencia.id != orden.licencia_id else None) or orden.entidad_id
     if nuevo_cliente != orden.entidad_id:
-        if tarifada_vinculada(db, orden) is not None:
-            raise ErrorValidacion("No se puede cambiar el cliente: la orden respalda una tarifada (y su certificado).")
         if db.get(Entidad, nuevo_cliente) is None:
             raise ErrorValidacion("El cliente elegido no existe")
         if db.scalar(select(Pago.id).where(Pago.orden_id == orden.id).limit(1)) or \
                 db.scalar(select(Presupuesto.id).where(Presupuesto.orden_id == orden.id).limit(1)):
             raise ErrorValidacion("No se puede cambiar el cliente: la orden ya tiene pagos o presupuestos vinculados. "
                                   "La licencia elegida pertenece a otro titular.")
-    tiene_registros = db.scalar(select(Precinto.id).where(Precinto.orden_id == orden.id).limit(1)) or db.scalar(
-        select(Asignacion.id).where((Asignacion.orden_id == orden.id) | (Asignacion.orden_fin_id == orden.id)).limit(1))
-    if tiene_registros and (nueva_licencia_id, equipo_id) != (orden.licencia_id, orden.equipo_id):
+    con_precinto = _registro_precinto(db, orden)
+    con_cambios = db.scalar(select(Asignacion.id).where((Asignacion.orden_id == orden.id) |
+                                                        (Asignacion.orden_fin_id == orden.id)).limit(1))
+    cambia_licencia = nueva_licencia_id != orden.licencia_id
+    completa_licencia = orden.licencia_id is None and not con_cambios      # cargarla después no altera lo registrado
+    if (con_precinto or con_cambios) and (equipo_id != orden.equipo_id or cambia_licencia and not completa_licencia):
         raise ErrorValidacion("No se puede cambiar la licencia ni el taxímetro: ya se registraron precintos o cambios "
                               "desde esta orden.")
     antes = {"entidad_id": orden.entidad_id, "licencia_id": orden.licencia_id, "vehiculo_id": orden.vehiculo_id,
@@ -146,6 +147,19 @@ def vincular(db: Session, orden: OrdenTrabajo, datos: dict, actor: Usuario) -> O
                         detalle={"antes": antes, "despues": {"entidad_id": nuevo_cliente, "licencia_id": nueva_licencia_id,
                                                              "vehiculo_id": vehiculo_id, "equipo_id": equipo_id}})
     return orden
+
+
+def _registro_precinto(db: Session, orden: OrdenTrabajo) -> bool:
+    """¿Se cargó algún precinto desde esta orden? No alcanza con precintos.orden_id: si otra orden carga después un
+    número en el mismo reloj, la fila en uso pasa a esa orden. El registro de actividad conserva las dos cargas."""
+    if db.scalar(select(Precinto.id).where(Precinto.orden_id == orden.id).limit(1)):
+        return True
+    # SQLite puede volver a usar el id de una orden eliminada: solo cuenta lo posterior a la creación de esta.
+    creada = select(func.max(RegistroActividad.id)).where(
+        RegistroActividad.accion == "orden.crear", RegistroActividad.entidad_id == orden.id).scalar_subquery()
+    return db.scalar(select(RegistroActividad.id).where(
+        RegistroActividad.accion == "precinto.colocar", RegistroActividad.id > func.coalesce(creada, 0),
+        RegistroActividad.detalle["orden_id"].as_integer() == orden.id).limit(1)) is not None
 
 
 def _abierta(orden: OrdenTrabajo) -> None:
@@ -224,34 +238,12 @@ def copiar_desde_presupuesto(db: Session, orden: OrdenTrabajo, p: Presupuesto, a
 
 
 # ---------------------------------------------------------------- registros técnicos desde la orden
-def registrar_cambio_precinto(db: Session, orden: OrdenTrabajo, numero, fecha, motivo, actor: Usuario) -> Precinto:
+def registrar_cambio_precinto(db: Session, orden: OrdenTrabajo, numero, actor: Usuario, fecha=None) -> Precinto:
+    """Opcional: actualiza el último número de precinto del reloj de la orden."""
     _abierta(orden)
     if not orden.equipo_id:
         raise ErrorValidacion("La orden no tiene taxímetro: elija uno antes de registrar el precinto")
-    historico = precinto_reemplazado_despues(db, orden)
-    if historico is not None:
-        # La orden respalda una tarifada y su precinto ya lo retiró un trabajo posterior (reparación, reinstalación):
-        # se corrige el registro histórico de la orden, sin retirar ni reemplazar el precinto vigente del taxímetro.
-        return precintos.corregir_historico(db, historico, numero, fecha, motivo, actor, orden_id=orden.id)
-    motivo = limpiar(motivo) or ("Cambio de tarifa" if orden.tipo == TipoOrden.CAMBIO_TARIFA else "Cambio de precinto")
-    return precintos.cambiar_precinto(db, orden.equipo, numero, fecha, motivo, actor, orden_id=orden.id)
-
-
-def precinto_de_la_orden(db: Session, orden: OrdenTrabajo) -> Precinto | None:
-    """Último precinto que esta orden registró en su taxímetro (si lo corrigió, el corregido)."""
-    if not orden.equipo_id:
-        return None
-    return db.scalar(select(Precinto).where(Precinto.orden_id == orden.id, Precinto.equipo_id == orden.equipo_id)
-                     .order_by(Precinto.id.desc()).limit(1))
-
-
-def precinto_reemplazado_despues(db: Session, orden: OrdenTrabajo) -> Precinto | None:
-    """Si la orden respalda una tarifada y su precinto ya no está vigente (lo retiró un trabajo posterior), ese
-    precinto: registrar otro desde la orden es corregir el histórico. Las órdenes sin tarifada no cambian."""
-    propio = precinto_de_la_orden(db, orden)
-    if propio is None or propio.fecha_retiro is None:
-        return None
-    return propio if tarifada_vinculada(db, orden) is not None else None
+    return precintos.cambiar_precinto(db, orden.equipo, numero, fecha, f"Orden {orden.numero}", actor, orden_id=orden.id)
 
 
 def registrar_cambio_asignacion(db: Session, orden: OrdenTrabajo, *, vehiculo_id, equipo_id, fecha, actor: Usuario,
@@ -273,32 +265,22 @@ def registrar_cambio_asignacion(db: Session, orden: OrdenTrabajo, *, vehiculo_id
     return nueva
 
 
-def faltantes_para_entregar(db: Session, orden: OrdenTrabajo) -> list[str]:
-    """Registros técnicos que el taller exige antes de entregar, según el tipo de trabajo."""
-    faltan = []
-    if orden.tipo in TipoOrden.EXIGEN_PRECINTO and not db.scalar(select(Precinto.id).where(Precinto.orden_id == orden.id)):
-        faltan.append("Falta registrar el número de precinto nuevo (cada cambio de tarifa o instalación lleva precinto nuevo).")
-    if orden.tipo in TipoOrden.EXIGEN_ASIGNACION and not db.scalar(select(Asignacion.id).where(Asignacion.orden_id == orden.id)):
-        faltan.append("Falta registrar el vehículo/taxímetro de la licencia desde esta orden.")
-    if orden.tipo == TipoOrden.DESINSTALACION and not db.scalar(select(Asignacion.id).where(Asignacion.orden_fin_id == orden.id)):
-        faltan.append("Falta registrar la desinstalación desde esta orden.")
-    if not orden.items:                      # orden vacía con un presupuesto aprobado: casi seguro falta cargarlo
-        aprobado = db.scalar(select(Presupuesto).where(Presupuesto.orden_id == orden.id,
-                                                       Presupuesto.estado == EstadoPresupuesto.APROBADO).limit(1))
-        if aprobado:
-            faltan.append(f"La orden no tiene renglones pero tiene el presupuesto aprobado {aprobado.numero} "
-                          f"({_pesos(aprobado.total_centavos)}): cárguelo en la orden para que el importe sea el correcto.")
-    return faltan
+def avisos_para_entregar(db: Session, orden: OrdenTrabajo) -> list[str]:
+    """Cosas para mirar antes de entregar. Son avisos: ninguno impide entregar la orden."""
+    if orden.items:
+        return []
+    aprobado = db.scalar(select(Presupuesto).where(Presupuesto.orden_id == orden.id,
+                                                   Presupuesto.estado == EstadoPresupuesto.APROBADO).limit(1))
+    if aprobado is None:
+        return []
+    return [f"La orden no tiene renglones pero tiene el presupuesto aprobado {aprobado.numero} "
+            f"({_pesos(aprobado.total_centavos)}): si no se carga en la orden, el total queda en $ 0,00."]
 
 
-ESTADOS_CON_TARIFADA = (EstadoOrden.LISTO, EstadoOrden.ENTREGADO)   # únicos estados de una orden vinculada
-
-
-def tarifada_vinculada(db: Session, orden: OrdenTrabajo) -> CampanaItem | None:
-    """Renglón de campaña de tarifas que esta orden respalda (fuente de su precinto). Mientras exista, la orden no se
-    cancela ni se elimina (también lo impide la base: triggers de la migración 0005) ni retrocede de «listo para
-    entregar»."""
-    return db.scalar(select(CampanaItem).where(CampanaItem.orden_id == orden.id))
+def tipos_para_filtrar(db: Session) -> dict[str, str]:
+    """Los tipos actuales y, si quedan órdenes viejas de otros tipos, también esos (para poder encontrarlas)."""
+    usados = set(db.scalars(select(OrdenTrabajo.tipo).distinct()))
+    return {t: TipoOrden.nombre(t) for t in TipoOrden.ADMITIDOS if t in TipoOrden.TODOS or t in usados}
 
 
 def cambiar_estado(db: Session, orden: OrdenTrabajo, nuevo: str, actor: Usuario) -> OrdenTrabajo:
@@ -306,25 +288,12 @@ def cambiar_estado(db: Session, orden: OrdenTrabajo, nuevo: str, actor: Usuario)
         raise ErrorValidacion("Estado inválido")
     if nuevo == orden.estado:
         raise ErrorValidacion("La orden ya está en ese estado")
-    if (t := tarifada_vinculada(db, orden)) is not None:
-        # Una orden que respalda una tarifada no se cancela ni retrocede: solo pasa entre «listo para entregar» y
-        # «entregado». Para corregir el precinto, un administrador la reabre como «listo para entregar».
-        if nuevo == EstadoOrden.CANCELADO:
-            raise ErrorValidacion(f"La orden respalda la tarifada de «{t.campana.nombre}» (y su certificado): "
-                                  "no se puede cancelar.")
-        if nuevo not in ESTADOS_CON_TARIFADA:
-            raise ErrorValidacion(f"La orden respalda la tarifada de «{t.campana.nombre}»: no puede volver a un estado "
-                                  "anterior a «listo para entregar». Para corregir el precinto, un administrador la "
-                                  "reabre como «listo para entregar».")
     anterior = orden.estado
     if orden.cerrada:
         if nuevo in EstadoOrden.CERRADOS or not actor.es_admin:
             raise ErrorValidacion("Una orden cerrada solo puede reabrirla un administrador")
         orden.cerrada_en, orden.fecha_fin = None, None
     elif nuevo == EstadoOrden.ENTREGADO:
-        faltan = faltantes_para_entregar(db, orden)
-        if faltan:
-            raise ErrorValidacion(" ".join(faltan))
         recalcular_total(db, orden)                       # importes definitivos
         orden.fecha_fin, orden.cerrada_en = date.today(), datetime.now()
     elif nuevo == EstadoOrden.CANCELADO:
@@ -389,9 +358,6 @@ def resumen_eliminacion(db: Session, orden: OrdenTrabajo) -> dict:
         "saldo_pendiente": max(saldo["saldo"], 0), "cerrada": orden.cerrada, "bloqueos": [],
         "recepciones": _contar(db, Recepcion, Recepcion.orden_id == orden.id),
     }
-    if t := tarifada_vinculada(db, orden):
-        r["bloqueos"].append(f"La orden respalda la tarifada de «{t.campana.nombre}» y su certificado (es la fuente del "
-                             "precinto): no se puede eliminar.")
     if activos:
         from app.core.dinero import formatear_pesos
         r["bloqueos"].append(f"La orden tiene {len(activos)} pago(s) vigente(s) por {formatear_pesos(r['monto_vigente'])}. "
@@ -419,6 +385,7 @@ def eliminar(db: Session, orden: OrdenTrabajo, actor: Usuario, devolver_stock: b
              "fecha_ingreso": orden.fecha_ingreso.isoformat(),
              "renglones": [{"descripcion": i.descripcion, "cantidad": i.cantidad, "precio_centavos": i.precio_unitario_centavos}
                            for i in orden.items], "pagos_anulados": anulados,
+             "renglones_de_campana": list(db.scalars(select(CampanaItem.id).where(CampanaItem.orden_id == oid))),
              "repuestos_devueltos_al_stock": bool(devolver_stock), "resumen": {k: v for k, v in resumen.items() if k != "bloqueos"}}
     if devolver_stock:
         for i in orden.items:
@@ -430,6 +397,8 @@ def eliminar(db: Session, orden: OrdenTrabajo, actor: Usuario, devolver_stock: b
     desvincular_orden_eliminada(db, oid, numero, actor)        # la recepción vuelve a «lista para generar OT»
     db.execute(update(MovimientoInventario).where(MovimientoInventario.orden_id == oid).values(orden_id=None))
     db.execute(update(Precinto).where(Precinto.orden_id == oid).values(orden_id=None))
+    # renglones de campañas del módulo retirado «Tarifadas» (0.5.0 a 0.7.0): se conservan, como los certificados
+    db.execute(update(CampanaItem).where(CampanaItem.orden_id == oid).values(orden_id=None))
     db.execute(update(Asignacion).where(Asignacion.orden_id == oid).values(orden_id=None))
     db.execute(update(Asignacion).where(Asignacion.orden_fin_id == oid).values(orden_fin_id=None))
     db.execute(update(TransaccionEquipo).where(TransaccionEquipo.orden_id == oid).values(orden_id=None))

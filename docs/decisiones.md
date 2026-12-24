@@ -15,7 +15,31 @@
 | 11 | Backup local + externo configurable | `app/services/backup.py` |
 | 12 | Excel: original intacto, copia de trabajo | Etapa 3 |
 
-## Tarifadas y certificados (17/11/2026)
+## Actualización desde GitHub (24/12/2026)
+| Tema | Decisión | Estado |
+|---|---|---|
+| Cómo se actualiza la notebook | Desde GitHub con `actualizar.bat` y Git para Windows. Reemplaza a la copia selectiva de carpetas y a la regla «no se usa `git pull`» | **Usuario** |
+| Qué se instala | Lo que haya en `main` | **Usuario** |
+| Vuelta atrás | `scripts\volver_atras.bat`: programa anterior y, si la base ya se migró, el backup hecho antes de actualizar | Agente |
+| Archivos modificados en la notebook | El actualizador se detiene; no los pisa ni los guarda aparte | **Usuario** |
+
+## Simplificación de precintos, certificados y órdenes (24/12/2026, versión 0.8.0)
+Reemplaza las decisiones anteriores que la contradigan; esas quedan más abajo como antecedente.
+
+| Tema | Decisión | Estado |
+|---|---|---|
+| Precintos | Solo importa el último número de cada reloj: una fila en uso que se sobrescribe; números repetidos permitidos; ningún trabajo exige precinto. Los precintos históricos ya cargados se conservan «por ahora» | **Usuario** |
+| Tipos de orden | Reparación (por defecto), Diagnóstico y Nueva instalación. Las órdenes viejas conservan su tipo | **Usuario** |
+| Entrega | Sin exigencias técnicas; el presupuesto aprobado sin cargar avisa, no bloquea | **Usuario** |
+| Cliente | Sigue siendo obligatorio en la orden; licencia, vehículo y taxímetro son opcionales | **Usuario** |
+| Recepción digital | Genera la orden con tipo Reparación por defecto. Los textos públicos y el aviso de privacidad no se tocaron | **Usuario** |
+| Tarifadas y Certificados de precintado | Se retiran los módulos; se conservan tablas y filas; la `0008` quita los tres triggers sobre `ordenes_trabajo` | **Usuario** |
+| Certificado | Rápido, desde la orden: prellenado, editable, sin validaciones, estados ni versiones; número de la orden; copia opcional como adjunto; mismo diseño de PDF | **Usuario** |
+| Fecha y formato del precinto | Sin control: se acepta cualquier fecha y cualquier texto como número (el pedido fue «sin motivo obligatorio ni control de fecha»). La auditoría sugirió rechazar fechas futuras; no se repuso | **Usuario** |
+| Licencia y taxímetro de una orden con precinto cargado | No se cambian, aunque otra orden cargue después otro precinto en el mismo reloj (se mira también `registro_actividad`) | Regla anterior, conservada |
+| `CHECK` de tipos de orden | No cambia: la base acepta los 11 tipos y el servicio solo los 3 nuevos (evita recrear `ordenes_trabajo`) | Agente |
+
+## Tarifadas y certificados (17/11/2026) — módulo retirado en la 0.8.0
 | Tema | Decisión | Estado |
 |---|---|---|
 | Modelo del certificado | El del usuario (documento Word original, que queda solo en la PC y no se versiona porque tiene datos del taller y metadatos personales), sin tarifa aplicada, sin homologación INTI/fabricante, sin firma del titular ni firma digital; un único bloque de firma del responsable técnico y sello del taller, sin nombre de firmante | **Usuario** |
@@ -31,7 +55,7 @@
 | Generador de PDF | Propio, sin dependencias nuevas (fuentes estándar del PDF), tamaño A4 (el modelo original era Carta) | Agente |
 | PDF guardado | Dentro de la base (columna `certificados.pdf`): atómico con el resto y viaja en los backups | Agente |
 
-## Certificados de precintado (19/11/2026, versión 0.7.0)
+## Certificados de precintado (19/11/2026, versión 0.7.0) — módulo retirado en la 0.8.0
 | Tema | Decisión | Estado |
 |---|---|---|
 | Módulo | Independiente de las tarifadas y de las órdenes de trabajo; tabla nueva `certificados_precinto` (no se modifica `certificados`) | **Usuario** |
@@ -56,7 +80,7 @@
 | Aviso de privacidad | Texto inicial redactado por el agente con los datos de `data/config/taller.json` (sin inventar datos). Versión `2026-11-v1`; cada recepción guarda la versión, el texto exacto y su huella. **Debe revisarse legalmente antes de usarlo en producción.** No se pide consentimiento para publicidad | **Usuario** (aprobó la redacción inicial) |
 | Permisos | Operadores y administradores gestionan recepciones; solo un administrador reabre una cancelada y verifica la dirección del QR (con Tailscale) | Propuesta del agente, sin objeción |
 | Duplicados | Misma licencia, patente y teléfono en las últimas 12 h con otra recepción abierta: se avisa, no se bloquea | Propuesta del agente, sin objeción |
-| Orden generada | Tipo «cambio de tarifa» por defecto (se puede elegir otro); se crea con `ordenes.crear`. Si un administrador elimina la orden, la recepción vuelve a «Lista para generar OT» | Propuesta del agente, sin objeción |
+| Orden generada | Tipo «reparación» por defecto desde la `0.8.0` (antes, «cambio de tarifa»); se puede elegir otro; se crea con `ordenes.crear`. Si un administrador elimina la orden, la recepción vuelve a «Lista para generar OT» | Propuesta del agente, sin objeción |
 | Vínculo con la orden | En `recepciones.orden_id` (único), no en `ordenes_trabajo`, para no recrear esa tabla y perder sus triggers | Agente |
 | Apertura y cierre manual (18/11/2026) | Dos procesos independientes (`run.bat` = solo SERMAR; `run_recepcion.bat` = formulario público + túnel; `stop_recepcion.bat`) y una habilitación administrativa en SERMAR, independiente del proceso. El formulario deja de servirse desde SERMAR | **Usuario** |
 | Habilitación por defecto | Deshabilitada (falla cerrada) hasta que un administrador la habilite | Agente |
@@ -68,8 +92,8 @@
 | Correcciones de auditoría (18/11/2026; A1, A2 y M3 reemplazadas el mismo día, ver «Tailscale Funnel») | ~~A1: no se lee YAML del usuario (se genera la configuración y se verifica la efectiva en vivo; sin dependencias nuevas).~~ ~~A2: solo el cloudflared de Archivos de programa con firma Authenticode válida de «Cloudflare, Inc.»~~; se eliminaron los ajustes `recepcion_tunel_exe`, `recepcion_tunel_config` y `recepcion_cabecera_ip`; el túnel simulado de las pruebas se inyecta solo desde código de pruebas. A3/M1: mutex, evento y Job Object con nombre; sin cierres por PID. M2: puertos validados al guardar y al usar. ~~M3: IP solo de `CF-Connecting-IP` válida~~. **Vigente hoy:** A1, A2 y M3 eran de Cloudflare Tunnel, que se eliminó. Rige la política de la fila «Tailscale Funnel»: solo el `tailscale.exe` oficial con firma válida de «Tailscale Inc.», sin ajustes para usar otro ejecutable; la publicación se verifica con el estado de Funnel, no con un YAML; IP del visitante solo de `X-Forwarded-For` con `Tailscale-Funnel-Request: ?1`. Siguen vigentes A3/M1, M2 y que el Tailscale simulado se inyecte solo desde código de pruebas | Pedido del usuario (auditoría independiente) |
 
 ## Aclaraciones posteriores
-- **Precintos:** un taxímetro lleva un solo precinto a la vez; cada cambio de tarifa o instalación nueva retira el anterior y registra otro (`uq_precintos_vigente`).
+- **Precintos** *(reemplazada en la 0.8.0)***:** un taxímetro lleva un solo precinto a la vez; cada cambio de tarifa o instalación nueva retira el anterior y registra otro (`uq_precintos_vigente`).
 - **Propiedad de los taxímetros:** el dueño es el titular de la licencia donde está instalado (decisión del taller). Se aplicó a los equipos importados y se mantiene en cada instalación y cambio de titular.
 - **Cantidades:** enteras (unidades). Si hiciera falta vender por metro, se amplía.
-- **Entrega de órdenes:** se exigen los registros técnicos según el tipo de trabajo (precinto, asignación).
+- **Entrega de órdenes** *(reemplazada en la 0.8.0: no se exige nada)***:** se exigen los registros técnicos según el tipo de trabajo (precinto, asignación).
 - **Varias unidades por licencia (aclaración posterior):** un titular puede tener varios vehículos y taxímetros en servicio al mismo tiempo, tanto en distintas licencias como dentro de una misma licencia. Se relajó la restricción «una asignación vigente por licencia»; las demás protecciones se mantienen.

@@ -5,7 +5,7 @@
 <h1>Eliminar la orden {{ o.numero }}</h1>
 <p class="mensaje error" role="alert"><strong>¿Está seguro de que quiere eliminar esta orden?</strong> Esta acción es definitiva: <strong>no se puede deshacer ni recuperar</strong>.</p>
 <section class="tarjeta"><dl class="ficha">
-  <div><dt>Cliente</dt><dd>{{ o.entidad.nombre_completo }}</dd></div><div><dt>Tipo</dt><dd>{{ o.tipo|replace('_', ' ')|capitalize }}</dd></div>
+  <div><dt>Cliente</dt><dd>{{ o.entidad.nombre_completo }}</dd></div><div><dt>Tipo</dt><dd>{{ o.tipo_legible }}</dd></div>
   <div><dt>Estado</dt><dd>{{ m.estado(o.estado) }}</dd></div><div><dt>Total</dt><dd>{{ pesos(o.total_centavos) }}</dd></div></dl></section>
 {% if r.bloqueos %}
 <div class="mensaje aviso"><strong>No se puede eliminar todavía:</strong>{% for b in r.bloqueos %}<div>{{ b }}</div>{% endfor %}</div>
@@ -16,14 +16,14 @@
   <tr><td><strong>Se borra</strong></td><td>{{ r.renglones }} renglón(es){% if r.pagos_anulados %}, {{ r.pagos_anulados }} pago(s) ya anulado(s){% endif %}{% if r.adjuntos %}, {{ r.adjuntos }} foto(s)/documento(s) del disco{% endif %}. El registro de actividad guarda una copia.</td></tr>
   <tr><td><strong>Se conserva, sin orden</strong></td><td>
     {% set cons = [] %}
-    {% if r.precintos %}{% set _ = cons.append(r.precintos ~ ' precinto(s) colocado(s) desde la orden') %}{% endif %}
+    {% if r.precintos %}{% set _ = cons.append(r.precintos ~ ' número(s) de precinto cargado(s) desde la orden') %}{% endif %}
     {% if r.cambios %}{% set _ = cons.append(r.cambios ~ ' cambio(s) de vehículo/taxímetro en la licencia') %}{% endif %}
     {% if r.presupuestos %}{% set _ = cons.append(r.presupuestos ~ ' presupuesto(s) vinculado(s)') %}{% endif %}
     {% if r.compraventas %}{% set _ = cons.append(r.compraventas ~ ' compraventa(s)') %}{% endif %}
     {% if r.movimientos %}{% set _ = cons.append(r.movimientos ~ ' movimiento(s) de stock') %}{% endif %}
     {% if r.recepciones %}{% set _ = cons.append('la recepción digital que la originó (vuelve a «Lista para generar OT»)') %}{% endif %}
     {{ cons|join('; ') if cons else 'Nada: la orden no tiene registros asociados.' }}
-    {% if cons %}<br><span class="sub">Son historial real del taller (el precinto o el cambio ocurrió): quedan, pero ya no figuran en ninguna orden.</span>{% endif %}</td></tr>
+    {% if cons %}<br><span class="sub">Son historial real del taller (el cambio ocurrió): quedan, pero ya no figuran en ninguna orden.</span>{% endif %}</td></tr>
   {% if r.saldo_pendiente %}<tr><td><strong>Atención</strong></td><td>Tiene un saldo pendiente de cobro de <strong>{{ pesos(r.saldo_pendiente) }}</strong> que dejará de reclamarse.</td></tr>{% endif %}
   {% if r.cerrada %}<tr><td><strong>Atención</strong></td><td>La orden está {{ o.estado }}: su importe dejará de contarse en los reportes.</td></tr>{% endif %}
 </tbody></table></div>

@@ -42,7 +42,7 @@
 {% endif %}
 {% if p.orden_id and p.estado == 'aprobado' and not p.orden.items %}<p class="mensaje aviso">Presupuesto aprobado. Para que el importe cuente en la orden, abra <a href="/ordenes/{{ p.orden_id }}">{{ p.orden.numero }}</a> y use «Cargar un presupuesto aprobado».</p>{% endif %}
 {% if not p.orden_id %}<details class="plegable"><summary>Vincular a una orden de trabajo</summary>
-  <form method="post" action="/presupuestos/{{ p.id }}/vincular" class="barra-filtros">{{ m.csrf(request) }}<select name="orden_id" aria-label="Orden">{% for o in ordenes %}<option value="{{ o.id }}">{{ o.numero }} · {{ o.tipo|replace('_', ' ') }}</option>{% endfor %}</select>
+  <form method="post" action="/presupuestos/{{ p.id }}/vincular" class="barra-filtros">{{ m.csrf(request) }}<select name="orden_id" aria-label="Orden">{% for o in ordenes %}<option value="{{ o.id }}">{{ o.numero }} · {{ o.tipo_legible }}</option>{% endfor %}</select>
   <button class="boton" type="submit">Vincular</button></form></details>{% endif %}
 <h2>Señas y pagos</h2>
 {{ m.tabla_pagos(request, pagos, usuario.es_admin) }}

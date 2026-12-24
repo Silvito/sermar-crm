@@ -117,7 +117,7 @@ class MovimientoInventario(Base):
 class OrdenTrabajo(Base, Auditable):
     __tablename__ = "ordenes_trabajo"
     __table_args__ = (
-        CheckConstraint(en_lista("tipo", TipoOrden.TODOS), name="tipo_valido"),
+        CheckConstraint(en_lista("tipo", TipoOrden.ADMITIDOS), name="tipo_valido"),
         CheckConstraint(en_lista("estado", EstadoOrden.TODOS), name="estado_valido"),
         CheckConstraint("total_centavos >= 0", name="total_valido"),
     )
@@ -145,6 +145,10 @@ class OrdenTrabajo(Base, Auditable):
     equipo: Mapped["Equipo | None"] = relationship()  # noqa: F821
     tecnico: Mapped["Usuario | None"] = relationship(foreign_keys=[tecnico_id])  # noqa: F821
     items: Mapped[list[OrdenItem]] = relationship(back_populates="orden", order_by="OrdenItem.id")
+
+    @property
+    def tipo_legible(self) -> str:
+        return TipoOrden.nombre(self.tipo)
 
     @property
     def cerrada(self) -> bool:

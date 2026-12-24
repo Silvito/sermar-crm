@@ -9,7 +9,7 @@ from app.api.deps import usuario_actual, verificar_csrf
 from app.core.db import get_db
 from app.models import Equipo, Usuario
 from app.models.constantes import EstadoEquipo, UbicacionEquipo
-from app.services import certificados_precinto as svc_precintados, equipos as svc, ordenes as svc_ordenes, precintos, transacciones
+from app.services import equipos as svc, ordenes as svc_ordenes, precintos, transacciones
 
 router = APIRouter(prefix="/equipos", dependencies=[Depends(usuario_actual)])
 _OPCIONES = dict(estados=EstadoEquipo.TODOS, ubicaciones=UbicacionEquipo.TODOS, marcas=svc.MARCAS_CONOCIDAS)
@@ -52,9 +52,8 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
         if e.id_reloj_normalizado else []
     return render(request, "equipos/detalle.html", usuario, equipo=e, seccion="equipos", mismos=mismos,
                   propiedad=svc.historial_propiedad(db, id_), asignaciones=svc.historial_asignaciones(db, id_),
-                  precintos=svc.historial_precintos(db, id_), transacciones=transacciones.transacciones_de_equipo(db, id_),
-                  ordenes=svc_ordenes.listar(db, equipo_id=id_).items,
-                  certificados_precinto=svc_precintados.de_equipo(db, id_))
+                  precinto=precintos.ultimo(db, id_), transacciones=transacciones.transacciones_de_equipo(db, id_),
+                  ordenes=svc_ordenes.listar(db, equipo_id=id_).items)
 
 
 @router.post("/{id_}/precinto", dependencies=[Depends(verificar_csrf)])
@@ -62,8 +61,8 @@ def cambiar_precinto(id_: int, request: Request, datos: dict = Depends(form_dato
                      usuario: Usuario = Depends(usuario_actual)):
     e = o404(db, Equipo, id_)
     r, *_ = ejecutar(request, db, lambda: precintos.cambiar_precinto(db, e, datos.get("numero"), datos.get("fecha"),
-                                                                    datos.get("motivo"), usuario),
-                     "Precinto nuevo registrado; el anterior quedó en el historial.", f"/equipos/{id_}")
+                                                                    None, usuario),
+                     "Precinto guardado.", f"/equipos/{id_}")
     return r
 
 

@@ -3,6 +3,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .env
+# Registro y copias del actualizador (propios de cada PC)
+actualizaciones/
 # Datos reales del taller: nunca versionar
 data/
 Clientes*.xlsx

@@ -11,7 +11,7 @@ from app.core.errores import ErrorValidacion
 from app.models import (Entidad, Licencia, OrdenTrabajo, Precinto, Recepcion, RecepcionEvento, RegistroActividad,
                         Vehiculo)
 from app.models.constantes import EstadoRecepcion as ER, RelacionRecepcion
-from app.services import (asignaciones, entidades, equipos, licencias, ordenes, recepciones as svc, tarifadas,
+from app.services import (asignaciones, entidades, equipos, licencias, ordenes, recepciones as svc,
                           vehiculos)
 
 ANTES = date.today() - timedelta(days=90)
@@ -281,7 +281,7 @@ def test_generar_ot_usa_el_circuito_existente_y_la_vincula(db, admin):
     r = lista_para_ot(db, admin)
     precintos_antes = contar(db, Precinto)
     orden = svc.generar_ot(db, r, {}, admin)
-    assert orden.numero.startswith("OT-") and orden.tipo == "cambio_tarifa" and orden.estado == "ingresado"
+    assert orden.numero.startswith("OT-") and orden.tipo == "reparacion" and orden.estado == "ingresado"
     assert (orden.licencia_id, orden.vehiculo_id, orden.entidad_id) == (r.licencia_id, r.vehiculo_id, r.entidad_id)
     assert orden.equipo_id is not None and f"Recepción digital N.º {r.id}" in orden.observaciones
     assert r.estado == ER.OT_GENERADA and r.orden_id == orden.id and r.ot_generada_por_id == admin.id
@@ -299,11 +299,12 @@ def test_generar_ot_exige_lista_y_tipo_valido(db, admin):
     with pytest.raises(ErrorValidacion, match="Lista para generar"):
         svc.generar_ot(db, r, {}, admin)
     svc.cambiar_estado(db, r, ER.LISTA, None, admin)
-    with pytest.raises(ErrorValidacion, match="tipo"):
-        svc.generar_ot(db, r, {"tipo": "inventado"}, admin)
+    for malo in ("inventado", "cambio_tarifa"):                 # los tipos viejos tampoco
+        with pytest.raises(ErrorValidacion, match="tipo"):
+            svc.generar_ot(db, r, {"tipo": malo}, admin)
     with pytest.raises(ErrorValidacion, match="unidad"):
         svc.generar_ot(db, r, {"unidad": "999999"}, admin)
-    assert svc.generar_ot(db, r, {"tipo": "reparacion"}, admin).tipo == "reparacion"
+    assert svc.generar_ot(db, r, {"tipo": "instalacion"}, admin).tipo == "instalacion"
 
 
 def test_generar_ot_simultaneo_crea_una_sola_orden(sistema, admin):
@@ -345,48 +346,16 @@ def test_eliminar_la_orden_devuelve_la_recepcion_a_lista(db, admin):
     assert svc.generar_ot(db, r, {}, admin).numero != numero   # se puede generar otra (el número no se reutiliza)
 
 
-# ------------------------------------------------------------------ certificado: contacto de la operación
+# ------------------------------------------------------------------ contacto de la operación
 
-def _tarifada_desde_recepcion(db, admin, whatsapp_ficha):
-    t, lic, v, e, a = unidad(db, admin, whatsapp=whatsapp_ficha)
+def test_corregir_el_contacto_no_toca_la_ficha(db, admin):
+    t, lic, v, e, a = unidad(db, admin, whatsapp=TEL_FICHA)
     r = recibir(db, telefono="297 499-0009")
     svc.cambiar_estado(db, r, ER.LISTA, None, admin)
     orden = svc.generar_ot(db, r, {}, admin)
-    ordenes.registrar_cambio_precinto(db, orden, "810001", None, None, admin)
-    ordenes.cambiar_estado(db, orden, "listo_para_entregar", admin)
-    c = tarifadas.crear_campana(db, {"nombre": "Tarifada de prueba", "fecha_inicio": date.today().isoformat()}, admin)
-    item = tarifadas.incorporar(db, c, a.id, admin)
-    tarifadas.registrar_tarifada(db, item, orden_id=orden.id, actor=admin)
-    cert = tarifadas.emitir(db, item, tarifadas.datos_actuales(db, item), admin)
-    return t, r, item, cert
-
-
-def test_certificado_se_envia_al_whatsapp_de_la_recepcion_sin_tocar_la_ficha(db, admin):
-    t, r, item, cert = _tarifada_desde_recepcion(db, admin, TEL_FICHA)
-    assert tarifadas.contacto_de(db, item) == ("2974990009", tarifadas.ORIGEN_RECEPCION)
-    assert "wa.me/5492974990009" in tarifadas.enlace_whatsapp(db, cert)
-    (fila,) = tarifadas.filas(db)
-    assert fila.telefono == "2974990009" and fila.situacion == "pendiente_envio"
-    tarifadas.avanzar(db, cert, "enviado", admin)
-    db.refresh(t)
-    assert t.whatsapp == TEL_FICHA                             # la ficha no cambió
     svc.corregir_contacto(db, r, "297 499-0008", "Cambió de número", admin)
-    assert "wa.me/5492974990008" in tarifadas.enlace_whatsapp(db, cert)
-
-
-def test_certificado_de_recepcion_se_envia_aunque_la_ficha_no_tenga_telefono(db, admin):
-    t, r, item, cert = _tarifada_desde_recepcion(db, admin, None)
-    assert tarifadas.filas(db)[0].situacion == "pendiente_envio"
-    assert tarifadas.avanzar(db, cert, "enviado", admin).estado == "enviado"
     db.refresh(t)
-    assert t.whatsapp is None
-
-
-def test_sin_recepcion_el_certificado_sigue_usando_la_ficha(db, admin):
-    t, lic, v, e, a = unidad(db, admin, whatsapp=TEL_FICHA)
-    c = tarifadas.crear_campana(db, {"nombre": "Tarifada de prueba", "fecha_inicio": date.today().isoformat()}, admin)
-    item = tarifadas.incorporar(db, c, a.id, admin)
-    assert tarifadas.contacto_de(db, item) == ("2974990001", tarifadas.ORIGEN_FICHA)
+    assert t.whatsapp == TEL_FICHA and svc.de_orden(db, orden.id).telefono_contacto == "2974990008"
 
 
 # ------------------------------------------------------------------ aviso de privacidad

@@ -268,12 +268,15 @@ def test_panel_flujo_completo_hasta_la_orden(client, db, admin, pub):
     assert r.status_code == 303
     d = client.get(f"/recepciones/{rid}")
     assert "Generar Orden de Trabajo" in d.text
-    r = client.post(f"/recepciones/{rid}/generar-ot", data={"tipo": "cambio_tarifa", "csrf_token": csrf},
+    selector = re.search(r'<select name="tipo">(.*?)</select>', d.text, re.S).group(1)
+    assert re.findall(r'value="(\w+)"', selector) == ["reparacion", "diagnostico", "instalacion"]
+    assert re.search(r'value="reparacion" selected', selector)
+    r = client.post(f"/recepciones/{rid}/generar-ot", data={"tipo": "reparacion", "csrf_token": csrf},
                     follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/ordenes/")
     orden = client.get(r.headers["location"])
     assert f"/recepciones/{rid}" in orden.text and "2974990002" in orden.text
-    r = client.post(f"/recepciones/{rid}/generar-ot", data={"tipo": "cambio_tarifa", "csrf_token": csrf})
+    r = client.post(f"/recepciones/{rid}/generar-ot", data={"tipo": "reparacion", "csrf_token": csrf})
     assert "ya generó" in r.text
     db.expire_all()
     assert db.scalar(select(func.count()).select_from(OrdenTrabajo)) == 1
@@ -352,12 +355,13 @@ def test_qr_codifica_exactamente_la_direccion_del_formulario(sistema):
     assert qr.url_publica() == ""
 
 
-def test_tarifada_muestra_el_contacto_de_la_recepcion(client, db, admin):
-    from tests.test_recepciones import _tarifada_desde_recepcion
-    t, r, item, cert = _tarifada_desde_recepcion(db, admin, "297 499-0001")
+def test_la_orden_muestra_el_contacto_de_la_recepcion(client, db, admin):
+    from tests.test_recepciones import ER, recibir, svc, unidad
+    unidad(db, admin, whatsapp="297 499-0001")
+    r = recibir(db, telefono="297 499-0009")
+    svc.cambiar_estado(db, r, ER.LISTA, None, admin)
+    orden = svc.generar_ot(db, r, {}, admin)
     db.commit()
     hacer_login(client)
-    pagina = client.get(f"/tarifadas/items/{item.id}").text
-    assert "2974990009" in pagina and f"recepción digital N.º {r.id}" in pagina and "no se modifica" in pagina
-    enlace = client.get(f"/tarifadas/certificados/{cert.id}/whatsapp", follow_redirects=False)
-    assert enlace.status_code == 303 and "wa.me/5492974990009" in enlace.headers["location"]
+    pagina = client.get(f"/ordenes/{orden.id}").text
+    assert "2974990009" in pagina and f'href="/recepciones/{r.id}"' in pagina

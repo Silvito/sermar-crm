@@ -5,7 +5,8 @@ import pytest
 from sqlalchemy import select
 
 from app.core.errores import ErrorValidacion
-from app.models import (AlertaRevision, Asignacion, AsignacionExcepcion, Entidad, Equipo, PropiedadEquipo, Precinto)
+from app.models import (AlertaRevision, Asignacion, AsignacionExcepcion, Entidad, Equipo, PropiedadEquipo, Precinto,
+                        RegistroActividad)
 from app.models.constantes import Rol
 from app.services import asignaciones, entidades, equipos, licencias, precintos, propiedad, transacciones, usuarios, vehiculos
 
@@ -35,36 +36,60 @@ def sermar(db):
 
 
 # ---------------- precintos
-def test_precinto_cambio_de_tarifa_retira_el_anterior(db, admin):
+def filas(db, e):
+    return [(p.numero, p.fecha_retiro) for p in db.scalars(select(Precinto).where(Precinto.equipo_id == e.id).order_by(Precinto.id))]
+
+
+def test_precinto_se_sobrescribe_y_queda_solo_el_ultimo(db, admin):
     e = eq(db, "1")
     p1 = precintos.cambiar_precinto(db, e, "100", HACE_UN_ANIO, "Instalación", admin)
-    p2 = precintos.cambiar_precinto(db, e, "101", HOY, "Cambio de tarifa", admin)
-    assert precintos.vigente(db, e.id) == p2 and p1.fecha_retiro == HOY and p2.fecha_colocacion == HOY
-    assert [p.numero for p in equipos.historial_precintos(db, e.id)] == ["101", "100"]
+    p2 = precintos.cambiar_precinto(db, e, "101", actor=admin)                         # alcanza con el número
+    assert p2.id == p1.id and precintos.ultimo(db, e.id) == p2 and p2.fecha_colocacion == HOY
+    assert filas(db, e) == [("101", None)] and p2.numero_normalizado == "101"
+    log = db.scalars(select(RegistroActividad).where(RegistroActividad.accion == "precinto.colocar")
+                     .order_by(RegistroActividad.id.desc())).first()
+    assert log.detalle["anterior"] == "100" and log.detalle["numero"] == "101"          # el anterior, solo en la actividad
 
 
-def test_precinto_numero_no_se_reutiliza_ni_queda_vacio(db, admin):
+def test_precinto_numeros_repetidos_permitidos(db, admin):
     e1, e2 = eq(db, "1"), eq(db, "2")
-    precintos.cambiar_precinto(db, e1, "555", None, None, admin)
-    with pytest.raises(ErrorValidacion, match="ya fue registrado"):
-        precintos.cambiar_precinto(db, e2, "555", None, None, admin)
-    with pytest.raises(ErrorValidacion, match="ya fue registrado"):
-        precintos.cambiar_precinto(db, e1, " 555 ", None, None, admin)
+    precintos.cambiar_precinto(db, e1, "555", actor=admin)
+    precintos.cambiar_precinto(db, e2, "555", actor=admin)                               # en otro reloj
+    precintos.cambiar_precinto(db, e1, " 555 ", actor=admin)                             # y en el mismo
+    assert precintos.ultimo(db, e1.id).numero == precintos.ultimo(db, e2.id).numero == "555"
     with pytest.raises(ErrorValidacion, match="Ingrese"):
-        precintos.cambiar_precinto(db, e1, "  ", None, None, admin)
-    with pytest.raises(ErrorValidacion, match="futura"):
-        precintos.cambiar_precinto(db, e1, "999", HOY + timedelta(days=2), None, admin)
+        precintos.cambiar_precinto(db, e1, "  ", actor=admin)
+    assert precintos.ultimo(db, e1.id).numero == "555"
+
+
+def test_precinto_sin_control_de_fecha(db, admin):
+    """Pedido del usuario (0.8.0): la fecha del precinto es un dato libre, no se controla."""
+    e = eq(db, "1")
+    futura = HOY + timedelta(days=30)
+    assert precintos.cambiar_precinto(db, e, "100", futura, actor=admin).fecha_colocacion == futura
+    assert precintos.cambiar_precinto(db, e, "101", HACE_UN_ANIO, actor=admin).fecha_colocacion == HACE_UN_ANIO
+
+
+def test_precintos_historicos_se_conservan_sin_tocarse(db, admin):
+    """Base de una versión anterior: filas retiradas. No se modifican, aunque el reloj no tenga precinto en uso."""
+    e = eq(db, "1")
+    db.add_all([Precinto(equipo_id=e.id, numero="801", fecha_colocacion=HACE_UN_ANIO, fecha_retiro=AYER),
+                Precinto(equipo_id=e.id, numero="800", fecha_retiro=HACE_UN_ANIO)])       # cargado después, más viejo
+    db.flush()
+    assert precintos.ultimo(db, e.id).numero == "801"
+    precintos.cambiar_precinto(db, e, "802", actor=admin)
+    precintos.cambiar_precinto(db, e, "803", actor=admin)
+    assert filas(db, e) == [("801", AYER), ("800", HACE_UN_ANIO), ("803", None)]
+    assert precintos.ultimo(db, e.id).numero == "803"
+    assert equipos.listar(db, "803").total == 1 and equipos.listar(db, "801").total == 0  # se busca solo por el último
 
 
 # ---------------- asignaciones
-def test_instalar_exige_precinto_nuevo_y_define_propietario(db, admin):
+def test_instalar_sin_precinto_y_define_propietario(db, admin):
     t = persona(db)
     l, e, v = lic(db, "10", t), eq(db, "1"), veh(db, "AA111AA")
-    with pytest.raises(ErrorValidacion, match="precinto"):
-        asignaciones.cambiar(db, l, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin)
-    assert asignaciones.vigente(db, l.id) is None                       # no quedó nada a medias
-    a = asignaciones.cambiar(db, l, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin, precinto_numero="500")
-    assert a.fecha_inicio == HOY and precintos.vigente(db, e.id).numero == "500"
+    a = asignaciones.cambiar(db, l, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin)   # el precinto es opcional
+    assert a.fecha_inicio == HOY and precintos.ultimo(db, e.id) is None
     assert propiedad.vigente(db, e.id).entidad_id == t.id               # el titular es el dueño
     assert e.ubicacion == "en_vehiculo"
 
@@ -76,7 +101,7 @@ def test_cambio_de_taximetro_conserva_historial_y_libera_el_viejo(db, admin):
     asignaciones.cambiar(db, l, vehiculo_id=v.id, equipo_id=e2.id, fecha=AYER, actor=admin, precinto_numero="2")
     hist = licencias.historial_asignaciones(db, l.id)
     assert len(hist) == 2 and hist[1].fecha_fin == AYER and hist[0].equipo_id == e2.id and hist[0].fecha_fin is None
-    assert precintos.vigente(db, e1.id) is None                          # el precinto del equipo retirado se cierra
+    assert precintos.ultimo(db, e1.id).numero == "1"                     # retirarlo no borra su último número
     assert e1.ubicacion == "taller"
     l2 = lic(db, "11", persona(db, "Beto"))                              # el equipo viejo puede ir a otra licencia
     asignaciones.cambiar(db, l2, vehiculo_id=None, equipo_id=e1.id, fecha=HOY, actor=admin, precinto_numero="3")
@@ -93,7 +118,7 @@ def test_solo_el_vehiculo_no_pide_precinto(db, admin):
     l, e, v1, v2 = lic(db, "1", persona(db)), eq(db, "1"), veh(db, "AA111AA"), veh(db, "BB222BB")
     asignaciones.cambiar(db, l, vehiculo_id=v1.id, equipo_id=e.id, fecha=HACE_UN_ANIO, actor=admin, precinto_numero="1")
     asignaciones.cambiar(db, l, vehiculo_id=v2.id, equipo_id=e.id, fecha=AYER, actor=admin)      # cambia solo el auto
-    assert precintos.vigente(db, e.id).numero == "1" and len(licencias.historial_asignaciones(db, l.id)) == 2
+    assert precintos.ultimo(db, e.id).numero == "1" and len(licencias.historial_asignaciones(db, l.id)) == 2
     with pytest.raises(ErrorValidacion, match="No hay cambios"):
         asignaciones.cambiar(db, l, vehiculo_id=v2.id, equipo_id=e.id, fecha=None, actor=admin)
 
@@ -137,7 +162,7 @@ def test_retirar_taximetro_deja_el_vehiculo(db, admin):
     l, e, v = lic(db, "1", persona(db)), eq(db, "1"), veh(db, "AA111AA")
     asignaciones.cambiar(db, l, vehiculo_id=v.id, equipo_id=e.id, fecha=AYER, actor=admin, precinto_numero="1")
     nueva = asignaciones.cambiar(db, l, vehiculo_id=v.id, equipo_id=None, fecha=HOY, actor=admin)
-    assert nueva.vehiculo_id == v.id and nueva.equipo_id is None and precintos.vigente(db, e.id) is None
+    assert nueva.vehiculo_id == v.id and nueva.equipo_id is None and precintos.ultimo(db, e.id).numero == "1"
 
 
 def test_licencia_de_baja_o_equipo_retirado_no_aceptan_cambios(db, admin):
@@ -213,9 +238,9 @@ def test_la_transaccion_no_altera_el_historial_tecnico(db, admin):
     ana, beto = persona(db), persona(db, "Beto")
     l, e = lic(db, "1", ana), eq(db, "1")
     asignaciones.cambiar(db, l, vehiculo_id=None, equipo_id=e.id, fecha=HACE_UN_ANIO, actor=admin, precinto_numero="77")
-    antes = (len(licencias.historial_asignaciones(db, l.id)), [p.numero for p in equipos.historial_precintos(db, e.id)])
+    antes = (len(licencias.historial_asignaciones(db, l.id)), filas(db, e))
     tx = transacciones.crear(db, tx_datos(e, ana, beto, tipo="entre_taxistas", concretar="1"), admin)
-    despues = (len(licencias.historial_asignaciones(db, l.id)), [p.numero for p in equipos.historial_precintos(db, e.id)])
+    despues = (len(licencias.historial_asignaciones(db, l.id)), filas(db, e))
     assert antes == despues and propiedad.vigente(db, e.id).entidad_id == beto.id
     assert db.scalar(select(AlertaRevision).where(AlertaRevision.tipo == "propietario_distinto"))  # sigue en la licencia de Ana
 

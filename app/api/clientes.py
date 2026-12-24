@@ -9,7 +9,7 @@ from app.api.deps import usuario_actual, verificar_csrf
 from app.core.db import get_db
 from app.models import Entidad, Usuario
 from app.models.constantes import EstadoEntidad
-from app.services import entidades as svc, ordenes as svc_ordenes, pagos, presupuestos as svc_pres, tarifadas
+from app.services import entidades as svc, ordenes as svc_ordenes, pagos, presupuestos as svc_pres
 
 router = APIRouter(prefix="/clientes", dependencies=[Depends(usuario_actual)])
 
@@ -47,8 +47,7 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
                   licencias=svc.licencias_de(db, id_), equipos=svc.equipos_de(db, id_),
                   unidades=svc.unidades_de(db, id_), ordenes=svc_ordenes.listar(db, entidad_id=id_).items,
                   presupuestos=svc_pres.listar(db, entidad_id=id_).items,
-                  deuda=sum(f["saldo"] for f in pagos.pendientes(db, id_)),
-                  certificados=tarifadas.certificados_de_cliente(db, id_), etiquetas_certificado=tarifadas.ETIQUETA_ESTADO)
+                  deuda=sum(f["saldo"] for f in pagos.pendientes(db, id_)))
 
 
 @router.get("/{id_}/editar")

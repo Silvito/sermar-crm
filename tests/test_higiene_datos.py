@@ -274,8 +274,8 @@ def cuit_y_telefonos(rutas: list[Path], raiz: Path) -> list[str]:
 
 def test_cuit_y_telefonos_de_ejemplo_son_ficticios():
     revisados = {p.relative_to(RAIZ).as_posix() for p in _textos_publicables()}
-    for imprescindible in ("app/services/tarifadas.py", "app/services/certificado_pdf.py",
-                           "app/templates/tarifadas/item.html", "app/static/js/app.js", "docs/decisiones.md",
+    for imprescindible in ("app/services/telefonos.py", "app/services/certificado_pdf.py",
+                           "app/templates/ordenes/detalle.html", "app/static/js/app.js", "docs/decisiones.md",
                            "README.md", ".env.example", "alembic.ini", "tests/conftest.py"):
         assert imprescindible in revisados, imprescindible                   # el alcance no se achica sin querer
     problemas = cuit_y_telefonos(_textos_publicables(), RAIZ)
@@ -347,7 +347,7 @@ def test_detecta_datos_introducidos_en_cualquier_archivo_publicable(tmp_path):
     cuit = _cuit_generado()
     plantados = {
         "app/services/servicio.py": '"""Acepta: ' + ", ".join(f"«{f}»" for f in formatos) + '."""\n',
-        "app/templates/tarifadas/pantalla.html": f'<input placeholder="ej. {formatos[0]}">\n',
+        "app/templates/ordenes/pantalla.html": f'<input placeholder="ej. {formatos[0]}">\n',
         "app/static/js/app.js": f"// contacto {formatos[1]}\n",
         "docs/manual.md": f"CUIT del taller: {cuit}\n",
         ".env.example": f"# SERMAR_CUIT={cuit.replace('-', '')}\n",

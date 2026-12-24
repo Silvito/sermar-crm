@@ -1,4 +1,4 @@
-"""Búsqueda global: nombre, licencia, patente, ID_RELOJ o número de precinto."""
+"""Búsqueda global: nombre, licencia, patente, ID_RELOJ o último precinto."""
 from __future__ import annotations
 
 from sqlalchemy import or_, select
@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.texto import normalizar_codigo, normalizar_texto
 from app.models import Entidad, Equipo, Licencia, Precinto, Vehiculo
 from app.services.comun import contiene, filtro_palabras
+from app.services.precintos import id_ultimo
 
 
 def buscar(db: Session, q: str, limite: int = 8) -> dict:
@@ -35,7 +36,7 @@ def buscar(db: Session, q: str, limite: int = 8) -> dict:
         equipos += [(e, None) for e in por_reloj]
         ids = {e.id for e, _ in equipos}
         por_precinto = db.execute(select(Equipo, Precinto.numero)
-                                  .join(Precinto, Precinto.equipo_id == Equipo.id)
+                                  .join(Precinto, Precinto.id == id_ultimo(Equipo.id))
                                   .where(contiene(Precinto.numero_normalizado, codigo)).limit(limite))
         equipos += [(e, f"precinto {n}") for e, n in por_precinto if e.id not in ids]
     total = len(entidades) + len(licencias) + len(vehiculos) + len(equipos)

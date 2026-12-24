@@ -28,11 +28,9 @@ def test_indices_parciales_existen(sistema):
         assert "WHERE" in sql[nombre].upper(), nombre
 
 
-# Triggers de conservación (migración 0005). Lista escrita a mano a propósito (no se importa de la migración): si una
+# Triggers de conservación (migración 0005; la 0008 quitó los de ordenes_trabajo). Lista escrita a mano a propósito (no se importa de la migración): si una
 # migración futura recrea una de estas tablas en modo batch y no vuelve a crear sus triggers, esta prueba falla.
 TRIGGERS_ESPERADOS = {
-    "ordenes_trabajo": {"trg_ordenes_tarifada_no_borrar", "trg_ordenes_tarifada_no_cancelar",
-                        "trg_ordenes_tarifada_estado"},
     "certificados": {"trg_certificados_no_borrar", "trg_certificados_datos_fijos", "trg_certificados_reemplazado_fijo"},
     "tarifada_eventos": {"trg_tarifada_eventos_no_modificar", "trg_tarifada_eventos_no_borrar"},
     # Migración 0006 (recepción digital)

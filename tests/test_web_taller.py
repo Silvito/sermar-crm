@@ -104,35 +104,46 @@ def test_flujo_orden_completo_guarda_renglones_stock_y_pagos(client, admin, db):
     assert "no se puede modificar" in r.text
 
 
-def test_entregar_cambio_de_tarifa_exige_precinto_y_lo_guarda(client, admin, db):
+def test_orden_nueva_ofrece_tres_tipos_con_reparacion_elegida(client, admin):
+    ids = sembrar(admin)
+    entrar(client)
+    for url in ("/ordenes/nueva", f"/ordenes/nueva?licencia_id={ids['lic']}", "/ordenes/nueva?tipo=cambio_tarifa"):
+        selector = re.search(r'<select name="tipo">(.*?)</select>', client.get(url).text, re.S).group(1)
+        assert re.findall(r'value="(\w+)"', selector) == ["reparacion", "diagnostico", "instalacion"]
+        assert re.findall(r'value="(\w+)" selected', selector) == ["reparacion"]
+        assert "Nueva instalación" in selector
+
+
+def test_orden_minima_se_crea_y_se_entrega_sin_mas_datos(client, admin, db):
     ids = sembrar(admin)
     t = entrar(client)
-    r = client.post("/ordenes/nueva", data={"csrf_token": t, "tipo": "cambio_tarifa", "licencia_id": ids["lic"]}, follow_redirects=False)
+    r = client.post("/ordenes/nueva", data={"csrf_token": t, "tipo": "instalacion", "licencia_id": ids["lic"]},
+                    follow_redirects=False)
     base = r.headers["location"]
     oid = int(base.rsplit("/", 1)[1])
+    assert "Antes de entregar" not in client.get(base).text
     r = post(client, f"{base}/estado", t, estado="entregado")
-    assert "precinto nuevo" in r.text and not db.get(OrdenTrabajo, oid).cerrada
-    r = post(client, f"{base}/precinto", t, numero="1001")                                  # número ya usado
-    assert "ya fue registrado" in r.text
-    r = post(client, f"{base}/precinto", t, numero="1002")
-    assert "Precinto nuevo registrado" in r.text
-    db.expire_all()
-    vigente = db.scalar(select(Precinto).where(Precinto.equipo_id == ids["eq"], Precinto.fecha_retiro.is_(None)))
-    assert vigente.numero == "1002" and vigente.orden_id == oid
-    assert db.scalar(select(Precinto).where(Precinto.numero == "1001")).fecha_retiro == HOY    # el anterior se retiró, no se borró
-    r = post(client, f"{base}/estado", t, estado="entregado")
-    db.expire_all()
-    assert db.get(OrdenTrabajo, oid).cerrada
+    assert "Estado actualizado" in r.text and db.get(OrdenTrabajo, oid).cerrada
 
 
-def test_cambio_de_taximetro_desde_la_licencia_pide_precinto(client, admin, db):
+def test_precinto_desde_la_orden_es_opcional_y_admite_repetidos(client, admin, db):
+    ids = sembrar(admin)
+    t = entrar(client)
+    r = client.post("/ordenes/nueva", data={"csrf_token": t, "tipo": "reparacion", "licencia_id": ids["lic"]},
+                    follow_redirects=False)
+    base = r.headers["location"]
+    for numero in ("1001", "1002"):                                                         # 1001 ya estaba colocado
+        assert "Precinto guardado" in post(client, f"{base}/precinto", t, numero=numero).text
+    (p,) = db.scalars(select(Precinto).where(Precinto.equipo_id == ids["eq"])).all()         # solo el último
+    assert p.numero == "1002" and p.orden_id == int(base.rsplit("/", 1)[1])
+    pagina = client.get(base).text
+    assert "1002" in pagina and "1001" not in pagina
+
+
+def test_cambio_de_taximetro_desde_la_licencia_sin_precinto(client, admin, db):
     ids = sembrar(admin)
     t = entrar(client)
     r = post(client, f"/licencias/{ids['lic']}/asignacion", t, vehiculo_id=ids["veh"], equipo_id=ids["eq2"])
-    assert "precinto" in r.text
-    db.expire_all()
-    assert asignaciones.vigente(db, ids["lic"]).equipo_id == ids["eq"]                      # no cambió nada
-    r = post(client, f"/licencias/{ids['lic']}/asignacion", t, vehiculo_id=ids["veh"], equipo_id=ids["eq2"], precinto="2001")
     assert "Cambio registrado" in r.text
     db.expire_all()
     assert asignaciones.vigente(db, ids["lic"]).equipo_id == ids["eq2"]
@@ -158,9 +169,11 @@ def test_excepcion_de_vehiculo_solo_para_administradores(client, admin, operador
 def test_precinto_desde_la_ficha_del_equipo(client, admin, db):
     ids = sembrar(admin)
     t = entrar(client)
-    r = post(client, f"/equipos/{ids['eq']}/precinto", t, numero="7777", motivo="Cambio de tarifa", fecha=HOY.isoformat())
-    assert "Precinto nuevo registrado" in r.text and "7777" in r.text
-    assert "Cambio de tarifa" in client.get(f"/equipos/{ids['eq']}").text
+    r = post(client, f"/equipos/{ids['eq']}/precinto", t, numero="1001", fecha=HOY.isoformat())
+    assert "Precinto guardado" in r.text
+    r = post(client, f"/equipos/{ids['eq']}/precinto", t, numero="7777")
+    assert "Último precinto" in r.text and "7777" in r.text
+    assert "1001" not in r.text and "Historial de precintos" not in r.text                  # solo el último
 
 
 def test_presupuesto_por_web_con_iva_y_orden(client, admin, db):

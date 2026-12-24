@@ -44,6 +44,9 @@ def intentar(db: Session, accion):
     except IntegrityError:
         db.rollback()
         return None, "No se pudo guardar: el dato choca con otro registro existente."
+    except Exception:
+        db.rollback()                # deshace también los archivos adjuntos que se hayan escrito
+        raise
 
 
 def render(request: Request, plantilla: str, usuario: Usuario, status_code: int = 200, **contexto):

@@ -7,7 +7,7 @@
 <form class="barra-filtros" method="get" action="/ordenes" hx-get="/ordenes" hx-target="#tabla" hx-push-url="true" hx-trigger="input delay:300ms, change">
   <input type="search" name="q" value="{{ q }}" placeholder="Número, cliente, licencia, patente o ID_RELOJ" aria-label="Buscar">
   <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>{% for e in estados %}<option value="{{ e }}" {{ 'selected' if e == estado }}>{{ e|replace('_', ' ')|capitalize }}</option>{% endfor %}</select>
-  <select name="tipo" aria-label="Tipo"><option value="">Todos los tipos</option>{% for t in tipos %}<option value="{{ t }}" {{ 'selected' if t == tipo }}>{{ t|replace('_', ' ')|capitalize }}</option>{% endfor %}</select>
+  <select name="tipo" aria-label="Tipo"><option value="">Todos los tipos</option>{% for t, nombre in tipos.items() %}<option value="{{ t }}" {{ 'selected' if t == tipo }}>{{ nombre }}</option>{% endfor %}</select>
   <label><input type="checkbox" name="abiertas" value="1" {{ 'checked' if abiertas == '1' }}> Solo abiertas</label>
   <noscript><button class="boton">Buscar</button></noscript>
 </form>

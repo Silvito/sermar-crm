@@ -3,7 +3,7 @@
 Una licencia puede tener VARIAS «unidades» vigentes a la vez (cada una: un vehículo, un taxímetro o ambos).
 Reglas: un taxímetro no puede estar en dos lugares a la vez; un vehículo tampoco, salvo excepción
 autorizada por un administrador (con motivo) y nunca repetido dentro de la misma licencia; los períodos
-no se superponen; instalar o cambiar un taxímetro exige un número de precinto nuevo."""
+no se superponen. El número de precinto es opcional: si se carga, queda como el último del taxímetro."""
 from __future__ import annotations
 
 from datetime import date
@@ -104,7 +104,6 @@ def cambiar(db: Session, licencia: Licencia, *, vehiculo_id: int | None, equipo_
                      else f"en la licencia {otra[0].licencia.numero}")
             raise ErrorValidacion(f"El taxímetro ya está instalado {donde}. Primero hay que retirarlo de ahí.")
         _verificar_superposicion(db, Asignacion.equipo_id, equipo_id, fecha, excluir, "El taxímetro")
-        precintos.validar_numero_nuevo(db, precinto_numero)       # instalación nueva = precinto nuevo
     if vehiculo_id and vehiculo_id != cur_v:
         conflicto_vehiculo = _otras_vigentes(db, Asignacion.vehiculo_id, vehiculo_id, excluir)
         if any(o.licencia_id == licencia.id for o in conflicto_vehiculo):
@@ -125,7 +124,6 @@ def cambiar(db: Session, licencia: Licencia, *, vehiculo_id: int | None, equipo_
         db.flush()
     if cur_e and cur_e != equipo_id:                              # equipo que sale de la unidad
         saliente = db.get(Equipo, cur_e)
-        precintos.retirar_vigente(db, saliente, fecha, "Desinstalación", actor, orden_id)
         saliente.ubicacion = UbicacionEquipo.TALLER
     nueva = None
     if vehiculo_id or equipo_id:
@@ -138,8 +136,10 @@ def cambiar(db: Session, licencia: Licencia, *, vehiculo_id: int | None, equipo_
                                        motivo=limpiar(motivo_excepcion), autorizado_por_id=actor.id))
         if equipo_nuevo:
             equipo.ubicacion = UbicacionEquipo.EN_VEHICULO
-            precintos.cambiar_precinto(db, equipo, precinto_numero, fecha, "Instalación", actor, orden_id)
             propiedad.asegurar_propietario_desde_titular(db, equipo, licencia, actor)
+        if equipo_id and limpiar(precinto_numero):
+            precintos.cambiar_precinto(db, db.get(Equipo, equipo_id), precinto_numero, fecha,
+                                       "Instalación" if equipo_nuevo else None, actor, orden_id)
     auditoria.registrar(db, accion="asignacion.cambiar", usuario=actor, entidad_tipo="licencia", entidad_id=licencia.id,
                         detalle={"vehiculo_id": vehiculo_id, "equipo_id": equipo_id, "fecha": fecha.isoformat(),
                                  "orden_id": orden_id, "excepcion": bool(conflicto_vehiculo),

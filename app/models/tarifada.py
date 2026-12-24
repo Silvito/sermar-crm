@@ -1,4 +1,6 @@
-"""Tarifadas y certificados técnicos.
+"""Tarifadas y certificados técnicos (módulo RETIRADO en la 0.8.0).
+
+Solo quedan los modelos: las tablas y sus filas se conservan, sin pantallas ni servicios que las usen.
 
 - CampanaTarifa: una actualización de tarifas («Tarifada diciembre 2026»).
 - CampanaItem: un taxímetro en servicio incluido en la campaña (licencia + vehículo + reloj). Se reutilizan los

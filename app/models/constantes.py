@@ -102,22 +102,20 @@ class FormaPago:
 
 
 class TipoOrden:
-    INSTALACION = "instalacion"
-    DESINSTALACION = "desinstalacion"
-    CAMBIO_TAXIMETRO = "cambio_taximetro"
-    CAMBIO_VEHICULO = "cambio_vehiculo"
-    CAMBIO_TARIFA = "cambio_tarifa"
     REPARACION = "reparacion"
     DIAGNOSTICO = "diagnostico"
-    MANTENIMIENTO = "mantenimiento"
-    ACCESORIOS = "instalacion_accesorios"
-    ELECTRICIDAD = "electricidad_automotriz"
-    OTROS = "otros"
-    TODOS = (INSTALACION, DESINSTALACION, CAMBIO_TAXIMETRO, CAMBIO_VEHICULO, CAMBIO_TARIFA, REPARACION,
-             DIAGNOSTICO, MANTENIMIENTO, ACCESORIOS, ELECTRICIDAD, OTROS)
-    # Obligaciones de registro al entregar (reglas del taller):
-    EXIGEN_PRECINTO = (INSTALACION, CAMBIO_TAXIMETRO, CAMBIO_TARIFA)
-    EXIGEN_ASIGNACION = (INSTALACION, CAMBIO_TAXIMETRO, CAMBIO_VEHICULO)
+    INSTALACION = "instalacion"
+    TODOS = (REPARACION, DIAGNOSTICO, INSTALACION)       # los que se pueden elegir (0.8.0)
+    DEFECTO = REPARACION
+    NOMBRES = {REPARACION: "Reparación", DIAGNOSTICO: "Diagnóstico", INSTALACION: "Nueva instalación"}
+    # Solo para órdenes creadas antes de la 0.8.0: conservan su tipo, no se ofrecen ni se aceptan en órdenes nuevas.
+    HISTORICOS = ("desinstalacion", "cambio_taximetro", "cambio_vehiculo", "cambio_tarifa", "mantenimiento",
+                  "instalacion_accesorios", "electricidad_automotriz", "otros")
+    ADMITIDOS = TODOS + HISTORICOS                       # los que acepta la base (CHECK de la migración 0003)
+
+    @classmethod
+    def nombre(cls, tipo: str) -> str:
+        return cls.NOMBRES.get(tipo) or tipo.replace("_", " ").capitalize()
 
 
 class EstadoOrden:

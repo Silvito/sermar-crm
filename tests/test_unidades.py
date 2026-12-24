@@ -35,7 +35,7 @@ def test_varias_unidades_vigentes_a_la_vez(db, admin):
     assert len(vig) == 3 and {a.equipo_id for a, _, _ in u} == {a.equipo_id for a in vig}
     for _, _, e in u:
         assert propiedad.vigente(db, e.id).entidad_id == t.id                     # el titular es dueño de todos
-        assert precintos.vigente(db, e.id) is not None and e.ubicacion == "en_vehiculo"
+        assert precintos.ultimo(db, e.id) is not None and e.ubicacion == "en_vehiculo"
     assert len(entidades.unidades_de(db, t.id)) == 3
 
 
@@ -67,8 +67,8 @@ def test_modificar_una_unidad_no_toca_las_otras(db, admin):
                                  precinto_numero="PNUEVO", asignacion_id=a1.id)
     vig = {a.id for a in asignaciones.unidades_vigentes(db, l.id)}
     assert vig == {nueva.id, a2.id} and a1.fecha_fin == AYER                       # la otra unidad sigue igual
-    assert precintos.vigente(db, e1.id) is None and e1.ubicacion == "taller"        # el equipo que salió se libera
-    assert precintos.vigente(db, e2.id).numero.startswith("P") and e2.ubicacion == "en_vehiculo"
+    assert precintos.ultimo(db, e1.id) is not None and e1.ubicacion == "taller"        # el equipo que salió se libera
+    assert precintos.ultimo(db, e2.id).numero.startswith("P") and e2.ubicacion == "en_vehiculo"
     assert len(licencias.historial_asignaciones(db, l.id)) == 3                      # historial completo
 
 
@@ -76,7 +76,7 @@ def test_retirar_una_unidad_deja_las_demas(db, admin):
     _, l, u = base(db, admin, 3)
     asignaciones.retirar_unidad(db, l, u[1][0].id, AYER, admin)
     assert [a.id for a in asignaciones.unidades_vigentes(db, l.id)] == [u[0][0].id, u[2][0].id]
-    assert precintos.vigente(db, u[1][2].id) is None                                 # se cierra el precinto del equipo retirado
+    assert precintos.ultimo(db, u[1][2].id) is not None                              # se conserva el último número
     assert u[1][0].fecha_fin == AYER
 
 
@@ -93,14 +93,14 @@ def test_mismo_taximetro_o_vehiculo_no_se_repite_dentro_de_la_licencia(db, admin
                              motivo_excepcion="x")
 
 
-def test_agregar_exige_algo_y_precinto_si_hay_taximetro(db, admin):
+def test_agregar_exige_algo_y_el_precinto_es_opcional(db, admin):
     _, l, _ = base(db, admin, 1)
     with pytest.raises(ErrorValidacion, match="Elija el vehículo o el taxímetro"):
         asignaciones.cambiar(db, l, vehiculo_id=None, equipo_id=None, fecha=None, actor=admin, agregar=True)
     e = equipos.crear(db, {"id_reloj": "777"})
-    with pytest.raises(ErrorValidacion, match="precinto"):
-        asignaciones.cambiar(db, l, vehiculo_id=None, equipo_id=e.id, fecha=None, actor=admin, agregar=True)
     assert len(asignaciones.unidades_vigentes(db, l.id)) == 1                         # no quedó nada a medias
+    asignaciones.cambiar(db, l, vehiculo_id=None, equipo_id=e.id, fecha=None, actor=admin, agregar=True)
+    assert len(asignaciones.unidades_vigentes(db, l.id)) == 2 and precintos.ultimo(db, e.id) is None
 
 
 def test_vehiculo_en_otra_licencia_sigue_requiriendo_excepcion(db, admin, operador):
@@ -148,9 +148,9 @@ def test_orden_con_varias_unidades_no_adivina_cual(db, admin):
 
 def test_orden_cambio_de_tarifa_en_una_de_varias_unidades(db, admin):
     _, l, u = base(db, admin, 2)
-    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "cambio_tarifa", "equipo_id": u[1][2].id}, admin)
-    ordenes.registrar_cambio_precinto(db, o, "NUEVO-1", None, None, admin)
-    assert precintos.vigente(db, u[1][2].id).numero == "NUEVO-1" and precintos.vigente(db, u[0][2].id).numero.startswith("P")
+    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "reparacion", "equipo_id": u[1][2].id}, admin)
+    ordenes.registrar_cambio_precinto(db, o, "NUEVO-1", admin)
+    assert precintos.ultimo(db, u[1][2].id).numero == "NUEVO-1" and precintos.ultimo(db, u[0][2].id).numero.startswith("P")
     ordenes.cambiar_estado(db, o, "entregado", admin)
 
 
@@ -160,13 +160,13 @@ def test_orden_instalacion_agrega_unidad_nueva(db, admin):
     o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "instalacion"}, admin)
     ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=v.id, equipo_id=e.id, fecha=None, actor=admin,
                                         precinto_numero="PNEW", agregar=True)
-    assert len(asignaciones.unidades_vigentes(db, l.id)) == 3 and ordenes.faltantes_para_entregar(db, o) == []
+    assert len(asignaciones.unidades_vigentes(db, l.id)) == 3
     ordenes.cambiar_estado(db, o, "entregado", admin)
 
 
 def test_orden_sobre_unidad_se_deduce_del_equipo_de_la_orden(db, admin):
     _, l, u = base(db, admin, 2)
-    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "cambio_taximetro", "equipo_id": u[0][2].id}, admin)
+    o = ordenes.crear(db, {"licencia_id": l.id, "tipo": "reparacion", "equipo_id": u[0][2].id}, admin)
     nuevo = equipos.crear(db, {"id_reloj": "321"})
     ordenes.registrar_cambio_asignacion(db, o, vehiculo_id=u[0][1].id, equipo_id=nuevo.id, fecha=None, actor=admin, precinto_numero="PC")
     vig = asignaciones.unidades_vigentes(db, l.id)

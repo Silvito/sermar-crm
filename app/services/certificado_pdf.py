@@ -4,11 +4,10 @@ Generador propio y mínimo (sin dependencias externas): usa las fuentes estánda
 codificación WinAnsi (cp1252), que cubre todo el español: tildes, ñ, ü, ¿, ¡, «º», «ª», «°», comillas tipográficas,
 guiones largos, «€». El contenido se escribe sin comprimir: el PDF es chico (≈ 4 KB).
 
-Nunca se imprime algo distinto de lo registrado sin avisar:
-  - Un carácter que la fuente no puede imprimir (p. ej. emojis) NO se reemplaza: se rechaza con un mensaje claro
-    (`caracteres_no_imprimibles`, que el servicio usa al validar el formulario).
-  - Nada se corta: las observaciones bajan de tamaño de letra si hace falta y, si aun así no entran en la página,
-    se rechaza la emisión (`ErrorValidacion`). Los valores largos de la tabla se achican o pasan a dos renglones.
+No valida ni rechaza nada (0.8.0): siempre sale un PDF.
+  - Un dato vacío se imprime como «—»; un dato del taller que falta, en blanco.
+  - Un carácter que la fuente no puede imprimir (p. ej. emojis) se imprime como «?».
+  - Los textos largos bajan de tamaño de letra; si aun así no entran, se cortan con «…».
   - Los textos se imprimen en MAYÚSCULAS (formato del modelo) y los espacios repetidos se imprimen como uno solo.
 Una fuente Unicode incrustada (TrueType) exigiría distribuir el archivo de la fuente y un generador mucho más
 complejo (o una dependencia nueva); con WinAnsi alcanza para los textos del taller.
@@ -23,8 +22,8 @@ Los textos fijos del modelo están SOLO en este archivo. No modificarlos sin el 
 
 Los datos que identifican al taller (nombre, titular, habilitación, domicilio, teléfono, Ingresos Brutos y CUIT) NO
 están en el código: se leen de la configuración local `data/config/taller.json` (carpeta excluida de Git; ver
-`docs/taller.ejemplo.json` y el README). Si falta algún dato, el certificado NO se genera y se avisa cuál falta.
-Los mensajes de error nombran los campos, nunca sus valores.
+`docs/taller.ejemplo.json` y el README). El certificado usa lo que haya; el aviso de privacidad de la recepción
+digital, en cambio, los exige todos (`datos_taller`). Los mensajes de error nombran los campos, nunca sus valores.
 """
 from __future__ import annotations
 
@@ -45,9 +44,8 @@ DECLARACION = "CERTIFICO: QUE EL RELOJ TAXÍMETRO CUMPLE CON LAS DISPOSICIONES D
 LEYENDA_PRECINTO = "(LA VIOLACIÓN DEL PRECINTO DEL RELOJ ES RESPONSABILIDAD DEL TITULAR)"
 LEYENDA_FIRMA = "FIRMA DEL RESPONSABLE TÉCNICO"
 LEYENDA_SELLO = "SELLO DEL TALLER"
-OBSERVACIONES_DEFECTO = "CAMBIO DE TARIFA"
 
-# ---- Datos del taller: configuración local (data/config/taller.json), todos obligatorios ----
+# ---- Datos del taller: configuración local (data/config/taller.json) ----
 # clave del archivo -> descripción para los mensajes
 CAMPOS_TALLER = {
     "nombre": "nombre del taller",
@@ -72,15 +70,15 @@ class DatosTaller:
 
 
 def datos_taller() -> DatosTaller:
-    """Lee y valida la configuración local del taller. Se lee en cada uso (sin caché): un cambio en el archivo vale
-    para el próximo certificado. ErrorValidacion con los campos que faltan; nunca muestra los valores."""
+    """Lee y EXIGE la configuración completa del taller (la usa el aviso de privacidad de la recepción digital). Se lee
+    en cada uso (sin caché): un cambio en el archivo vale enseguida. ErrorValidacion con los campos que faltan; nunca muestra los valores."""
     archivo = get_rutas().taller_file
     ayuda = (f"Complete el archivo {archivo} (hay un modelo en docs/taller.ejemplo.json) y vuelva a intentar. "
-             "El certificado no se generó.")
+             "No se generó nada.")
     try:
         leido = json.loads(archivo.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise ErrorValidacion("Faltan los datos del taller para el certificado: no existe el archivo de "
+        raise ErrorValidacion("Faltan los datos del taller: no existe el archivo de "
                               f"configuración. {ayuda}") from None
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         raise ErrorValidacion("No se pudo leer la configuración de los datos del taller (el archivo está dañado o "
@@ -97,16 +95,33 @@ def datos_taller() -> DatosTaller:
             invalidos.append(f"{clave} ({descripcion})")
         valores[clave] = valor
     if faltan:
-        raise ErrorValidacion(f"Faltan datos del taller para el certificado: {', '.join(faltan)}. {ayuda}")
+        raise ErrorValidacion(f"Faltan datos del taller: {', '.join(faltan)}. {ayuda}")
     if invalidos:
-        raise ErrorValidacion("Datos del taller con caracteres que el certificado no puede imprimir: "
+        raise ErrorValidacion("Datos del taller con caracteres que no se pueden imprimir: "
                               f"{', '.join(invalidos)}. {ayuda}")
     return DatosTaller(**valores)
 
+
+def _taller_disponible() -> DatosTaller:
+    """Los datos del taller que haya, sin exigir ninguno: lo que falta (o no se puede leer) queda vacío."""
+    try:
+        leido = json.loads(get_rutas().taller_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        leido = None
+    leido = leido if isinstance(leido, dict) else {}
+    return DatosTaller(**{k: " ".join(leido[k].split()) if isinstance(leido.get(k), str) else "" for k in CAMPOS_TALLER})
+
+
+def faltantes_taller() -> list[str]:
+    """Descripción de los datos del taller que saldrán en blanco (para avisar en pantalla)."""
+    taller = _taller_disponible()
+    return [descripcion for clave, descripcion in CAMPOS_TALLER.items() if not getattr(taller, clave)]
+
+
 ANCHO, ALTO = 595.28, 841.89      # A4 en puntos
 MARGEN = 56.0
-PIE = 48.0                        # lo último impreso no baja de acá (debajo va la leyenda de versión reemplazada)
-TAMANIOS_OBSERVACIONES = (10.5, 10, 9.5, 9, 8.5, 8)
+PIE = 48.0                        # lo último impreso no baja de acá
+TAMANIOS_OBSERVACIONES = (10.5, 10, 9.5, 9, 8.5, 8, 7, 6)
 
 # Anchos de las fuentes estándar (unidades de 1/1000), caracteres ASCII 32..126 (métricas AFM de Adobe).
 _W_REG = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556,
@@ -162,11 +177,11 @@ def caracteres_no_imprimibles(texto: str | None, mayusculas: bool = True) -> lis
 
 
 def _cp1252(texto: str) -> bytes:
-    """Texto -> bytes WinAnsi, escapando lo que el PDF exige. Nunca reemplaza: si algo no se puede imprimir, error."""
-    malos = caracteres_no_imprimibles(texto, mayusculas=False)
-    if malos:
-        raise ErrorValidacion("El certificado no puede imprimir estos caracteres: " + " ".join(malos))
-    crudo = texto.encode("cp1252")
+    """Texto -> bytes WinAnsi, escapando lo que el PDF exige. Lo que no se puede imprimir sale como «?»."""
+    texto = preparar(texto)                      # al pasar a mayúsculas pueden aparecer tildes sueltas
+    for malo in caracteres_no_imprimibles(texto, mayusculas=False):
+        texto = texto.replace(malo, "?")
+    crudo = texto.encode("cp1252", errors="replace")
     return crudo.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
 
 
@@ -180,6 +195,16 @@ def _trozos(palabra: str, tam: float, ancho_max: float, negrita: bool) -> list[s
         else:
             actual += c
     return trozos + [actual]
+
+
+def _cortar(renglones: list[str], cuantos: int, tam: float, ancho_max: float, negrita: bool = False) -> list[str]:
+    """Los primeros `cuantos` renglones; si sobraba texto, el último termina en «…»."""
+    if len(renglones) <= cuantos:
+        return renglones
+    ultimo = renglones[cuantos - 1]
+    while ultimo and ancho_texto(ultimo + "…", tam, negrita) > ancho_max:
+        ultimo = ultimo[:-1]
+    return [*renglones[:cuantos - 1], ultimo + "…"]
 
 
 def partir_lineas(texto: str, tam: float, ancho_max: float, negrita: bool = False) -> list[str]:
@@ -200,6 +225,18 @@ def partir_lineas(texto: str, tam: float, ancho_max: float, negrita: bool = Fals
     return lineas
 
 
+def _ajustar(texto: str, tam: float, ancho_max: float, negrita: bool = False, minimo: float = 6) -> tuple[str, float]:
+    """Un solo renglón que entra en ancho_max: baja la letra hasta `minimo` y, si aun así no entra, corta con «…»."""
+    texto = preparar(texto).replace("\n", " ").strip()[:500]      # 500 letras no entran nunca en un renglón: se cortan igual
+    while tam > minimo and ancho_texto(texto, tam, negrita) > ancho_max:
+        tam = max(minimo, tam - 0.5)
+    if ancho_texto(texto, tam, negrita) > ancho_max:
+        while texto and ancho_texto(texto + "…", tam, negrita) > ancho_max:
+            texto = texto[:-1]
+        texto += "…"
+    return texto, tam
+
+
 class _Lienzo:
     def __init__(self) -> None:
         self.ops: list[bytes] = []
@@ -209,6 +246,7 @@ class _Lienzo:
         self.ops.append(b"BT " + fuente + b" %.2f Tf %.2f %.2f Td (" % (tam, x, y) + _cp1252(texto) + b") Tj ET")
 
     def centrado(self, y: float, texto: str, tam: float, negrita: bool = False) -> None:
+        texto, tam = _ajustar(texto, tam, ANCHO - 2 * MARGEN, negrita)
         self.texto((ANCHO - ancho_texto(texto, tam, negrita)) / 2, y, texto, tam, negrita)
 
     def linea(self, x1: float, y1: float, x2: float, y2: float, grosor: float = 0.8) -> None:
@@ -248,10 +286,9 @@ def _armar_pdf(contenido: bytes, titulo: str) -> bytes:
 
 
 def generar(datos: dict) -> bytes:
-    """datos: numero, version, fecha (dd/mm/aaaa), vehiculo_marca, dominio, reloj_numero, reloj_marca, titular,
-    licencia, precinto, observaciones. Los vacíos se imprimen como raya para completarlos a mano si hiciera falta.
-    Los datos del taller salen de la configuración local: si falta alguno, ErrorValidacion y no se genera nada."""
-    taller = datos_taller()
+    """datos: numero, fecha (texto), vehiculo_marca, dominio, reloj_numero, reloj_marca, titular, licencia, precinto,
+    observaciones. Nada es obligatorio: los vacíos se imprimen como raya para completarlos a mano si hiciera falta."""
+    taller = _taller_disponible()
 
     def v(clave: str) -> str:
         valor = " ".join(preparar(datos.get(clave)).split())
@@ -270,20 +307,21 @@ def generar(datos: dict) -> bytes:
     y -= 20
     c.centrado(y, TITULO_2, 13, True)
     y -= 22
-    institucional = [l for l in (ORDENANZA, f"HABILITACIÓN MUNICIPAL N.º {taller.habilitacion}".upper()) if l]
+    institucional = [l for l in (ORDENANZA, f"HABILITACIÓN MUNICIPAL N.º {taller.habilitacion}".upper()
+                                  if taller.habilitacion else "") if l]
     c.centrado(y, "  ·  ".join(institucional), 8.5)
     y -= 12
-    c.centrado(y, f"{taller.direccion}  ·  TEL. {taller.telefono}  ·  I.B. {taller.ingresos_brutos}  ·  "
-                  f"CUIT {taller.cuit}".upper(), 8.5)
+    contacto = [f"{prefijo}{valor}" for prefijo, valor in (("", taller.direccion), ("TEL. ", taller.telefono),
+                                                           ("I.B. ", taller.ingresos_brutos), ("CUIT ", taller.cuit))
+                if valor]
+    c.centrado(y, "  ·  ".join(contacto).upper(), 8.5)
 
     # Número y fecha
     y -= 34
     numero = f"CERTIFICADO {datos.get('numero', '')}"
-    if int(datos.get("version") or 1) > 1:
-        numero += f"  (VERSIÓN {datos['version']})"
     c.texto(izq, y, numero, 12, True)
-    etiqueta_fecha = f"FECHA: {datos.get('fecha') or '—'}"
-    c.texto(der - ancho_texto(etiqueta_fecha, 11, True), y, etiqueta_fecha, 11, True)
+    etiqueta_fecha, tam_fecha = _ajustar(f"FECHA: {v('fecha')}", 11, der - izq - ancho_texto(numero, 12, True) - 14, True)
+    c.texto(der - ancho_texto(etiqueta_fecha, tam_fecha, True), y, etiqueta_fecha, tam_fecha, True)
     y -= 12
 
     # Tabla de datos (dos columnas)
@@ -310,15 +348,12 @@ def generar(datos: dict) -> bytes:
             if ancho_texto(valor, tam, True) <= w - 14:
                 c.texto(x + 7, y + 9, valor, tam, True)
             else:                                            # no entra ni en letra chica: dos renglones
-                renglones = partir_lineas(valor, 7, w - 14, True)
-                if len(renglones) > 2:
-                    raise ErrorValidacion(f"El dato «{etiqueta.lower()}» es demasiado largo para el certificado. "
-                                          "Acórtelo.")
+                renglones = _cortar(partir_lineas(valor, 7, w - 14, True), 2, 7, w - 14, True)
                 c.texto(x + 7, y + 16, renglones[0], 7, True)
                 c.texto(x + 7, y + 7, renglones[1], 7, True)
 
-    # Observaciones: todo el texto. Si no entra a 10,5 pt se achica (hasta 8 pt); si aun así no entra en la página,
-    # se rechaza en lugar de cortarlo.
+    # Observaciones: todo el texto. Si no entra a 10,5 pt se achica (hasta 6 pt); si aun así no entra en la página,
+    # se corta con «…».
     texto_obs = preparar(datos.get("observaciones")).strip("\n ").upper()
     lineas_decl = partir_lineas(DECLARACION, 10, der - izq, True)
     debajo = 30 + 14 * len(lineas_decl) + 80 + 13 + 18 + 95 + 13      # declaración, firma y sello
@@ -330,8 +365,8 @@ def generar(datos: dict) -> bytes:
         if alto_obs <= alto_max:
             break
     else:
-        raise ErrorValidacion(f"Las observaciones no entran en la página del certificado ({len(lineas_obs)} renglones "
-                              "aun con letra chica). Acórtelas o use menos saltos de línea.")
+        lineas_obs = _cortar(lineas_obs, int((alto_max - 22) // interlineado), tam_obs, der - izq - 14)
+        alto_obs = 22 + interlineado * len(lineas_obs)
     y -= alto_obs + 10
     c.rect(izq, y, der - izq, alto_obs, 0.6)
     c.gris(0.35)
@@ -361,8 +396,4 @@ def generar(datos: dict) -> bytes:
     y -= 13
     c.centrado(y, LEYENDA_SELLO, 9, True)
 
-    if datos.get("reemplaza"):
-        c.gris(0.4)
-        c.centrado(MARGEN - 20, f"Esta versión reemplaza a la emitida el {datos['reemplaza']}.", 7.5)
-        c.gris(0)
     return _armar_pdf(b"\n".join(c.ops), numero)
