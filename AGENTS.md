@@ -7,18 +7,20 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 > `CLAUDE.md` y `AGENTS.md` tienen **el mismo contenido** (uno lo lee Claude Code y el otro los demás agentes).
 > Si se cambia uno, cambiar el otro igual.
 
-## Estado actual (actualizado el 19/11/2026)
+## Estado actual (actualizado el 23/12/2026)
 
-- **Versión:** `0.7.0` (`APP_VERSION` en `app/core/config.py`), en la rama `certificados-precintado` (sin integrar en `main`).
-- **Módulos incorporados después del Bloque 1:** Tarifadas y certificados (`0.5.0`) y Recepción digital con
-  Tailscale Funnel (`0.6.0`). Detalle en `PROJECT_HANDOFF.md` §3.1 y §3.10. En desarrollo: Certificados de precintado
-  (`0.7.0`, rama `certificados-precintado`; ver `README.md` y `docs/reglas_de_negocio.md`).
-- **Migraciones:** `0001` a `0006`, todas ya aplicadas. La notebook del taller ya aplicó la `0006` (lo informó el usuario).
-  La `0007` (certificados de precintado) solo existe en la rama `certificados-precintado`: **no** está aplicada en la notebook.
-- **Pruebas de referencia:** **786 aprobadas y 1 omitida**, en unos **9 minutos** (último resultado verificado:
-  19/11/2026, Windows 11, Python 3.11.9, rama `certificados-precintado`; en `main`: 753 aprobadas y 1 omitida).
+- **Versión:** `0.7.0` (`APP_VERSION` en `app/core/config.py`), **ya integrada en `main` y publicada en `origin/main`**.
+  `main`, `origin/main` y la rama `certificados-precintado` apuntan al mismo commit (`085bb9c`).
+- **Módulos incorporados después del Bloque 1:** Tarifadas y certificados (`0.5.0`), Recepción digital con
+  Tailscale Funnel (`0.6.0`) y Certificados de precintado (`0.7.0`). Detalle en `PROJECT_HANDOFF.md` §3.1 y §3.10;
+  certificados de precintado en `README.md` y `docs/reglas_de_negocio.md`.
+- **Migraciones:** `0001` a `0007` en `main`; la base de esta copia de desarrollo está en `0007`. La notebook del taller
+  ya aplicó la `0006` (lo informó el usuario); la `0007` (certificados de precintado) **no** está aplicada en la notebook.
+- **Pruebas de referencia:** **786 aprobadas y 1 omitida** (787 pruebas), en unos **9 minutos** (último resultado
+  verificado: 23/12/2026, Windows 11, Python 3.11.9, sobre `085bb9c`: vale igual para `main` y `certificados-precintado`).
   Es una referencia y cambia cuando se agregan pruebas: si da otro número, averiguar por qué antes de seguir. La
-  omitida es la comparación opcional con una lista local de datos reales (`tests/test_higiene_datos.py`).
+  omitida es la comparación opcional con una lista local de datos reales (`tests/test_higiene_datos.py`). En una PC
+  **sin Tailscale instalado** se omite además `test_programa_oficial_instalado_se_acepta` y el resultado es 785 + 2.
 
 ## Entorno vigente (decidido por el usuario el 11/11/2026)
 
@@ -79,9 +81,10 @@ Son **dos procesos independientes**:
   que la CSP bloquea; el usuario no recuerda si se corrigió antes. No afirmar que está corregido. Ver informe §4.2.
 - **Tarifadas y certificados (`0.5.0`) y Recepción digital con Tailscale Funnel (`0.6.0`): COMPLETADAS**, probadas en
   desarrollo y en la notebook del taller según el usuario.
-- **Certificados de precintado (`0.7.0`): IMPLEMENTADO en la rama `certificados-precintado`**, con pruebas
-  (`tests/test_certificados_precinto.py`). Falta la verificación manual en navegador y del PDF impreso, y la integración
-  en `main` (solo con autorización del usuario).
+- **Certificados de precintado (`0.7.0`): IMPLEMENTADO e integrado en `main`**, con pruebas
+  (`tests/test_certificados_precinto.py`, 33). Falta la verificación manual en navegador y del PDF impreso, y llevarlo
+  a la notebook del taller (allí la `0007` no está aplicada; procedimiento abajo).
+- **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.
 
