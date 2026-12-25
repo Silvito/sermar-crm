@@ -792,7 +792,7 @@ Cómo funciona, para quien lo mantenga:
 | D30 | Supervisor con mutex, evento y Job Object de Windows; sin cierres por PID | Cierre seguro ante ventanas cerradas o cortes; resultado de auditorías independientes |
 | D31 | Certificados de precintado en tabla propia (`certificados_precinto`), sin modificar `certificados`; reutiliza el generador PDF y la validación de tarifadas sin extraerlas; anular nunca revive el precinto anterior | **Decisión del usuario** (19/11/2026); detalle en `docs/decisiones.md` |
 | D32 | Actualizador desde GitHub (`actualizar.bat`) en Python con biblioteca estándar; dependencias antes de cambiar el código; vuelta atrás con el backup anotado | Actualizar sin pendrive y sin poder dejar la notebook a medias (24/12/2026) |
-| D33 | Tres estados de orden: «Terminado» reutiliza el valor `entregado` y los viejos se agrupan al mostrar (`EstadoOrden.GRUPO`), sin migración | Pedido del usuario (25/12/2026) sin reescribir datos ni recrear `ordenes_trabajo` |
+| D33 | Cuatro estados de orden: «Terminado» reutiliza el valor `entregado` y los viejos se agrupan al mostrar (`EstadoOrden.GRUPO`), sin migración | Pedido del usuario (25/12/2026) sin reescribir datos ni recrear `ordenes_trabajo` |
 
 ---
 
@@ -1008,7 +1008,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ### 7.1 Dónde quedó exactamente el desarrollo
 
-- **Último trabajo funcional (25/12/2026):** versión `0.9.0`, orden de trabajo más simple (rama `orden-mas-simple`): tres estados, pantalla por bloques, aviso si hay texto sin guardar y observaciones del certificado tomadas de «Trabajo realizado». 730 pruebas: 728 aprobadas y 2 omitidas. Revisada en Edge con datos ficticios. **Falta** que la pruebe el usuario.
+- **Último trabajo funcional (25/12/2026):** versión `0.9.0`, orden de trabajo más simple (rama `orden-mas-simple`): cuatro estados, pantalla por bloques, aviso si hay texto sin guardar y observaciones del certificado tomadas de «Trabajo realizado». 729 pruebas: 727 aprobadas y 2 omitidas. Revisada en Edge con datos ficticios. **Falta** que la pruebe el usuario.
 - *Antecedente* (24/12/2026): versión `0.8.0`, simplificación de precintos, certificados y órdenes, en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`). 717 pruebas: 715 aprobadas y 2 omitidas. Probada a mano por el usuario en esta copia y **auditada** (24/12/2026: sin fallas críticas ni altas; hallazgos corregidos salvo los que son decisión del usuario, ver `docs/decisiones.md`). **Falta:** integrar en `main` y llevarla a la notebook del taller (§3.11). **P2 sigue pendiente.**
 - *Antecedente (19/11/2026):* versión `0.7.0`, **Certificados de precintado** (migración `0007`), **ya integrada en `main`** y publicada en `origin/main` (`085bb9c`, §3.9). Se desarrolló en la rama `certificados-precintado`, que hoy coincide con `main`. Última verificación: **786 pruebas aprobadas y 1 omitida** (23/12/2026). **Falta:** verificación manual en navegador y del PDF impreso, y llevarla a la notebook del taller (allí la `0007` no está aplicada; §3.11).
 - *Antecedente (19/11/2026):* `0.6.0`, **Recepción digital por QR con Tailscale Funnel** (§3.10), desarrollada en la rama `recepcion-digital` sobre **Tarifadas y certificados** `0.5.0`: primero se publicó con Cloudflare Tunnel (`695817a`) y luego se reemplazó por Tailscale Funnel (`b295783`). Probada por el usuario en la notebook del taller. Integrada en `main` por *fast-forward* (`f23d8cc`) con 753 pruebas aprobadas y 1 omitida.
@@ -1026,7 +1026,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 **Paso 1 ter — Certificados de precintado (`0.7.0`): IMPLEMENTADO e integrado en `main`** (`085bb9c`, 19/11/2026), pedido por el usuario. Queda pendiente su verificación manual (navegador y PDF impreso) y su instalación en la notebook del taller con el procedimiento de §3.11; hacerlo solo cuando el usuario lo pida.
 
-**Propuestas del 25/12/2026** (a partir de lo que contó el usuario: 2 o 3 trabajos por día, todo desde la notebook, tarifas cargadas como Reparación, no usa Compraventas ni copias externas, la recepción por QR queda para después). **Hechas en la `0.9.0`:** ordenar la orden, tres estados, texto del certificado. **Esperan decisión:** corregir P2; Cobranzas con el trabajo y los días de deuda; menú más corto; cargar un trabajo terminado en una sola pantalla; botón de aviso por WhatsApp; botón «Hacer copia ahora».
+**Propuestas del 25/12/2026** (a partir de lo que contó el usuario: 2 o 3 trabajos por día, todo desde la notebook, tarifas cargadas como Reparación, no usa Compraventas ni copias externas, la recepción por QR queda para después). **Hechas en la `0.9.0`:** ordenar la orden, cuatro estados, texto del certificado. **Esperan decisión:** corregir P2; Cobranzas con el trabajo y los días de deuda; menú más corto; cargar un trabajo terminado en una sola pantalla; botón de aviso por WhatsApp; botón «Hacer copia ahora».
 
 **Próxima prioridad: pendiente de definir con el usuario (Q11).** No hay una tarea elegida. No empezar ninguna (tampoco el Bloque 2) hasta que el usuario la defina. Los pasos siguientes quedan como **antecedente** del plan original.
 
@@ -1052,7 +1052,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ---
 
-## Apéndice A — Inventario de pruebas (730 pruebas: 728 aprobadas y 2 omitidas; 25/12/2026)
+## Apéndice A — Inventario de pruebas (729 pruebas: 727 aprobadas y 2 omitidas; 25/12/2026)
 
 *Antecedentes:* el 24/12/2026, en `0.8.0`, 717 (715 aprobadas, 2 omitidas); el 23/12/2026, en `0.7.0`, 787 (786 aprobadas, 1 omitida); el 17/11/2026 eran 393 (392 aprobadas, 1 omitida); el 19/11/2026, en `0.6.0`, 754 (753 aprobadas, 1 omitida). Los números por archivo salen de la corrida del 25/12/2026 (32 archivos).
 
@@ -1089,7 +1089,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 | `tests/test_modulos_retirados.py` | 9 | Tarifadas y Certificados de precintado retirados: migración `0008` (ida, vuelta, corte, reintento), datos y triggers conservados, rutas inexistentes |
 | `tests/test_telefonos.py` | 14 | Normalización de teléfonos (WhatsApp) |
 | `tests/test_actualizador.py` | 11 | Actualizador: notebook simulada (código `0.7.0` real, datos ficticios, repositorio local como GitHub): primera vez, sin novedades, programa abierto, sin conexión, archivos modificados, fallas, vuelta atrás |
-| `tests/test_orden_simple.py` | 13 | Orden más simple: tres estados, estados viejos agrupados sin reescribirse, pantalla por bloques, permisos, confirmaciones, texto del certificado |
+| `tests/test_orden_simple.py` | 12 | Orden más simple: cuatro estados, estados viejos agrupados sin reescribirse, pantalla por bloques, permisos, confirmaciones, texto del certificado |
 
 Las pruebas de la recepción **nunca** usan `data\`, los puertos 8000/8001 ni el Tailscale real (`tests/ayudantes/tailscale_falso.py`, `tests/ayudantes/supervisor_prueba.py`, `conftest.sin_tailscale_real`).
 

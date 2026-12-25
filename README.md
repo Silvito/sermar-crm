@@ -75,8 +75,8 @@ Todo vive en la carpeta `data\` (independiente del código):
   fotos, pagos y vista imprimible. Los repuestos descuentan stock al cargarse (y lo devuelven si se quitan).
   Una orden **terminada o cancelada queda bloqueada** y conserva sus importes; solo un administrador la reabre. Los pagos se
   pueden seguir cargando.
-- **Tres estados, con botones:** *Ingresado*, *En reparación* y *Terminado*. Cancelar está en «Más opciones». Las órdenes viejas con
-  otros estados se muestran dentro de estos tres, sin modificarse.
+- **Cuatro estados, con botones:** *Ingresado*, *En reparación*, *Listo para entregar* (sigue abierta) y *Terminado* (se cierra). Cancelar está en «Más opciones». Las órdenes viejas con
+  otros estados se muestran dentro de estos, sin modificarse.
 - **Pantalla de la orden:** arriba, los datos y cuánto debe; después **Trabajo realizado**, **Importe** y **Pago**. Lo ocasional (licencia,
   precinto, fotos, presupuestar, cancelar, eliminar) está plegado en **«Más opciones»**.
 - **La orden se crea por la licencia:** se escribe el número y se traen solos el titular, el vehículo y el taxímetro (el campo sugiere

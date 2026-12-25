@@ -18,11 +18,11 @@
 ## Orden de trabajo más simple (25/12/2026, versión 0.9.0)
 | Tema | Decisión | Estado |
 |---|---|---|
-| Estados | Solo Ingresado, En reparación y Terminado | **Usuario** |
-| «Terminado» | Es el valor `entregado`: un solo paso cierra la orden; si debe, sigue en Cobranzas. No hay «listo sin retirar» | Propuesta del agente, sin objeción |
+| Estados | Solo Ingresado, En reparación, Listo para entregar y Terminado | **Usuario** |
+| «Terminado» | Es el valor `entregado`: cierra la orden; si debe, sigue en Cobranzas. «Listo para entregar» no la cierra | **Usuario** |
 | Cancelar | Se conserva, aparte, en «Más opciones» | Propuesta del agente, sin objeción |
 | Órdenes con estados viejos | No se reescriben: se muestran agrupadas. Sin migración (la base sigue aceptando los 10) | Agente |
-| Reabrir una orden terminada | Sigue siendo solo del administrador | Regla anterior, **a confirmar** según con qué rol entra el padre del usuario |
+| Reabrir una orden terminada | Sigue siendo solo del administrador; el padre del usuario entra siempre como administrador | **Usuario** |
 | Pantalla | Trabajo, Importe y Pago a la vista; lo ocasional en «Más opciones» | **Usuario** |
 | Observaciones del certificado | Se prellenan con «Trabajo realizado» | **Usuario** |
 

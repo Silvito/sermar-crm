@@ -160,6 +160,7 @@ details.plegable[open]>summary{margin-bottom:.75rem}
 /* ---- Orden de trabajo (0.9.0): estados y bloques Trabajo / Importe / Pago ---- */
 .e-ingresado{background:#dfeefa;color:#0b4a7a}
 .e-en_reparacion{background:#fff1cf;color:#7a4b00}
+.e-listo_para_entregar{background:#e3dcf7;color:#4a2f8f}
 .e-entregado{background:#e0f2e6;color:#14602d}
 .e-cancelado{background:#eceff2;color:#51606d}
 .pasos{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}

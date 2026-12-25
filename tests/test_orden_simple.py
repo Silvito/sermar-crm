@@ -1,4 +1,4 @@
-"""Orden de trabajo más simple (0.9.0): tres estados, pantalla por bloques y texto del certificado. Datos ficticios."""
+"""Orden de trabajo más simple (0.9.0): cuatro estados, pantalla por bloques y texto del certificado. Datos ficticios."""
 import re
 
 import pytest
@@ -10,7 +10,7 @@ from app.services import certificado_orden, dashboard, entidades, ordenes, pagos
 from tests.conftest import hacer_login, token_csrf
 
 VIEJOS = {"en_diagnostico": "ingresado", "presupuestado": "ingresado", "esperando_aprobacion": "ingresado",
-          "aprobado": "ingresado", "esperando_repuestos": "en_reparacion", "listo_para_entregar": "en_reparacion"}
+          "aprobado": "ingresado", "esperando_repuestos": "en_reparacion"}
 
 
 def crear(db, admin, estado=None, nombre="Prueba"):
@@ -33,14 +33,20 @@ def pasos(html):
     return re.search(r'aria-current="step">(.*?)<', fila), re.findall(r'name="estado" value="(\w+)"', fila)
 
 
-def test_se_eligen_tres_estados_y_cancelar(db, admin):
-    assert [EstadoOrden.NOMBRES[e] for e in EstadoOrden.ELEGIBLES] == ["Ingresado", "En reparación", "Terminado"]
+def test_se_eligen_cuatro_estados_y_cancelar(db, admin):
+    assert [EstadoOrden.NOMBRES[e] for e in EstadoOrden.ELEGIBLES] == ["Ingresado", "En reparación", "Listo para entregar",
+                                                                         "Terminado"]
     o = crear(db, admin)
     for viejo in VIEJOS:
         with pytest.raises(ErrorValidacion, match="Estado inválido"):
             ordenes.cambiar_estado(db, o, viejo, admin)
     ordenes.cambiar_estado(db, o, "en_reparacion", admin)
+    ordenes.cambiar_estado(db, o, "listo_para_entregar", admin)
+    assert o.estado_legible == "Listo para entregar" and not o.cerrada and o.fecha_fin is None      # sigue abierta
+    assert dashboard.indicadores(db)["ordenes_listas"] == 1
+    ordenes.actualizar(db, o, {"trabajo_realizado": "Prueba"}, admin)
     ordenes.cambiar_estado(db, o, "entregado", admin)
+    assert dashboard.indicadores(db)["ordenes_listas"] == 0
     assert o.estado_legible == "Terminado" and o.cerrada and o.fecha_fin
     with pytest.raises(ErrorValidacion, match=r"cerrada \(terminado\): no se puede modificar. Un administrador"):
         ordenes.actualizar(db, o, {}, admin)
@@ -56,7 +62,6 @@ def test_estados_viejos_se_agrupan_sin_reescribirse(db, admin, viejo, grupo):
     assert [x.id for x in ordenes.listar(db, estado=grupo).items] == [o.id]
     assert [x.id for x in ordenes.listar(db, abiertas=True).items] == [o.id]
     assert ordenes.listar(db, estado="entregado").total == 0
-    assert dashboard.indicadores(db)["ordenes_en_reparacion"] == (grupo == "en_reparacion")
     ordenes.cambiar_estado(db, o, "entregado", admin)
     assert o.estado == "entregado"
 
@@ -68,7 +73,7 @@ def test_todos_los_estados_de_la_base_tienen_nombre():
 
 
 def test_pantalla_por_bloques_y_estados(client, admin, db):
-    o = crear(db, admin, "listo_para_entregar")
+    o = crear(db, admin, "esperando_repuestos")
     db.commit()
     t = entrar(client)
     html = client.get(f"/ordenes/{o.id}").text
@@ -76,8 +81,8 @@ def test_pantalla_por_bloques_y_estados(client, admin, db):
                                      "Cancelar orden", "Eliminar orden")]
     assert orden == sorted(orden)
     actual, botones = pasos(html)
-    assert actual[1] == "En reparación" and botones == ["ingresado", "entregado"]
-    assert "figuraba como «listo para entregar»" in html
+    assert actual[1] == "En reparación" and botones == ["ingresado", "listo_para_entregar", "entregado"]
+    assert "figuraba como «esperando repuestos»" in html
     assert '<div class="acciones"><a class="boton sec" href="/ordenes/%d/certificado"' % o.id in html
     r = client.post(f"/ordenes/{o.id}/editar", data={"csrf_token": t, "trabajo_realizado": "Cambio de tarifa",
                     "diagnostico": "", "observaciones": "", "tecnico_id": admin.id}, follow_redirects=True)
@@ -114,7 +119,7 @@ def test_las_confirmaciones_de_la_orden_van_en_el_formulario(client, admin, db):
     formularios = {v: a for a, v in
                    re.findall(r'<form ([^>]*)>(?:(?!</form>).)*?name="estado" value="(\w+)"', html, re.S)}
     assert "data-confirmar" in formularios["entregado"] and "data-confirmar" in formularios["cancelado"]
-    assert "data-confirmar" not in formularios["en_reparacion"]
+    assert "data-confirmar" not in formularios["en_reparacion"] + formularios["listo_para_entregar"]
     assert re.search(r'/quitar" data-confirmar="¿Quitar', html)
 
 
@@ -124,10 +129,13 @@ def test_lista_e_inicio_usan_los_nombres_nuevos(client, admin, db):
     entrar(client)
     lista = client.get("/ordenes?estado=en_reparacion").text
     filtro = re.search(r'<select name="estado".*?</select>', lista, re.S)[0]
-    assert re.findall(r"<option[^>]*>(.*?)<", filtro) == ["Todos los estados", "Ingresado", "En reparación", "Terminado", "Cancelado"]
+    assert re.findall(r"<option[^>]*>(.*?)<", filtro) == ["Todos los estados", "Ingresado", "En reparación",
+                                                               "Listo para entregar", "Terminado", "Cancelado"]
     assert 'class="estado e-en_reparacion">En reparación' in lista and "esperando repuestos" not in lista
-    inicio = client.get("/").text
-    assert re.search(r'estado=en_reparacion"><b>1</b><span>En reparación', inicio) and "Listas para entregar" not in inicio
+    crear(db, admin, "listo_para_entregar")
+    db.commit()
+    assert re.search(r'estado=listo_para_entregar"><b>1</b><span>Listas para entregar', client.get("/").text)
+    assert 'class="estado e-listo_para_entregar">Listo para entregar' in client.get("/ordenes?estado=listo_para_entregar").text
 
 
 def test_certificado_toma_el_trabajo_realizado(db, admin):

@@ -3,7 +3,7 @@
 - Numeración OT-AAAA-0001 transaccional.
 - Los renglones guardan el precio y el costo del momento (las órdenes cerradas no cambian nunca).
 - Los repuestos descuentan stock al cargarse y lo devuelven si se quitan (mientras la orden está abierta).
-- Estados: ingresado, en reparación y terminado (se guarda como «entregado»); cancelar va aparte. Terminar no exige nada.
+- Estados: ingresado, en reparación, listo para entregar y terminado (se guarda como «entregado»); cancelar va aparte. Terminar no exige nada.
 - Una orden terminada o cancelada queda bloqueada; solo un administrador puede reabrirla."""
 from __future__ import annotations
 

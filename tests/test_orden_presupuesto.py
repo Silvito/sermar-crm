@@ -45,7 +45,7 @@ def test_orden_vacia_con_presupuesto_aprobado_avisa_pero_se_entrega(db, admin):
     (aviso,) = ordenes.avisos_para_entregar(db, o)
     assert p.numero in aviso and "40.000,00" in aviso
     ordenes.cambiar_estado(db, o, "entregado", admin)                                       # es un aviso: no bloquea
-    ordenes.cambiar_estado(db, o, "en_reparacion", admin)
+    ordenes.cambiar_estado(db, o, "listo_para_entregar", admin)
     ordenes.copiar_desde_presupuesto(db, o, p, admin)
     assert ordenes.avisos_para_entregar(db, o) == []
 
