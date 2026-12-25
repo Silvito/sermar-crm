@@ -122,7 +122,8 @@ def _resumen_trabajo(orden: OrdenTrabajo) -> str:
 
 def pendientes(db: Session, entidad_id: int | None = None) -> list[dict]:
     """Órdenes (no canceladas) con saldo a cobrar. Primero las terminadas, de la deuda más vieja a la más nueva; después
-    las que siguen abiertas. `dias` cuenta desde que se terminó el trabajo; en una orden abierta es None."""
+    las que siguen abiertas. `dias` cuenta desde que se terminó el trabajo (fecha_fin); en una orden abierta es None, y
+    también en una cerrada sin fecha: no se inventa."""
     stmt = select(OrdenTrabajo).where(OrdenTrabajo.estado != EstadoOrden.CANCELADO, OrdenTrabajo.total_centavos > 0)
     if entidad_id:
         stmt = stmt.where(OrdenTrabajo.entidad_id == entidad_id)
@@ -130,10 +131,10 @@ def pendientes(db: Session, entidad_id: int | None = None) -> list[dict]:
     for o in db.scalars(stmt.order_by(OrdenTrabajo.fecha_ingreso, OrdenTrabajo.id)):
         s = saldo_orden(db, o)
         if s["saldo"] > 0:
-            desde = (o.fecha_fin or o.fecha_ingreso) if o.cerrada else None
+            desde = o.fecha_fin if o.cerrada else None
             filas.append({"orden": o, **s, "trabajo": _resumen_trabajo(o), "desde": desde,
                           "dias": max((hoy - desde).days, 0) if desde else None})
-    return sorted(filas, key=lambda f: (f["desde"] is None, f["desde"] or f["orden"].fecha_ingreso, f["orden"].id))
+    return sorted(filas, key=lambda f: (f["desde"] is None, not f["orden"].cerrada, f["desde"] or f["orden"].fecha_ingreso, f["orden"].id))
 
 
 def deuda_por_cliente(db: Session) -> list[dict]:

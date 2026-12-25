@@ -67,7 +67,31 @@ def test_pantalla(client, admin, db):
     tabla = re.search(r"Quién debe.*?</table>", html, re.S)[0]
     filas = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", f)) for f in tabla.split("<tr>")[2:]]
     assert "Vieja" in filas[0] and "hace 23 días" in filas[0] and f"{HOY - timedelta(days=23):%d/%m/%Y}" in filas[0]
-    assert "Cambio de tarifa &lt;b&gt;x&lt;/b&gt;" in filas[0] and "$ 10.000,00" in filas[0]
+    assert "pagó" not in filas[0] and "Cambio de tarifa &lt;b&gt;x&lt;/b&gt;" in filas[0] and "$ 10.000,00" in filas[0]
     assert "hace 1 día " in filas[1] and "largo..." in filas[1] and len(filas[1]) < 320
-    assert " hoy " in filas[2] and "sin terminar" in filas[3] and "Ingresado" in filas[3]
+    assert " hoy " in filas[2] and "orden abierta" in filas[3] and "Ingresado" in filas[3]
     assert f'href="/ordenes/{o.id}#pago"' in tabla and 'id="pago"' in client.get(f"/ordenes/{o.id}").text
+    pagos.registrar(db, orden_id=o.id, monto="4.000", forma_pago="efectivo", actor=admin)
+    db.commit()
+    assert re.search(r"<strong>\$ 6.000,00</strong>.*?pagó \$ 4.000,00.*?de \$ 10.000,00", client.get("/cobranzas").text, re.S)
+
+
+def test_ordena_por_cuando_se_termino_y_no_por_el_ingreso(db, admin):
+    tarde = crear(db, admin, "Tarde", hace=5, ingreso=200)          # ingresó antes, se terminó después
+    antes = crear(db, admin, "Antes", hace=30, ingreso=31)
+    assert [f["orden"].id for f in pagos.pendientes(db)] == [antes.id, tarde.id]
+
+
+def test_casos_raros_de_fecha_y_trabajo(client, admin, db):
+    futura = crear(db, admin, "Futura", hace=-3)                    # el reloj de la PC se atrasó
+    crear(db, admin, "Abierta", ingreso=400)
+    sin_fecha = crear(db, admin, "Sinfecha", hace=9)
+    sin_fecha.fecha_fin = None                                      # no se inventa: no cuenta desde el ingreso
+    sin_nada = crear(db, admin, "Tipo", hace=1)
+    sin_nada.items[0].descripcion = ""
+    db.commit()
+    filas = pagos.pendientes(db)
+    assert [f["orden"].entidad.nombre for f in filas] == ["Tipo", "Futura", "Sinfecha", "Abierta"]
+    assert [f["dias"] for f in filas] == [1, 0, None, None] and filas[0]["trabajo"] == "Reparación" and futura.cerrada
+    hacer_login(client)
+    assert "sin fecha" in client.get("/cobranzas").text

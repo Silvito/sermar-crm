@@ -78,6 +78,7 @@ def test_confirmaciones_y_cambios_sin_guardar(tmp_path):
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
             salida = subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", "--no-first-run",
+                                     "--inprivate",          # sin iniciar sesión con la cuenta de Windows
                                      f"--user-data-dir={tmp_path / 'edge'}", "--dump-dom",
                                      f"http://127.0.0.1:{srv.server_port}/"], capture_output=True, timeout=120)
         finally:
