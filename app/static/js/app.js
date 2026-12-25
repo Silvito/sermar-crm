@@ -14,7 +14,8 @@
     });
   }
   document.addEventListener("submit", function (e) {
-    var msg = e.target.getAttribute("data-confirmar");
+    // La pregunta puede estar en el formulario o en el botón apretado (e.submitter; con Enter, el botón principal).
+    var msg = e.target.getAttribute("data-confirmar") || (e.submitter && e.submitter.getAttribute("data-confirmar"));
     if (hayTextoSinGuardar(e.target)) msg = "Hay algo escrito en «Trabajo» que todavía no guardó: si sigue, se pierde." + (msg ? "\n\n" + msg : " ¿Seguir igual?");
     if (msg && !window.confirm(msg)) e.preventDefault();
   });

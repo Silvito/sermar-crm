@@ -11,7 +11,7 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 
 - **Última versión:** `0.9.0`, en la rama `orden-mas-simple` (sale de `main`, `673b9db`; comprobar si ya se integró con `git log main`).
   Orden de trabajo más simple: cuatro estados (Ingresado, En reparación, Listo para entregar, Terminado), pantalla por bloques y observaciones del certificado
-  tomadas de «Trabajo realizado». Sin migración nueva. **Pruebas: 727 aprobadas y 2 omitidas** (729; 25/12/2026, sin Tailscale).
+  tomadas de «Trabajo realizado». Sin migración nueva. **Pruebas: 728 aprobadas y 2 omitidas** (730; 25/12/2026, sin Tailscale).
 - **Versión en `main`:** `0.8.0`, con el actualizador (PR #4, 24/12/2026). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
   Diagnóstico y Nueva instalación; entrega sin exigencias) y certificados (formulario rápido desde la orden). **Retira**
   Tarifadas y Certificados de precintado, conservando sus tablas y filas.

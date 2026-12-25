@@ -1,5 +1,6 @@
 """Orden de trabajo más simple (0.9.0): cuatro estados, pantalla por bloques y texto del certificado. Datos ficticios."""
 import re
+from pathlib import Path
 
 import pytest
 from sqlalchemy import text
@@ -108,14 +109,19 @@ def test_el_operador_no_ve_botones_para_reabrir_ni_eliminar(client, admin, opera
     assert pasos(html)[1] == [] and "solo un administrador puede volver a abrirla" in html and "Eliminar orden" not in html
 
 
-def test_las_confirmaciones_de_la_orden_van_en_el_formulario(client, admin, db):
-    """app.js lee data-confirmar del formulario: puesto en el botón no preguntaría nada."""
+def test_app_js_lee_la_confirmacion_del_formulario_y_del_boton():
+    """Hay pantallas con data-confirmar en el botón (anular un pago, cambiar titular…): antes no preguntaban nada.
+    El comportamiento real se comprueba a mano en el navegador."""
+    js = (Path(__file__).resolve().parents[1] / "app/static/js/app.js").read_text(encoding="utf-8")
+    assert 'e.target.getAttribute("data-confirmar")' in js and 'e.submitter.getAttribute("data-confirmar")' in js
+
+
+def test_confirmaciones_de_la_orden(client, admin, db):
     o = crear(db, admin)
     ordenes.agregar_item(db, o, {"tipo": "mano_obra", "descripcion": "Prueba", "precio": "10"}, admin)
     db.commit()
     entrar(client)
     html = client.get(f"/ordenes/{o.id}").text
-    assert not re.search(r"<button[^>]*data-confirmar", html)
     formularios = {v: a for a, v in
                    re.findall(r'<form ([^>]*)>(?:(?!</form>).)*?name="estado" value="(\w+)"', html, re.S)}
     assert "data-confirmar" in formularios["entregado"] and "data-confirmar" in formularios["cancelado"]
