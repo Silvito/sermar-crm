@@ -20,7 +20,8 @@ def indicadores(db: Session) -> dict:
     inicio_mes = hoy.replace(day=1)
     return {
         "ordenes_abiertas": contar(OrdenTrabajo, OrdenTrabajo.estado.not_in(EstadoOrden.CERRADOS)),
-        "ordenes_listas": contar(OrdenTrabajo, OrdenTrabajo.estado == EstadoOrden.LISTO),
+        "ordenes_en_reparacion": contar(
+            OrdenTrabajo, OrdenTrabajo.estado.in_(EstadoOrden.del_grupo(EstadoOrden.EN_REPARACION))),
         "presupuestos_pendientes": contar(Presupuesto, Presupuesto.estado == EstadoPresupuesto.ENVIADO),
         "entregadas_mes": contar(OrdenTrabajo, OrdenTrabajo.estado == EstadoOrden.ENTREGADO, OrdenTrabajo.fecha_fin >= inicio_mes),
         "saldo_a_cobrar": sum(f["saldo"] for f in pagos.pendientes(db)),

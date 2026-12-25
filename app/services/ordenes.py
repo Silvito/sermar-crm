@@ -3,8 +3,8 @@
 - Numeración OT-AAAA-0001 transaccional.
 - Los renglones guardan el precio y el costo del momento (las órdenes cerradas no cambian nunca).
 - Los repuestos descuentan stock al cargarse y lo devuelven si se quitan (mientras la orden está abierta).
-- Al ENTREGAR se exigen los registros técnicos que corresponden al tipo de trabajo (precinto, asignación).
-- Una orden entregada o cancelada queda bloqueada; solo un administrador puede reabrirla."""
+- Estados: ingresado, en reparación y terminado (se guarda como «entregado»); cancelar va aparte. Terminar no exige nada.
+- Una orden terminada o cancelada queda bloqueada; solo un administrador puede reabrirla."""
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -164,8 +164,8 @@ def _registro_precinto(db: Session, orden: OrdenTrabajo) -> bool:
 
 def _abierta(orden: OrdenTrabajo) -> None:
     if orden.cerrada:
-        raise ErrorValidacion(f"La orden {orden.numero} está {orden.estado}: no se puede modificar. "
-                              "Un administrador puede reabrirla.")
+        raise ErrorValidacion(f"La orden {orden.numero} está cerrada ({orden.estado_legible.lower()}): no se puede "
+                              "modificar. Un administrador puede reabrirla.")
 
 
 def actualizar(db: Session, orden: OrdenTrabajo, datos: dict, actor: Usuario) -> OrdenTrabajo:
@@ -284,7 +284,7 @@ def tipos_para_filtrar(db: Session) -> dict[str, str]:
 
 
 def cambiar_estado(db: Session, orden: OrdenTrabajo, nuevo: str, actor: Usuario) -> OrdenTrabajo:
-    if nuevo not in EstadoOrden.TODOS:
+    if nuevo not in (*EstadoOrden.ELEGIBLES, EstadoOrden.CANCELADO):
         raise ErrorValidacion("Estado inválido")
     if nuevo == orden.estado:
         raise ErrorValidacion("La orden ya está en ese estado")
@@ -322,7 +322,7 @@ def listar(db: Session, q: str | None = None, estado: str | None = None, tipo: s
         from sqlalchemy import or_
         stmt = stmt.where(or_(*cond))
     if estado:
-        stmt = stmt.where(OrdenTrabajo.estado == estado)
+        stmt = stmt.where(OrdenTrabajo.estado.in_(EstadoOrden.del_grupo(estado)))
     if tipo:
         stmt = stmt.where(OrdenTrabajo.tipo == tipo)
     if abiertas:

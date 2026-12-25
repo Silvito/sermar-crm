@@ -73,14 +73,19 @@ Todo vive en la carpeta `data\` (independiente del código):
 
 - **Órdenes de trabajo** `OT-AAAA-0001`: renglones (servicio, repuesto, mano de obra), diagnóstico, trabajo realizado,
   fotos, pagos y vista imprimible. Los repuestos descuentan stock al cargarse (y lo devuelven si se quitan).
-  Una orden **entregada o cancelada queda bloqueada** y conserva sus importes; solo un administrador la reabre.
+  Una orden **terminada o cancelada queda bloqueada** y conserva sus importes; solo un administrador la reabre. Los pagos se
+  pueden seguir cargando.
+- **Tres estados, con botones:** *Ingresado*, *En reparación* y *Terminado*. Cancelar está en «Más opciones». Las órdenes viejas con
+  otros estados se muestran dentro de estos tres, sin modificarse.
+- **Pantalla de la orden:** arriba, los datos y cuánto debe; después **Trabajo realizado**, **Importe** y **Pago**. Lo ocasional (licencia,
+  precinto, fotos, presupuestar, cancelar, eliminar) está plegado en **«Más opciones»**.
 - **La orden se crea por la licencia:** se escribe el número y se traen solos el titular, el vehículo y el taxímetro (el campo sugiere
   los números existentes). Si la licencia tiene una única unidad se completa sola; si tiene varias, se elige cuál. Si el número no
   existe avisa y sugiere parecidos. Alternativa: «Sin licencia, o buscar por el nombre del cliente». Desde la ficha del cliente o de
   la licencia hay un botón «Nueva orden» por cada unidad. Mientras la orden está abierta se pueden corregir licencia, vehículo,
   taxímetro y cliente (elegir otra licencia trae su titular).
 - **Tipos de trabajo:** *Reparación* (viene elegida), *Diagnóstico* y *Nueva instalación*. Las órdenes viejas conservan el tipo que tenían.
-- **Para crear y entregar una orden alcanza con el cliente (o su licencia) y el tipo.** Precinto, vehículo, taxímetro y cambios en la
+- **Para crear y terminar una orden alcanza con el cliente (o su licencia) y el tipo.** Precinto, vehículo, taxímetro y cambios en la
   licencia son opcionales y se pueden cargar desde la orden. Si hay un presupuesto aprobado sin cargar, se avisa pero no se impide entregar.
 - **Certificado:** botón *Certificado* en la ficha de la orden (ver más abajo).
 - **Dueño del taxímetro = titular de la licencia** donde está instalado. Si el titular cambia, el equipo lo acompaña.

@@ -7,8 +7,15 @@
     if (rapida && !e.target.closest(".buscador")) rapida.innerHTML = "";
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && rapida) rapida.innerHTML = ""; });
+  // Formularios con data-cuidar: si tienen cambios y se envía OTRO formulario de la pantalla, se avisa antes.
+  function hayTextoSinGuardar(enviado) {
+    return Array.prototype.some.call(document.querySelectorAll("form[data-cuidar]"), function (f) {
+      return f !== enviado && Array.prototype.some.call(f.querySelectorAll("textarea"), function (t) { return t.value !== t.defaultValue; });
+    });
+  }
   document.addEventListener("submit", function (e) {
     var msg = e.target.getAttribute("data-confirmar");
+    if (hayTextoSinGuardar(e.target)) msg = "Hay algo escrito en «Trabajo» que todavía no guardó: si sigue, se pierde." + (msg ? "\n\n" + msg : " ¿Seguir igual?");
     if (msg && !window.confirm(msg)) e.preventDefault();
   });
 })();

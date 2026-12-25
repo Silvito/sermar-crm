@@ -151,6 +151,14 @@ class OrdenTrabajo(Base, Auditable):
         return TipoOrden.nombre(self.tipo)
 
     @property
+    def estado_grupo(self) -> str:
+        return EstadoOrden.grupo(self.estado)
+
+    @property
+    def estado_legible(self) -> str:
+        return EstadoOrden.NOMBRES[self.estado_grupo]
+
+    @property
     def cerrada(self) -> bool:
         return self.estado in EstadoOrden.CERRADOS
 

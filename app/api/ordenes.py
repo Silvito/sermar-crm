@@ -22,7 +22,7 @@ def lista(request: Request, q: str = "", estado: str = "", tipo: str = "", abier
     pagina = svc.listar(db, q, estado or None, tipo or None, abiertas == "1", pagina=pagina_de(request))
     plantilla = "ordenes/_tabla.html" if es_htmx(request) else "ordenes/lista.html"
     return render(request, plantilla, usuario, pagina=pagina, q=q, estado=estado, tipo=tipo, abiertas=abiertas,
-                  seccion="ordenes", estados=EstadoOrden.TODOS, tipos=svc.tipos_para_filtrar(db))
+                  seccion="ordenes", estados=EstadoOrden.NOMBRES, tipos=svc.tipos_para_filtrar(db))
 
 
 def _contexto_unidades(db, entidad_id, seleccion: str = ""):
@@ -116,7 +116,7 @@ def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: 
                   presupuestos_aprobados=([p for p in presup if p.estado == EstadoPresupuesto.APROBADO
                                            and (not p.orden_id or p.orden_id == id_)] if not o.items and not o.cerrada else []),
                   adjuntos=adjuntos.listar(db, "orden", id_),
-                  estados=EstadoOrden.TODOS, formas=FormaPago.TODOS,
+                  estados={e: EstadoOrden.NOMBRES[e] for e in EstadoOrden.ELEGIBLES}, formas=FormaPago.TODOS,
                   tipos_pago=TipoPago.TODOS, ultimo_precinto=_precinto(db, o), **opciones(db),
                   **_contexto_unidades(db, o.entidad_id, _unidad_actual(db, o)),
                   **_contexto_licencia(db, o.licencia.numero if o.licencia else "", _unidad_actual(db, o)),

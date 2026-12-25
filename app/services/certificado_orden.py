@@ -30,7 +30,9 @@ def datos_iniciales(db: Session, orden: OrdenTrabajo) -> dict:
              "licencia": orden.licencia.numero if orden.licencia else "",
              "dominio": v.patente if v else "", "vehiculo_marca": v.marca if v else "",
              "reloj_numero": e.id_reloj if e else "", "reloj_marca": e.marca if e else "",
-             "precinto": precinto.numero if precinto else "", "observaciones": orden.tipo_legible}
+             "precinto": precinto.numero if precinto else "",
+             # lo que se escribió en la orden (p. ej. «Cambio de tarifa»); si no se escribió nada, el tipo de trabajo
+             "observaciones": (orden.trabajo_realizado or "").strip() or orden.tipo_legible}
     return {"fecha": date.today().isoformat(), **{k: valor or "" for k, valor in datos.items()}}
 
 

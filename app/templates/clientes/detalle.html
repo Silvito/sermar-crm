@@ -35,7 +35,7 @@
 
 <h2>Órdenes de trabajo</h2>
 <div class="tabla-caja">{% if ordenes %}<table><thead><tr><th>Orden</th><th>Tipo</th><th>Ingreso</th><th>Estado</th><th>Total</th></tr></thead><tbody>
-{% for o in ordenes %}<tr><td><a href="/ordenes/{{ o.id }}">{{ o.numero }}</a></td><td>{{ o.tipo_legible }}</td><td>{{ o.fecha_ingreso|fecha }}</td><td>{{ m.estado(o.estado) }}</td><td>{{ pesos(o.total_centavos) }}</td></tr>{% endfor %}</tbody></table>
+{% for o in ordenes %}<tr><td><a href="/ordenes/{{ o.id }}">{{ o.numero }}</a></td><td>{{ o.tipo_legible }}</td><td>{{ o.fecha_ingreso|fecha }}</td><td>{{ m.estado_orden(o) }}</td><td>{{ pesos(o.total_centavos) }}</td></tr>{% endfor %}</tbody></table>
 {% else %}<p class="vacia">Sin órdenes de trabajo.</p>{% endif %}</div>
 <h2>Presupuestos</h2>
 <div class="tabla-caja">{% if presupuestos %}<table><thead><tr><th>Número</th><th>Fecha</th><th>Estado</th><th>Total</th></tr></thead><tbody>
