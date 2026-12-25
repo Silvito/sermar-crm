@@ -9,10 +9,12 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 
 ## Estado actual (actualizado el 25/12/2026)
 
-- **Última versión:** `0.9.0`, en la rama `orden-mas-simple` (sale de `main`, `673b9db`; comprobar si ya se integró con `git log main`).
+- **Última versión:** `0.10.0`, en la rama `cobranzas-detalle` (sale de `main`, `73d92d7`; comprobar si ya se integró con `git log main`).
+  Cobranzas muestra el trabajo y los días de deuda. Sin migración nueva. **Pruebas: 735 aprobadas y 2 omitidas** (737; 25/12/2026, sin Tailscale).
+- **Versión en `main`:** `0.9.0` (PR #5, 25/12/2026).
   Orden de trabajo más simple: cuatro estados (Ingresado, En reparación, Listo para entregar, Terminado), pantalla por bloques y observaciones del certificado
   tomadas de «Trabajo realizado». Sin migración nueva. **Pruebas: 731 aprobadas y 2 omitidas** (733; 25/12/2026, sin Tailscale).
-- **Versión en `main`:** `0.8.0`, con el actualizador (PR #4, 24/12/2026). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
+- **Antes:** `0.8.0`, con el actualizador (PR #4, 24/12/2026). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
   Diagnóstico y Nueva instalación; entrega sin exigencias) y certificados (formulario rápido desde la orden). **Retira**
   Tarifadas y Certificados de precintado, conservando sus tablas y filas.
 - **Versión anterior:** `0.7.0`, integrada en `main` y publicada en `origin/main`.
@@ -98,8 +100,8 @@ Son **dos procesos independientes**:
   (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta llevarla a la notebook
   (`docs/actualizar_notebook.md`).
 - **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
-- **Orden más simple (`0.9.0`): IMPLEMENTADA** en su rama, con pruebas. Falta que el usuario la pruebe y autorice subirla. Es parte de
-  las 9 propuestas del 25/12/2026 (informe, §7.2); las demás esperan su decisión.
+- **Orden más simple (`0.9.0`): COMPLETADA**, auditada, probada por el usuario e integrada en `main`. **Cobranzas con detalle (`0.10.0`):
+  IMPLEMENTADA** en su rama; falta que el usuario la pruebe. Son parte de las 9 propuestas del 25/12/2026 (informe, §7.2); las demás esperan su decisión.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.
 

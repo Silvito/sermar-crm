@@ -1,0 +1,73 @@
+"""Cobranzas con el trabajo y los días de deuda (0.10.0). Datos ficticios."""
+import re
+from datetime import date, timedelta
+
+from app.services import entidades, ordenes, pagos
+from tests.conftest import hacer_login
+
+HOY = date.today()
+
+
+def crear(db, admin, nombre, precio="10.000", hace=None, trabajo=None, entidad=None, ingreso=None):
+    """hace = días desde que se terminó (None: sigue abierta)."""
+    c = entidad or entidades.crear(db, {"nombre": nombre, "apellido": "Ficticia"})
+    o = ordenes.crear(db, {"entidad_id": c.id, "tipo": "reparacion"}, admin)
+    if trabajo:
+        ordenes.actualizar(db, o, {"trabajo_realizado": trabajo}, admin)
+    ordenes.agregar_item(db, o, {"tipo": "mano_obra", "descripcion": f"Renglón {nombre}", "precio": precio}, admin)
+    o.fecha_ingreso = HOY - timedelta(days=ingreso if ingreso is not None else (hace or 0) + 2)
+    if hace is not None:
+        ordenes.cambiar_estado(db, o, "entregado", admin)
+        o.fecha_fin = HOY - timedelta(days=hace)
+    db.flush()
+    return o
+
+
+def test_dias_desde_que_se_termino_y_lo_mas_viejo_primero(db, admin):
+    nueva = crear(db, admin, "Nueva", hace=0)
+    abierta = crear(db, admin, "Abierta", ingreso=300)
+    vieja = crear(db, admin, "Vieja", hace=23)
+    ordenes.cambiar_estado(db, crear(db, admin, "Cancelada"), "cancelado", admin)
+    pagada = crear(db, admin, "Pagada", hace=50)
+    pagos.registrar(db, orden_id=pagada.id, monto="10.000", forma_pago="efectivo", actor=admin)
+    pagos.registrar(db, orden_id=vieja.id, monto="4.000", forma_pago="efectivo", actor=admin)
+    filas = pagos.pendientes(db)
+    assert [(f["orden"].id, f["dias"], f["saldo"]) for f in filas] == [
+        (vieja.id, 23, 600000), (nueva.id, 0, 1000000), (abierta.id, None, 1000000)]       # abierta: todavía sin terminar
+    ordenes.cambiar_estado(db, vieja, "en_reparacion", admin)                              # reabierta: deja de contar
+    assert [f["orden"].id for f in pagos.pendientes(db)] == [nueva.id, abierta.id, vieja.id]
+    assert all(f["dias"] is None for f in pagos.pendientes(db)[1:])
+
+
+def test_que_trabajo_fue(db, admin):
+    escrito = crear(db, admin, "A", hace=3, trabajo="Cambio de tarifa\n y precinto")
+    sin_escribir = crear(db, admin, "B", hace=2)
+    assert [f["trabajo"] for f in pagos.pendientes(db)] == ["Cambio de tarifa y precinto", "Renglón B"]
+    assert escrito.trabajo_realizado == "Cambio de tarifa\n y precinto" and sin_escribir.trabajo_realizado is None
+
+
+def test_total_por_cliente_con_la_deuda_mas_vieja(db, admin):
+    primera = crear(db, admin, "Ana", hace=5)
+    crear(db, admin, "Ana", hace=40, entidad=primera.entidad)
+    crear(db, admin, "Ana", entidad=primera.entidad, ingreso=90)
+    crear(db, admin, "Beto", precio="90.000")
+    assert [(c["entidad"].nombre, c["ordenes"], c["saldo"], c["dias"]) for c in pagos.deuda_por_cliente(db)] == [
+        ("Beto", 1, 9000000, None), ("Ana", 3, 3000000, 40)]
+
+
+def test_pantalla(client, admin, db):
+    hacer_login(client)
+    assert "Todo cobrado" in client.get("/cobranzas").text
+    o = crear(db, admin, "Vieja", hace=23, trabajo="Cambio de tarifa <b>x</b>")
+    crear(db, admin, "Ayer", hace=1, trabajo="largo " * 60)
+    crear(db, admin, "Hoy", hace=0)
+    crear(db, admin, "Abierta")
+    db.commit()
+    html = client.get("/cobranzas").text
+    tabla = re.search(r"Quién debe.*?</table>", html, re.S)[0]
+    filas = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", f)) for f in tabla.split("<tr>")[2:]]
+    assert "Vieja" in filas[0] and "hace 23 días" in filas[0] and f"{HOY - timedelta(days=23):%d/%m/%Y}" in filas[0]
+    assert "Cambio de tarifa &lt;b&gt;x&lt;/b&gt;" in filas[0] and "$ 10.000,00" in filas[0]
+    assert "hace 1 día " in filas[1] and "largo..." in filas[1] and len(filas[1]) < 320
+    assert " hoy " in filas[2] and "sin terminar" in filas[3] and "Ingresado" in filas[3]
+    assert f'href="/ordenes/{o.id}#pago"' in tabla and 'id="pago"' in client.get(f"/ordenes/{o.id}").text

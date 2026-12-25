@@ -84,6 +84,8 @@ Todo vive en la carpeta `data\` (independiente del código):
   existe avisa y sugiere parecidos. Alternativa: «Sin licencia, o buscar por el nombre del cliente». Desde la ficha del cliente o de
   la licencia hay un botón «Nueva orden» por cada unidad. Mientras la orden está abierta se pueden corregir licencia, vehículo,
   taxímetro y cliente (elegir otra licencia trae su titular).
+- **Cobranzas:** muestra quién debe, por qué trabajo y hace cuántos días (desde que se terminó), con lo más viejo primero. Las órdenes
+  sin terminar que ya tienen importe van al final. El número de orden lleva directo al pago.
 - **Tipos de trabajo:** *Reparación* (viene elegida), *Diagnóstico* y *Nueva instalación*. Las órdenes viejas conservan el tipo que tenían.
 - **Para crear y terminar una orden alcanza con el cliente (o su licencia) y el tipo.** Precinto, vehículo, taxímetro y cambios en la
   licencia son opcionales y se pueden cargar desde la orden. Si hay un presupuesto aprobado sin cargar, se avisa pero no se impide entregar.

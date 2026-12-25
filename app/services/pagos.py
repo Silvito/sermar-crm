@@ -114,24 +114,34 @@ def pagos_de_presupuesto(db: Session, presupuesto_id: int) -> list[Pago]:
                            .order_by(Pago.fecha.desc(), Pago.id.desc())))
 
 
+def _resumen_trabajo(orden: OrdenTrabajo) -> str:
+    """Qué se hizo, para reconocer la deuda sin abrir la orden: lo escrito, si no los renglones, si no el tipo."""
+    texto = " ".join((orden.trabajo_realizado or "").split())
+    return texto or ", ".join(i.descripcion for i in orden.items) or orden.tipo_legible
+
+
 def pendientes(db: Session, entidad_id: int | None = None) -> list[dict]:
-    """Órdenes (no canceladas) con saldo a cobrar, más antiguas primero."""
+    """Órdenes (no canceladas) con saldo a cobrar. Primero las terminadas, de la deuda más vieja a la más nueva; después
+    las que siguen abiertas. `dias` cuenta desde que se terminó el trabajo; en una orden abierta es None."""
     stmt = select(OrdenTrabajo).where(OrdenTrabajo.estado != EstadoOrden.CANCELADO, OrdenTrabajo.total_centavos > 0)
     if entidad_id:
         stmt = stmt.where(OrdenTrabajo.entidad_id == entidad_id)
-    filas = []
+    hoy, filas = date.today(), []
     for o in db.scalars(stmt.order_by(OrdenTrabajo.fecha_ingreso, OrdenTrabajo.id)):
         s = saldo_orden(db, o)
         if s["saldo"] > 0:
-            filas.append({"orden": o, **s})
-    return filas
+            desde = (o.fecha_fin or o.fecha_ingreso) if o.cerrada else None
+            filas.append({"orden": o, **s, "trabajo": _resumen_trabajo(o), "desde": desde,
+                          "dias": max((hoy - desde).days, 0) if desde else None})
+    return sorted(filas, key=lambda f: (f["desde"] is None, f["desde"] or f["orden"].fecha_ingreso, f["orden"].id))
 
 
 def deuda_por_cliente(db: Session) -> list[dict]:
+    """Total por cliente, de mayor a menor. `dias`: los de su deuda terminada más vieja (None si no tiene)."""
     acum: dict[int, dict] = {}
-    for f in pendientes(db):
+    for f in pendientes(db):                     # la primera de cada cliente es la más vieja
         e = f["orden"].entidad
-        fila = acum.setdefault(e.id, {"entidad": e, "saldo": 0, "ordenes": 0})
+        fila = acum.setdefault(e.id, {"entidad": e, "saldo": 0, "ordenes": 0, "dias": f["dias"]})
         fila["saldo"] += f["saldo"]
         fila["ordenes"] += 1
     return sorted(acum.values(), key=lambda x: -x["saldo"])

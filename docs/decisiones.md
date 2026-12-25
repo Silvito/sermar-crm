@@ -15,6 +15,13 @@
 | 11 | Backup local + externo configurable | `app/services/backup.py` |
 | 12 | Excel: original intacto, copia de trabajo | Etapa 3 |
 
+## Cobranzas con más detalle (25/12/2026, versión 0.10.0)
+| Tema | Decisión | Estado |
+|---|---|---|
+| Qué se agrega | El trabajo y los días de deuda, para no tener que abrir la orden | **Usuario** |
+| Desde cuándo se cuenta | Desde que se terminó el trabajo, no desde que ingresó | Agente |
+| Aviso por WhatsApp | No se hace por ahora | **Usuario** |
+
 ## Orden de trabajo más simple (25/12/2026, versión 0.9.0)
 | Tema | Decisión | Estado |
 |---|---|---|

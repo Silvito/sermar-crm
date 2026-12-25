@@ -1,15 +1,19 @@
 {% extends "layout.html" %}
 {% import "macros.html" as m with context %}
+{% macro dias_texto(n) %}{{ 'hoy' if n == 0 else ('hace 1 día' if n == 1 else 'hace ' ~ n ~ ' días') }}{% endmacro %}
 {% block titulo %}Cobranzas{% endblock %}
 {% block contenido %}
 <div class="encabezado"><div><h1>Cobranzas</h1><p class="sub">Trabajos con saldo pendiente de cobro (sin contar órdenes canceladas).</p></div></div>
 <div class="rejilla"><div class="dato {{ 'alerta' if clientes }}"><b>{{ pesos(clientes|sum(attribute='saldo')) }}</b><span>Total a cobrar</span></div><div class="dato"><b>{{ filas|length }}</b><span>Órdenes con saldo</span></div><div class="dato"><b>{{ clientes|length }}</b><span>Clientes con deuda</span></div></div>
-<h2>Por cliente</h2>
-<div class="tabla-caja">{% if clientes %}<table><thead><tr><th>Cliente</th><th class="num">Órdenes</th><th class="num">Saldo</th></tr></thead><tbody>
-{% for c in clientes %}<tr><td><a href="/clientes/{{ c.entidad.id }}">{{ c.entidad.nombre_completo }}</a></td><td class="num">{{ c.ordenes }}</td><td class="num"><strong>{{ pesos(c.saldo) }}</strong></td></tr>{% endfor %}</tbody></table>
-{% else %}<p class="vacia">No hay saldos pendientes.</p>{% endif %}</div>
-<h2>Detalle por orden</h2>
-<div class="tabla-caja">{% if filas %}<table><thead><tr><th>Orden</th><th>Cliente</th><th>Estado</th><th class="num">Total</th><th class="num">Pagado</th><th class="num">Saldo</th></tr></thead><tbody>
-{% for f in filas %}<tr><td><a href="/ordenes/{{ f.orden.id }}">{{ f.orden.numero }}</a></td><td>{{ f.orden.entidad.nombre_completo }}</td><td>{{ m.estado_orden(f.orden) }}</td>
-<td class="num">{{ pesos(f.total) }}</td><td class="num">{{ pesos(f.pagado) }}</td><td class="num"><strong>{{ pesos(f.saldo) }}</strong></td></tr>{% endfor %}</tbody></table>{% else %}<p class="vacia">Todo cobrado.</p>{% endif %}</div>
+<h2>Quién debe y por qué trabajo</h2>
+<p class="sub" style="margin-bottom:.75rem">Lo que se debe hace más tiempo está primero. Los días se cuentan desde que se terminó el trabajo.</p>
+<div class="tabla-caja">{% if filas %}<table><thead><tr><th>Cliente</th><th>Trabajo</th><th>Debe desde</th><th class="num">Total</th><th class="num">Pagado</th><th class="num">Debe</th><th>Orden</th></tr></thead><tbody>
+{% for f in filas %}<tr><td class="quien"><a href="/clientes/{{ f.orden.entidad_id }}">{{ f.orden.entidad.nombre_completo }}</a>{% if f.orden.licencia %}<br><span class="sub">Licencia {{ f.orden.licencia.numero }}</span>{% endif %}</td>
+<td class="trabajo">{{ f.trabajo|truncate(120) }}</td>
+<td>{% if f.dias is none %}{{ m.estado_orden(f.orden) }}<br><span class="sub">sin terminar</span>{% else %}<strong>{{ dias_texto(f.dias) }}</strong><br><span class="sub">{{ f.desde|fecha }}</span>{% endif %}</td>
+<td class="num">{{ pesos(f.total) }}</td><td class="num">{{ pesos(f.pagado) }}</td><td class="num"><strong>{{ pesos(f.saldo) }}</strong></td>
+<td class="corrido"><a href="/ordenes/{{ f.orden.id }}#pago">{{ f.orden.numero }}</a></td></tr>{% endfor %}</tbody></table>{% else %}<p class="vacia">Todo cobrado.</p>{% endif %}</div>
+{% if clientes %}<h2>Total por cliente</h2>
+<div class="tabla-caja"><table><thead><tr><th>Cliente</th><th>Debe desde</th><th class="num">Órdenes</th><th class="num">Debe</th></tr></thead><tbody>
+{% for c in clientes %}<tr><td><a href="/clientes/{{ c.entidad.id }}">{{ c.entidad.nombre_completo }}</a></td><td>{{ 'sin terminar' if c.dias is none else dias_texto(c.dias) }}</td><td class="num">{{ c.ordenes }}</td><td class="num"><strong>{{ pesos(c.saldo) }}</strong></td></tr>{% endfor %}</tbody></table></div>{% endif %}
 {% endblock %}

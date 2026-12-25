@@ -171,3 +171,6 @@ details.plegable[open]>summary{margin-bottom:.75rem}
 .tarjeta>:last-child{margin-bottom:0}
 .tarjeta .tabla-caja{margin-bottom:.75rem}
 .texto-orden{white-space:pre-line;overflow-wrap:anywhere;margin:0 0 .75rem}
+td.quien{min-width:11rem} td.corrido{white-space:nowrap}
+td.trabajo{min-width:12rem;overflow-wrap:anywhere}
+#pago{scroll-margin-top:5rem}
