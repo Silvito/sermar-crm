@@ -15,6 +15,17 @@
 | 11 | Backup local + externo configurable | `app/services/backup.py` |
 | 12 | Excel: original intacto, copia de trabajo | Etapa 3 |
 
+## Orden de trabajo más simple (25/12/2026, versión 0.9.0)
+| Tema | Decisión | Estado |
+|---|---|---|
+| Estados | Solo Ingresado, En reparación, Listo para entregar y Terminado | **Usuario** |
+| «Terminado» | Es el valor `entregado`: cierra la orden; si debe, sigue en Cobranzas. «Listo para entregar» no la cierra | **Usuario** |
+| Cancelar | Se conserva, aparte, en «Más opciones» | Propuesta del agente, sin objeción |
+| Órdenes con estados viejos | No se reescriben: se muestran agrupadas. Sin migración (la base sigue aceptando los 10) | Agente |
+| Reabrir una orden terminada | Sigue siendo solo del administrador; el padre del usuario entra siempre como administrador | **Usuario** |
+| Pantalla | Trabajo, Importe y Pago a la vista; lo ocasional en «Más opciones» | **Usuario** |
+| Observaciones del certificado | Se prellenan con «Trabajo realizado» | **Usuario** |
+
 ## Actualización desde GitHub (24/12/2026)
 | Tema | Decisión | Estado |
 |---|---|---|

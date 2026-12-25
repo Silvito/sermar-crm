@@ -4,6 +4,8 @@
 
 {% macro estado(valor) -%}<span class="estado e-{{ valor }}">{{ valor|replace('_', ' ') }}</span>{%- endmacro %}
 
+{% macro estado_orden(o) -%}<span class="estado e-{{ o.estado_grupo }}">{{ o.estado_legible }}</span>{%- endmacro %}
+
 {% macro campo(nombre, etiqueta, datos, tipo="text", requerido=false, ayuda="", extra="") -%}
 <label class="campo">{{ etiqueta }}{% if requerido %} *{% endif %}
   <input type="{{ tipo }}" name="{{ nombre }}" value="{{ datos.get(nombre) or '' }}" {% if requerido %}required{% endif %} {{ extra|safe }}>
@@ -51,8 +53,8 @@
 </form>
 {%- endmacro %}
 
-{% macro formulario_pago(request, orden_id, presupuesto_id, formas, tipos_pago, saldo) -%}
-<details class="plegable"><summary>Registrar un pago</summary>
+{% macro formulario_pago(request, orden_id, presupuesto_id, formas, tipos_pago, saldo, abierto=false) -%}
+<details class="plegable" {{ 'open' if abierto }}><summary>Registrar un pago</summary>
   <form method="post" action="/pagos">{{ csrf(request) }}
     <input type="hidden" name="orden_id" value="{{ orden_id or '' }}"><input type="hidden" name="presupuesto_id" value="{{ presupuesto_id or '' }}">
     <div class="cuadricula">

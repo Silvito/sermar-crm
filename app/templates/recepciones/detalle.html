@@ -61,7 +61,7 @@
 
 <section class="tarjeta"><h2>Orden de trabajo</h2>
   {% if r.orden %}
-  <p>Generada: <a class="boton" href="/ordenes/{{ r.orden_id }}">{{ r.orden.numero }}</a> {{ m.estado(r.orden.estado) }}</p>
+  <p>Generada: <a class="boton" href="/ordenes/{{ r.orden_id }}">{{ r.orden.numero }}</a> {{ m.estado_orden(r.orden) }}</p>
   <p class="sub">El {{ r.ot_generada_en|fechahora }}. El precinto y los demás datos, si hacen falta, se cargan desde la orden.</p>
   {% elif r.estado == 'lista_para_ot' %}
   <form method="post" action="/recepciones/{{ r.id }}/generar-ot" class="cuadricula" style="margin:0" data-confirmar="¿Generar la orden de trabajo de esta recepción?">{{ m.csrf(request) }}

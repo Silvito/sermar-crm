@@ -134,6 +134,24 @@ class EstadoOrden:
     CERRADOS = (ENTREGADO, CANCELADO)
     ABIERTOS = (INGRESADO, EN_DIAGNOSTICO, PRESUPUESTADO, ESPERANDO_APROBACION, APROBADO, EN_REPARACION,
                 ESPERANDO_REPUESTOS, LISTO)
+    # Desde la 0.9.0 se eligen solo cuatro (y cancelar, aparte). «Terminado» es el valor de siempre «entregado»: cierra la
+    # orden. Los demás quedan para las órdenes viejas: no se reescriben, se muestran y se filtran dentro de su grupo.
+    ELEGIBLES = (INGRESADO, EN_REPARACION, LISTO, ENTREGADO)
+    NOMBRES = {INGRESADO: "Ingresado", EN_REPARACION: "En reparación", LISTO: "Listo para entregar",
+               ENTREGADO: "Terminado", CANCELADO: "Cancelado"}
+    NOMBRES_VIEJOS = {EN_DIAGNOSTICO: "En diagnóstico", PRESUPUESTADO: "Presupuestado", APROBADO: "Aprobado",
+                      ESPERANDO_APROBACION: "Esperando aprobación", ESPERANDO_REPUESTOS: "Esperando repuestos"}
+    GRUPO = {EN_DIAGNOSTICO: INGRESADO, PRESUPUESTADO: INGRESADO, ESPERANDO_APROBACION: INGRESADO, APROBADO: INGRESADO,
+             ESPERANDO_REPUESTOS: EN_REPARACION}
+
+    @classmethod
+    def grupo(cls, estado: str) -> str:
+        return cls.GRUPO.get(estado, estado)
+
+    @classmethod
+    def del_grupo(cls, estado: str) -> tuple[str, ...]:
+        """Los estados guardados que se muestran con ese nombre (para filtrar y contar)."""
+        return tuple(e for e in cls.TODOS if estado in (e, cls.GRUPO.get(e)))
 
 
 class TipoItem:

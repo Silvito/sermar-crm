@@ -7,10 +7,12 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 > `CLAUDE.md` y `AGENTS.md` tienen **el mismo contenido** (uno lo lee Claude Code y el otro los demás agentes).
 > Si se cambia uno, cambiar el otro igual.
 
-## Estado actual (actualizado el 24/12/2026)
+## Estado actual (actualizado el 25/12/2026)
 
-- **Última versión:** `0.8.0`, hecha en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`); se integra
-  en `main` por pull request (comprobar con `git log main`). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
+- **Última versión:** `0.9.0`, en la rama `orden-mas-simple` (sale de `main`, `673b9db`; comprobar si ya se integró con `git log main`).
+  Orden de trabajo más simple: cuatro estados (Ingresado, En reparación, Listo para entregar, Terminado), pantalla por bloques y observaciones del certificado
+  tomadas de «Trabajo realizado». Sin migración nueva. **Pruebas: 731 aprobadas y 2 omitidas** (733; 25/12/2026, sin Tailscale).
+- **Versión en `main`:** `0.8.0`, con el actualizador (PR #4, 24/12/2026). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
   Diagnóstico y Nueva instalación; entrega sin exigencias) y certificados (formulario rápido desde la orden). **Retira**
   Tarifadas y Certificados de precintado, conservando sus tablas y filas.
 - **Versión anterior:** `0.7.0`, integrada en `main` y publicada en `origin/main`.
@@ -87,7 +89,7 @@ Son **dos procesos independientes**:
 - **T1 y T2: COMPLETADAS** según lo informado por el usuario (19/11/2026). T2 **no** se registra como una corrección
   técnica de P2.
 - **P2 — PENDIENTE de resolución y verificación.** Las plantillas todavía tienen los 5 `onchange="this.form.submit()"`
-  que la CSP bloquea; el usuario no recuerda si se corrigió antes. No afirmar que está corregido. Ver informe §4.2.
+  que la CSP bloquea; el usuario no recuerda si se corrigió antes. **Falla confirmada en Edge el 25/12/2026.** No afirmar que está corregido. Ver informe §4.2.
 - **Tarifadas y certificados (`0.5.0`) y Recepción digital con Tailscale Funnel (`0.6.0`): COMPLETADAS**, probadas en
   desarrollo y en la notebook del taller según el usuario.
 - **Certificados de precintado (`0.7.0`):** integrado en `main` y llevado a la notebook. **Retirado en la `0.8.0`**,
@@ -96,6 +98,8 @@ Son **dos procesos independientes**:
   (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta llevarla a la notebook
   (`docs/actualizar_notebook.md`).
 - **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
+- **Orden más simple (`0.9.0`): IMPLEMENTADA** en su rama, con pruebas. Falta que el usuario la pruebe y autorice subirla. Es parte de
+  las 9 propuestas del 25/12/2026 (informe, §7.2); las demás esperan su decisión.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.
 
@@ -160,7 +164,7 @@ stop_recepcion.bat                                      :: pide el cierre de la 
 
 ## Lo que las pruebas NO cubren
 
-JavaScript/HTMX en navegador, apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
+JavaScript/HTMX en navegador (salvo las confirmaciones y el aviso de cambios sin guardar, que `tests/test_js_navegador.py` prueba en Edge), apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
 instalación de la notebook del taller (el actualizador se prueba sobre una simulada), **Tailscale real** (las pruebas usan un Tailscale simulado), el QR impreso
 escaneado desde un celular con datos móviles y el reinicio de Windows con la recepción abierta. **Eso hay que verificarlo
 a mano** (informe §3.8).

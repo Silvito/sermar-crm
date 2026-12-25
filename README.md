@@ -73,14 +73,19 @@ Todo vive en la carpeta `data\` (independiente del código):
 
 - **Órdenes de trabajo** `OT-AAAA-0001`: renglones (servicio, repuesto, mano de obra), diagnóstico, trabajo realizado,
   fotos, pagos y vista imprimible. Los repuestos descuentan stock al cargarse (y lo devuelven si se quitan).
-  Una orden **entregada o cancelada queda bloqueada** y conserva sus importes; solo un administrador la reabre.
+  Una orden **terminada o cancelada queda bloqueada** y conserva sus importes; solo un administrador la reabre. Los pagos se
+  pueden seguir cargando.
+- **Cuatro estados, con botones:** *Ingresado*, *En reparación*, *Listo para entregar* (sigue abierta) y *Terminado* (se cierra). Cancelar está en «Más opciones». Las órdenes viejas con
+  otros estados se muestran dentro de estos, sin modificarse.
+- **Pantalla de la orden:** arriba, los datos y cuánto debe; después **Trabajo realizado**, **Importe** y **Pago**. Lo ocasional (licencia,
+  precinto, fotos, presupuestar, cancelar, eliminar) está plegado en **«Más opciones»**.
 - **La orden se crea por la licencia:** se escribe el número y se traen solos el titular, el vehículo y el taxímetro (el campo sugiere
   los números existentes). Si la licencia tiene una única unidad se completa sola; si tiene varias, se elige cuál. Si el número no
   existe avisa y sugiere parecidos. Alternativa: «Sin licencia, o buscar por el nombre del cliente». Desde la ficha del cliente o de
   la licencia hay un botón «Nueva orden» por cada unidad. Mientras la orden está abierta se pueden corregir licencia, vehículo,
   taxímetro y cliente (elegir otra licencia trae su titular).
 - **Tipos de trabajo:** *Reparación* (viene elegida), *Diagnóstico* y *Nueva instalación*. Las órdenes viejas conservan el tipo que tenían.
-- **Para crear y entregar una orden alcanza con el cliente (o su licencia) y el tipo.** Precinto, vehículo, taxímetro y cambios en la
+- **Para crear y terminar una orden alcanza con el cliente (o su licencia) y el tipo.** Precinto, vehículo, taxímetro y cambios en la
   licencia son opcionales y se pueden cargar desde la orden. Si hay un presupuesto aprobado sin cargar, se avisa pero no se impide entregar.
 - **Certificado:** botón *Certificado* en la ficha de la orden (ver más abajo).
 - **Dueño del taxímetro = titular de la licencia** donde está instalado. Si el titular cambia, el equipo lo acompaña.
@@ -113,7 +118,7 @@ Detalle técnico y todas las reglas: `docs/reglas_de_negocio.md`.
 3. **Ver e imprimir** abre el PDF en otra pestaña; **Descargar PDF** lo guarda en la PC.
 
 El certificado lleva el número de la orden (`OT-AAAA-0001`). Se puede hacer las veces que se quiera, también con la orden ya
-entregada; no tiene estados, versiones ni aprobaciones. Con **Guardar una copia en la orden** (viene tildado) el PDF queda en
+terminada; no tiene estados, versiones ni aprobaciones. Con **Guardar una copia en la orden** (viene tildado) el PDF queda en
 «Fotos y documentos» de la orden, para volver a imprimirlo; dos copias idénticas no se repiten.
 Los textos salen en mayúsculas. Un símbolo que no se puede imprimir (por ejemplo un emoji) sale como «?», y un texto demasiado
 largo se achica y, si aun así no entra, se corta con «…».

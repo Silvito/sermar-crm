@@ -227,7 +227,7 @@ def test_editar_la_orden_desde_la_pantalla(client, admin, db):
     db.commit()
     t = entrar(client)
     html = client.get(f"/ordenes/{o.id}").text
-    assert "Licencia, vehículo, taxímetro y cliente de esta orden" in html and '<span class="etiqueta ambar">sin licencia</span>' in html
+    assert "Cambiar cliente, licencia, vehículo o taxímetro" in html and '<span class="etiqueta ambar">sin licencia</span>' in html
     l, v, e, a = licencia_con_unidad(db, admin, c, "3000", "AA111AA", "90001")
     db.commit()
     r = client.post(f"/ordenes/{o.id}/vinculos", data={"csrf_token": t, "entidad_id": c.id, "unidad": a.id}, follow_redirects=True)

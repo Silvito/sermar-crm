@@ -16,7 +16,7 @@
   <a class="dato" href="/ordenes?estado=listo_para_entregar"><b>{{ ind.ordenes_listas }}</b><span>Listas para entregar</span></a>
   <a class="dato" href="/presupuestos?estado=enviado"><b>{{ ind.presupuestos_pendientes }}</b><span>Presupuestos pendientes</span></a>
   <a class="dato" href="/cobranzas"><b>{{ pesos(ind.saldo_a_cobrar) }}</b><span>Saldo a cobrar</span></a>
-  <a class="dato" href="/ordenes?estado=entregado"><b>{{ ind.entregadas_mes }}</b><span>Trabajos entregados este mes</span></a>
+  <a class="dato" href="/ordenes?estado=entregado"><b>{{ ind.entregadas_mes }}</b><span>Trabajos terminados este mes</span></a>
   {% if usuario.es_admin %}<div class="dato"><b>{{ pesos(ind.ingresos_mes) }}</b><span>Cobrado este mes</span></div>{% endif %}
   <a class="dato {{ 'alerta' if ind.bajo_stock }}" href="/inventario?bajo=1"><b>{{ ind.bajo_stock }}</b><span>Productos con poco stock</span></a>
 </div>

@@ -16,7 +16,7 @@ from app.core.errores import ErrorValidacion
 
 APP_NOMBRE = "SERMAR"
 APP_SUBTITULO = "Gestión integral de taller"
-APP_VERSION = "0.8.0"
+APP_VERSION = "0.9.0"
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 

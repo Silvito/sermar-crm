@@ -6,7 +6,7 @@
 <p class="mensaje error" role="alert"><strong>¿Está seguro de que quiere eliminar esta orden?</strong> Esta acción es definitiva: <strong>no se puede deshacer ni recuperar</strong>.</p>
 <section class="tarjeta"><dl class="ficha">
   <div><dt>Cliente</dt><dd>{{ o.entidad.nombre_completo }}</dd></div><div><dt>Tipo</dt><dd>{{ o.tipo_legible }}</dd></div>
-  <div><dt>Estado</dt><dd>{{ m.estado(o.estado) }}</dd></div><div><dt>Total</dt><dd>{{ pesos(o.total_centavos) }}</dd></div></dl></section>
+  <div><dt>Estado</dt><dd>{{ m.estado_orden(o) }}</dd></div><div><dt>Total</dt><dd>{{ pesos(o.total_centavos) }}</dd></div></dl></section>
 {% if r.bloqueos %}
 <div class="mensaje aviso"><strong>No se puede eliminar todavía:</strong>{% for b in r.bloqueos %}<div>{{ b }}</div>{% endfor %}</div>
 <p class="acciones"><a class="boton" href="/ordenes/{{ o.id }}">Volver a la orden</a></p>
@@ -25,7 +25,7 @@
     {{ cons|join('; ') if cons else 'Nada: la orden no tiene registros asociados.' }}
     {% if cons %}<br><span class="sub">Son historial real del taller (el cambio ocurrió): quedan, pero ya no figuran en ninguna orden.</span>{% endif %}</td></tr>
   {% if r.saldo_pendiente %}<tr><td><strong>Atención</strong></td><td>Tiene un saldo pendiente de cobro de <strong>{{ pesos(r.saldo_pendiente) }}</strong> que dejará de reclamarse.</td></tr>{% endif %}
-  {% if r.cerrada %}<tr><td><strong>Atención</strong></td><td>La orden está {{ o.estado }}: su importe dejará de contarse en los reportes.</td></tr>{% endif %}
+  {% if r.cerrada %}<tr><td><strong>Atención</strong></td><td>La orden está cerrada ({{ o.estado_legible|lower }}): su importe dejará de contarse en los reportes.</td></tr>{% endif %}
 </tbody></table></div>
 <form method="post" action="/ordenes/{{ o.id }}/eliminar">{{ m.csrf(request) }}
   {% if r.repuestos %}<label style="display:block;margin:.5rem 0"><input type="checkbox" name="devolver_stock" value="1" {{ 'checked' if not r.cerrada }}>
