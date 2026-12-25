@@ -11,7 +11,7 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 
 - **Última versión:** `0.9.0`, en la rama `orden-mas-simple` (sale de `main`, `673b9db`; comprobar si ya se integró con `git log main`).
   Orden de trabajo más simple: cuatro estados (Ingresado, En reparación, Listo para entregar, Terminado), pantalla por bloques y observaciones del certificado
-  tomadas de «Trabajo realizado». Sin migración nueva. **Pruebas: 728 aprobadas y 2 omitidas** (730; 25/12/2026, sin Tailscale).
+  tomadas de «Trabajo realizado». Sin migración nueva. **Pruebas: 731 aprobadas y 2 omitidas** (733; 25/12/2026, sin Tailscale).
 - **Versión en `main`:** `0.8.0`, con el actualizador (PR #4, 24/12/2026). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
   Diagnóstico y Nueva instalación; entrega sin exigencias) y certificados (formulario rápido desde la orden). **Retira**
   Tarifadas y Certificados de precintado, conservando sus tablas y filas.
@@ -164,7 +164,7 @@ stop_recepcion.bat                                      :: pide el cierre de la 
 
 ## Lo que las pruebas NO cubren
 
-JavaScript/HTMX en navegador, apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
+JavaScript/HTMX en navegador (salvo las confirmaciones y el aviso de cambios sin guardar, que `tests/test_js_navegador.py` prueba en Edge), apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
 instalación de la notebook del taller (el actualizador se prueba sobre una simulada), **Tailscale real** (las pruebas usan un Tailscale simulado), el QR impreso
 escaneado desde un celular con datos móviles y el reinicio de Windows con la recepción abierta. **Eso hay que verificarlo
 a mano** (informe §3.8).

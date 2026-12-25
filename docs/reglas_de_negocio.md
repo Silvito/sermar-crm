@@ -32,7 +32,7 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 
 ## Órdenes de trabajo
 - Numeración `OT-AAAA-0001` por año, transaccional (probada con concurrencia).
-- Renglones con **precio y costo congelados** al cargarse. Orden entregada/cancelada = bloqueada; solo un administrador reabre.
+- Renglones con **precio y costo congelados** al cargarse. Orden terminada/cancelada = bloqueada; solo un administrador reabre.
 - Tres tipos de trabajo: `reparacion` (por defecto), `diagnostico` e `instalacion` («Nueva instalación»). Las órdenes creadas antes de la 0.8.0 conservan su tipo (la base los sigue aceptando: `TipoOrden.HISTORICOS`), pero no se pueden crear nuevas con ellos.
 - Una orden necesita **cliente** (directo o por la licencia) y tipo. Licencia, vehículo, taxímetro y precinto son opcionales.
 - Estados (`0.9.0`): se eligen `ingresado`, `en_reparacion`, `listo_para_entregar` (sigue abierta) y «Terminado» (se guarda como `entregado` y cierra la orden); `cancelado` va aparte. Los otros cinco quedan solo en órdenes viejas: no se reescriben, y se muestran y filtran dentro de su grupo (`EstadoOrden.GRUPO`): en diagnóstico, presupuestado, esperando aprobación y aprobado → Ingresado; esperando repuestos → En reparación (siguen abiertas).

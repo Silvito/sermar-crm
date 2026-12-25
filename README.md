@@ -118,7 +118,7 @@ Detalle técnico y todas las reglas: `docs/reglas_de_negocio.md`.
 3. **Ver e imprimir** abre el PDF en otra pestaña; **Descargar PDF** lo guarda en la PC.
 
 El certificado lleva el número de la orden (`OT-AAAA-0001`). Se puede hacer las veces que se quiera, también con la orden ya
-entregada; no tiene estados, versiones ni aprobaciones. Con **Guardar una copia en la orden** (viene tildado) el PDF queda en
+terminada; no tiene estados, versiones ni aprobaciones. Con **Guardar una copia en la orden** (viene tildado) el PDF queda en
 «Fotos y documentos» de la orden, para volver a imprimirlo; dos copias idénticas no se repiten.
 Los textos salen en mayúsculas. Un símbolo que no se puede imprimir (por ejemplo un emoji) sale como «?», y un texto demasiado
 largo se achica y, si aun así no entra, se corta con «…».

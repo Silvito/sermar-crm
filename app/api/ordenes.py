@@ -104,12 +104,12 @@ def crear(request: Request, datos: dict = Depends(form_datos), db: Session = Dep
 
 
 @router.get("/{id_}")
-def detalle(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+def detalle(id_: int, request: Request, mas: str = "", db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     o = o404(db, OrdenTrabajo, id_)
     from app.services import recepciones
     presup = list(db.scalars(select(Presupuesto).where(Presupuesto.entidad_id == o.entidad_id)
                              .order_by(Presupuesto.id.desc())))
-    return render(request, "ordenes/detalle.html", usuario, o=o, seccion="ordenes", saldo=pagos.saldo_orden(db, o),
+    return render(request, "ordenes/detalle.html", usuario, o=o, seccion="ordenes", saldo=pagos.saldo_orden(db, o), mas_abierto=mas == "1",
                   pagos=pagos.pagos_de_orden(db, id_), avisos=[] if o.cerrada else svc.avisos_para_entregar(db, o),
                   presupuestos_vinculados=[p for p in presup if p.orden_id == id_],
                   # se pueden cargar los aprobados, estén o no ya vinculados a esta orden, mientras la orden no tenga renglones

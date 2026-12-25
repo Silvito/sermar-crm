@@ -47,11 +47,16 @@ _VOLVER = {"orden": "/ordenes/", "equipo": "/equipos/", "vehiculo": "/vehiculos/
            "cliente": "/clientes/", "presupuesto": "/presupuestos/"}
 
 
+def _volver(tipo: str, id_: int) -> str:
+    # en la orden, los archivos están dentro de «Más opciones»: se vuelve con ese bloque abierto
+    return _VOLVER.get(tipo, "/") + str(id_) + ("?mas=1" if tipo == "orden" else "")
+
+
 @router.post("/adjuntos/nuevo/{tipo}/{id_}", dependencies=CSRF)
 async def subir(tipo: str, id_: int, request: Request, db: Session = Depends(get_db),
                 usuario: Usuario = Depends(usuario_actual)):
     form = await request.form()
-    archivo, destino = form.get("archivo"), _VOLVER.get(tipo, "/") + str(id_)
+    archivo, destino = form.get("archivo"), _volver(tipo, id_)
     if archivo is None or not hasattr(archivo, "read"):
         flash(request, "Elija un archivo.", "error")
         return RedirectResponse(destino, 303)
@@ -76,6 +81,6 @@ def archivo(id_: int, db: Session = Depends(get_db)):
 @router.post("/adjuntos/{id_}/eliminar", dependencies=CSRF)
 def eliminar(id_: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     adj = o404(db, Adjunto, id_)
-    destino = _VOLVER.get(adj.entidad_tipo, "/") + str(adj.entidad_id)
+    destino = _volver(adj.entidad_tipo, adj.entidad_id)
     r, *_ = ejecutar(request, db, lambda: adjuntos.eliminar(db, adj, usuario), "Archivo eliminado.", destino)
     return r

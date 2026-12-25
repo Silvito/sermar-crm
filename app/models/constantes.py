@@ -139,6 +139,8 @@ class EstadoOrden:
     ELEGIBLES = (INGRESADO, EN_REPARACION, LISTO, ENTREGADO)
     NOMBRES = {INGRESADO: "Ingresado", EN_REPARACION: "En reparación", LISTO: "Listo para entregar",
                ENTREGADO: "Terminado", CANCELADO: "Cancelado"}
+    NOMBRES_VIEJOS = {EN_DIAGNOSTICO: "En diagnóstico", PRESUPUESTADO: "Presupuestado", APROBADO: "Aprobado",
+                      ESPERANDO_APROBACION: "Esperando aprobación", ESPERANDO_REPUESTOS: "Esperando repuestos"}
     GRUPO = {EN_DIAGNOSTICO: INGRESADO, PRESUPUESTADO: INGRESADO, ESPERANDO_APROBACION: INGRESADO, APROBADO: INGRESADO,
              ESPERANDO_REPUESTOS: EN_REPARACION}
 

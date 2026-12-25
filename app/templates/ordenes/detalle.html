@@ -3,9 +3,9 @@
 {% block titulo %}Orden {{ o.numero }}{% endblock %}
 {% block contenido %}
 {% set sin_datos = not o.licencia_id or (not o.equipo_id and not o.vehiculo_id) %}
-{% set debe = saldo.saldo if saldo.saldo > 0 else 0 %}
+{% set debe = saldo.saldo if saldo.saldo > 0 and o.estado != 'cancelado' else 0 %}
 <div class="encabezado"><div><h1>{{ o.numero }} {{ m.estado_orden(o) }}</h1>
-  <p class="sub">{{ o.tipo_legible }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · cierre {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}{% if o.estado != o.estado_grupo %} · figuraba como «{{ o.estado|replace('_', ' ') }}»{% endif %}</p></div>
+  <p class="sub">{{ o.tipo_legible }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · cierre {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}{% if o.estado_viejo %} · figuraba como «{{ o.estado_viejo }}»{% endif %}</p></div>
   <div class="acciones"><a class="boton sec" href="/ordenes/{{ o.id }}/certificado">Certificado</a>
     <a class="boton sec" href="/ordenes/{{ o.id }}/imprimir" target="_blank">Vista imprimible</a></div></div>
 <section class="tarjeta"><dl class="ficha">
@@ -14,7 +14,7 @@
   <div><dt>Vehículo</dt><dd>{{ m.chapa(o.vehiculo.patente, href='/vehiculos/' ~ o.vehiculo_id) if o.vehiculo else '—' }}</dd></div>
   <div><dt>Taxímetro</dt><dd>{{ m.chapa(o.equipo.id_reloj, 'reloj', '/equipos/' ~ o.equipo_id) if o.equipo else '—' }}</dd></div>
   <div><dt>Último precinto</dt><dd>{{ m.chapa(ultimo_precinto.numero) if ultimo_precinto else '—' }}</dd></div>
-  <div><dt>Debe</dt><dd class="debe {{ 'pendiente' if debe else ('saldado' if saldo.total else '') }}">{{ pesos(debe) }}</dd></div>
+  <div><dt>Debe</dt><dd class="debe {{ 'pendiente' if debe else ('saldado' if saldo.total and o.estado != 'cancelado' else '') }}">{{ pesos(debe) }}</dd></div>
   {% if recepcion %}<div><dt>Recepción digital</dt><dd><a href="/recepciones/{{ recepcion.id }}">N.º {{ recepcion.id }}</a> · entregó {{ recepcion.nombre_informado }} ({{ recepcion.relacion_legible|lower }}) · WhatsApp {{ recepcion.telefono_contacto }}</dd></div>{% endif %}
 </dl></section>
 
@@ -25,7 +25,7 @@
 {% if o.cerrada %}<span class="sub">Orden cerrada: solo un administrador puede volver a abrirla.</span>{% endif %}</div>
 {% if avisos %}<div class="mensaje aviso"><strong>Antes de terminar, revise:</strong>{% for f in avisos %}<div>{{ f }}</div>{% endfor %}</div>{% endif %}
 {% set vinculos %}
-<details class="plegable"><summary>Cambiar cliente, licencia, vehículo o taxímetro {% if not o.licencia_id %}<span class="etiqueta ambar">sin licencia</span>{% endif %}</summary>
+<details class="plegable"><summary>Cambiar cliente, licencia, vehículo o taxímetro {% if not o.licencia_id %}<span class="etiqueta ambar">sin licencia</span>{% elif sin_datos %}<span class="etiqueta ambar">sin vehículo ni taxímetro</span>{% endif %}</summary>
   <form method="post" action="/ordenes/{{ o.id }}/vinculos">{{ m.csrf(request) }}
     <div class="cuadricula">
       <label class="campo">Número de licencia
@@ -95,7 +95,7 @@
 {% if o.estado != 'cancelado' %}{{ m.formulario_pago(request, o.id, none, formas, tipos_pago, saldo, abierto=saldo.saldo > 0) }}{% endif %}
 {{ m.tabla_pagos(request, pagos, usuario.es_admin) }}</section>
 
-<details class="plegable" id="mas"><summary>Más opciones{% if adjuntos %} <span class="etiqueta">{{ adjuntos|length }} {{ 'archivo' if adjuntos|length == 1 else 'archivos' }}</span>{% endif %}</summary>
+<details class="plegable" id="mas" {{ 'open' if mas_abierto }}><summary>Más opciones{% if adjuntos %} <span class="etiqueta">{{ adjuntos|length }} {{ 'archivo' if adjuntos|length == 1 else 'archivos' }}</span>{% endif %}</summary>
 {% if not o.cerrada %}
 {% if not sin_datos %}{{ vinculos }}{% endif %}
 {% if o.equipo_id %}<details class="plegable"><summary>Actualizar precinto (opcional)</summary>
@@ -114,7 +114,7 @@
 {% endif %}
 {{ m.adjuntos_panel("orden", o.id, adjuntos, request) }}
 <div class="acciones"><a class="boton sec" href="/presupuestos/nuevo?entidad_id={{ o.entidad_id }}&orden_id={{ o.id }}">Presupuestar</a>
-  {% if not o.cerrada %}<form method="post" action="/ordenes/{{ o.id }}/estado" data-confirmar="¿Cancelar esta orden? Úselo si se cargó por error o el trabajo no se hizo.">{{ m.csrf(request) }}<button class="boton peligro" type="submit" name="estado" value="cancelado">Cancelar orden</button></form>{% endif %}
+  {% if not o.cerrada %}<form method="post" action="/ordenes/{{ o.id }}/estado" data-confirmar="¿Cancelar esta orden? Úselo si se cargó por error o el trabajo no se hizo.{{ ' Los repuestos cargados no vuelven solos al stock: si no se usaron, primero quítelos de «Importe».' if o.items|selectattr('tipo', 'equalto', 'producto')|list }}">{{ m.csrf(request) }}<button class="boton peligro" type="submit" name="estado" value="cancelado">Cancelar orden</button></form>{% endif %}
   {% if usuario.es_admin %}<a class="boton peligro" href="/ordenes/{{ o.id }}/eliminar">Eliminar orden</a>{% endif %}</div>
 </details>
 {% endblock %}

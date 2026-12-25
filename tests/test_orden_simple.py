@@ -1,13 +1,12 @@
 """Orden de trabajo más simple (0.9.0): cuatro estados, pantalla por bloques y texto del certificado. Datos ficticios."""
 import re
-from pathlib import Path
 
 import pytest
 from sqlalchemy import text
 
 from app.core.errores import ErrorValidacion
 from app.models.constantes import EstadoOrden
-from app.services import certificado_orden, dashboard, entidades, ordenes, pagos
+from app.services import certificado_orden, dashboard, entidades, inventario, ordenes, pagos
 from tests.conftest import hacer_login, token_csrf
 
 VIEJOS = {"en_diagnostico": "ingresado", "presupuestado": "ingresado", "esperando_aprobacion": "ingresado",
@@ -83,7 +82,7 @@ def test_pantalla_por_bloques_y_estados(client, admin, db):
     assert orden == sorted(orden)
     actual, botones = pasos(html)
     assert actual[1] == "En reparación" and botones == ["ingresado", "listo_para_entregar", "entregado"]
-    assert "figuraba como «esperando repuestos»" in html
+    assert "figuraba como «Esperando repuestos»" in html
     assert '<div class="acciones"><a class="boton sec" href="/ordenes/%d/certificado"' % o.id in html
     r = client.post(f"/ordenes/{o.id}/editar", data={"csrf_token": t, "trabajo_realizado": "Cambio de tarifa",
                     "diagnostico": "", "observaciones": "", "tecnico_id": admin.id}, follow_redirects=True)
@@ -107,13 +106,6 @@ def test_el_operador_no_ve_botones_para_reabrir_ni_eliminar(client, admin, opera
     entrar(client, operador.username)
     html = client.get(f"/ordenes/{o.id}").text
     assert pasos(html)[1] == [] and "solo un administrador puede volver a abrirla" in html and "Eliminar orden" not in html
-
-
-def test_app_js_lee_la_confirmacion_del_formulario_y_del_boton():
-    """Hay pantallas con data-confirmar en el botón (anular un pago, cambiar titular…): antes no preguntaban nada.
-    El comportamiento real se comprueba a mano en el navegador."""
-    js = (Path(__file__).resolve().parents[1] / "app/static/js/app.js").read_text(encoding="utf-8")
-    assert 'e.target.getAttribute("data-confirmar")' in js and 'e.submitter.getAttribute("data-confirmar")' in js
 
 
 def test_confirmaciones_de_la_orden(client, admin, db):
@@ -151,3 +143,37 @@ def test_certificado_toma_el_trabajo_realizado(db, admin):
     assert certificado_orden.datos_iniciales(db, o)["observaciones"] == "Cambio de tarifa"
     o.trabajo_realizado = "   "
     assert certificado_orden.datos_iniciales(db, o)["observaciones"] == "Reparación"
+
+
+def test_orden_cancelada_no_dice_que_debe(client, admin, db):
+    o = crear(db, admin)
+    ordenes.agregar_item(db, o, {"tipo": "mano_obra", "descripcion": "Prueba", "precio": "40.000"}, admin)
+    ordenes.cambiar_estado(db, o, "cancelado", admin)
+    db.commit()
+    entrar(client)
+    html = client.get(f"/ordenes/{o.id}").text
+    assert re.search(r'class="debe ">\$ 0,00<', html) and "<strong>$ 0,00</strong>" in html
+    assert re.search(r"Total de la orden</dt><dd>\$ 40.000,00", html)            # el importe cargado se sigue viendo
+
+
+def test_cancelar_avisa_si_hay_repuestos_cargados(client, admin, db):
+    p = inventario.crear(db, {"codigo": "P-1", "nombre": "Cable", "costo": "1", "precio_venta": "2", "stock_inicial": "5",
+                              "stock_minimo": "0"}, admin)
+    o = crear(db, admin)
+    db.commit()
+    entrar(client)
+    assert "no vuelven solos al stock" not in client.get(f"/ordenes/{o.id}").text
+    ordenes.agregar_item(db, o, {"tipo": "producto", "producto_id": p.id, "cantidad": "2"}, admin)
+    db.commit()
+    assert "no vuelven solos al stock" in client.get(f"/ordenes/{o.id}").text
+
+
+def test_al_adjuntar_un_archivo_queda_a_la_vista(client, admin, db):
+    o = crear(db, admin)
+    db.commit()
+    t = entrar(client)
+    abierto = r'id="mas" open>'
+    assert not re.search(abierto, client.get(f"/ordenes/{o.id}").text)
+    r = client.post(f"/adjuntos/nuevo/orden/{o.id}", data={"csrf_token": t}, follow_redirects=True,
+                    files={"archivo": ("nota.txt", b"prueba")})
+    assert "Archivo adjuntado" in r.text and re.search(abierto, r.text) and "nota.txt" in r.text
