@@ -20,6 +20,7 @@
 |---|---|---|
 | Qué se agrega | El trabajo y los días de deuda, para no tener que abrir la orden | **Usuario** |
 | Desde cuándo se cuenta | Desde que se terminó el trabajo, no desde que ingresó | Agente |
+| Reabrir y volver a terminar | Vale la primera fecha de terminado, aunque se reabra por otra falla: no perder de vista una deuda vieja | **Usuario** |
 | Aviso por WhatsApp | No se hace por ahora | **Usuario** |
 
 ## Orden de trabajo más simple (25/12/2026, versión 0.9.0)

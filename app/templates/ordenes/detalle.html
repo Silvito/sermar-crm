@@ -5,7 +5,7 @@
 {% set sin_datos = not o.licencia_id or (not o.equipo_id and not o.vehiculo_id) %}
 {% set debe = saldo.saldo if saldo.saldo > 0 and o.estado != 'cancelado' else 0 %}
 <div class="encabezado"><div><h1>{{ o.numero }} {{ m.estado_orden(o) }}</h1>
-  <p class="sub">{{ o.tipo_legible }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · cierre {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}{% if o.estado_viejo %} · figuraba como «{{ o.estado_viejo }}»{% endif %}</p></div>
+  <p class="sub">{{ o.tipo_legible }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · {{ 'cierre' if o.cerrada else 'reabierta; se había terminado el' }} {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}{% if o.estado_viejo %} · figuraba como «{{ o.estado_viejo }}»{% endif %}</p></div>
   <div class="acciones"><a class="boton sec" href="/ordenes/{{ o.id }}/certificado">Certificado</a>
     <a class="boton sec" href="/ordenes/{{ o.id }}/imprimir" target="_blank">Vista imprimible</a></div></div>
 <section class="tarjeta"><dl class="ficha">

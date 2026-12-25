@@ -1008,7 +1008,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ### 7.1 Dónde quedó exactamente el desarrollo
 
-- **Último trabajo funcional (25/12/2026):** versión `0.10.0`, Cobranzas con el trabajo y los días de deuda (rama `cobranzas-detalle`, sin migración). 739 pruebas: 737 aprobadas y 2 omitidas. **Falta** que la pruebe el usuario.
+- **Último trabajo funcional (25/12/2026):** versión `0.10.0`, Cobranzas con el trabajo y los días de deuda (rama `cobranzas-detalle`, sin migración). 741 pruebas: 739 aprobadas y 2 omitidas. **Falta** que la pruebe el usuario.
 - *Antecedente* (25/12/2026): versión `0.9.0`, orden de trabajo más simple (rama `orden-mas-simple`): cuatro estados, pantalla por bloques, aviso si hay texto sin guardar y observaciones del certificado tomadas de «Trabajo realizado». 733 pruebas: 731 aprobadas y 2 omitidas. Revisada en Edge con datos ficticios y **auditada** (25/12/2026, por otra sesión: sin fallas críticas ni altas; 1 media y 6 bajas, corregidas salvo una que se dejó a propósito: sin licencia, el bloque para cargarla queda cerrado con una etiqueta). Probada por el usuario e integrada en `main` (PR #5).
 - *Antecedente* (24/12/2026): versión `0.8.0`, simplificación de precintos, certificados y órdenes, en la rama `simplificacion-precintos-certificados-ordenes` (sale de `19dba2f`). 717 pruebas: 715 aprobadas y 2 omitidas. Probada a mano por el usuario en esta copia y **auditada** (24/12/2026: sin fallas críticas ni altas; hallazgos corregidos salvo los que son decisión del usuario, ver `docs/decisiones.md`). **Falta:** integrar en `main` y llevarla a la notebook del taller (§3.11). **P2 sigue pendiente.**
 - *Antecedente (19/11/2026):* versión `0.7.0`, **Certificados de precintado** (migración `0007`), **ya integrada en `main`** y publicada en `origin/main` (`085bb9c`, §3.9). Se desarrolló en la rama `certificados-precintado`, que hoy coincide con `main`. Última verificación: **786 pruebas aprobadas y 1 omitida** (23/12/2026). **Falta:** verificación manual en navegador y del PDF impreso, y llevarla a la notebook del taller (allí la `0007` no está aplicada; §3.11).
@@ -1053,7 +1053,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 
 ---
 
-## Apéndice A — Inventario de pruebas (739 pruebas: 737 aprobadas y 2 omitidas; 25/12/2026)
+## Apéndice A — Inventario de pruebas (741 pruebas: 739 aprobadas y 2 omitidas; 25/12/2026)
 
 *Antecedentes:* el 24/12/2026, en `0.8.0`, 717 (715 aprobadas, 2 omitidas); el 23/12/2026, en `0.7.0`, 787 (786 aprobadas, 1 omitida); el 17/11/2026 eran 393 (392 aprobadas, 1 omitida); el 19/11/2026, en `0.6.0`, 754 (753 aprobadas, 1 omitida). Los números por archivo salen de la corrida del 25/12/2026 (34 archivos).
 
@@ -1091,7 +1091,7 @@ El usuario pidió explícitamente, y debe seguir respetándose:
 | `tests/test_telefonos.py` | 14 | Normalización de teléfonos (WhatsApp) |
 | `tests/test_actualizador.py` | 11 | Actualizador: notebook simulada (código `0.7.0` real, datos ficticios, repositorio local como GitHub): primera vez, sin novedades, programa abierto, sin conexión, archivos modificados, fallas, vuelta atrás |
 | `tests/test_orden_simple.py` | 15 | Orden más simple: cuatro estados, estados viejos agrupados sin reescribirse, pantalla por bloques, permisos, confirmaciones, texto del certificado |
-| `tests/test_cobranzas.py` | 6 | Cobranzas: días desde que se terminó, orden de la lista, trabajo mostrado, total por cliente, pantalla |
+| `tests/test_cobranzas.py` | 8 | Cobranzas: días desde que se terminó, orden de la lista, trabajo mostrado, total por cliente, pantalla |
 | `tests/test_js_navegador.py` | 1 | `app.js` real en Edge sin ventana, con la CSP de SERMAR: confirmaciones en formulario y botón, y aviso de cambios sin guardar. Se omite si no hay Edge |
 
 Las pruebas de la recepción **nunca** usan `data\`, los puertos 8000/8001 ni el Tailscale real (`tests/ayudantes/tailscale_falso.py`, `tests/ayudantes/supervisor_prueba.py`, `conftest.sin_tailscale_real`).

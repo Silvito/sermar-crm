@@ -55,7 +55,7 @@ Cada regla indica dónde se garantiza: **BD** = restricción de la base de datos
 - Presupuesto: `final` | `final_discriminado` | `neto_mas_iva`. Descuento y bonificación antes del IVA; se validan al enviar/aprobar.
 - **Revisar el criterio fiscal con el contador.** No hay facturación electrónica.
 - Pagos: monto > 0, no supera el saldo, «saldo» debe cancelarlo exacto, anulación con motivo (solo administrador).
-- Cobranzas (`0.10.0`): los días de deuda se cuentan desde que se terminó la orden (`fecha_fin`); si está abierta, figura «orden abierta» y no cuenta días; una terminada sin fecha dice «sin fecha» (no se inventa). Orden: terminadas de la más vieja a la más nueva, después las abiertas. El trabajo es lo escrito en «Trabajo realizado»; si no, los renglones; si no, el tipo. Las canceladas no se deben (`pagos.pendientes`).
+- Cobranzas (`0.10.0`): los días de deuda se cuentan desde que se terminó la orden (`fecha_fin`); si está abierta, figura «orden abierta» y no cuenta días; una terminada sin fecha dice «sin fecha» (no se inventa). Al reabrir una orden terminada se conserva la primera fecha, y vuelve a valer cuando se termina de nuevo; si estaba cancelada, la fecha se borra. Orden: terminadas de la más vieja a la más nueva, después las abiertas. El trabajo es lo escrito en «Trabajo realizado»; si no, los renglones; si no, el tipo. Las canceladas no se deben (`pagos.pendientes`).
 
 ## Inventario
 - `stock = suma de movimientos` (hay control visible). UPDATE condicional: el stock no queda negativo ni con consumo simultáneo (prueba con hilos).

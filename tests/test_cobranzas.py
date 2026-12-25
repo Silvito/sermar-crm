@@ -95,3 +95,27 @@ def test_casos_raros_de_fecha_y_trabajo(client, admin, db):
     assert [f["dias"] for f in filas] == [1, 0, None, None] and filas[0]["trabajo"] == "Reparación" and futura.cerrada
     hacer_login(client)
     assert "sin fecha" in client.get("/cobranzas").text
+
+
+def test_reabrir_conserva_la_primera_fecha_de_terminado(client, admin, db):
+    o = crear(db, admin, "Vieja", hace=60)
+    primera = o.fecha_fin
+    ordenes.cambiar_estado(db, o, "en_reparacion", admin)
+    db.commit()
+    assert not o.cerrada and o.cerrada_en is None and pagos.pendientes(db)[0]["dias"] is None      # abierta: sin días
+    hacer_login(client)
+    assert f"reabierta; se había terminado el {primera:%d/%m/%Y}" in client.get(f"/ordenes/{o.id}").text
+    ordenes.cambiar_estado(db, o, "entregado", admin)
+    db.commit()
+    assert o.fecha_fin == primera and o.cerrada_en.date() == HOY and pagos.pendientes(db)[0]["dias"] == 60
+    assert f"cierre {primera:%d/%m/%Y}" in client.get(f"/ordenes/{o.id}").text
+
+
+def test_la_fecha_de_una_cancelacion_no_cuenta_como_terminado(db, admin):
+    o = crear(db, admin, "Cancelada")
+    ordenes.cambiar_estado(db, o, "cancelado", admin)
+    o.fecha_fin = HOY - timedelta(days=30)
+    ordenes.cambiar_estado(db, o, "ingresado", admin)
+    assert o.fecha_fin is None
+    ordenes.cambiar_estado(db, o, "entregado", admin)
+    assert o.fecha_fin == HOY and pagos.pendientes(db)[0]["dias"] == 0
