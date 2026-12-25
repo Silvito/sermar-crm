@@ -10,7 +10,8 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 ## Estado actual (actualizado el 25/12/2026)
 
 - **Última versión:** `0.10.0`, en la rama `cobranzas-detalle` (sale de `main`, `73d92d7`; comprobar si ya se integró con `git log main`).
-  Cobranzas muestra el trabajo y los días de deuda. Sin migración nueva. **Pruebas: 739 aprobadas y 2 omitidas** (741; 25/12/2026, sin Tailscale).
+  Cobranzas muestra el trabajo y los días de deuda. Sin migración nueva. **Pruebas: 742 aprobadas y ninguna omitida** (25/12/2026).
+  Las dos que se omitían (lista local de datos reales y Tailscale oficial) ahora corren siempre; si están la lista o Tailscale, los comprueban además.
 - **Versión en `main`:** `0.9.0` (PR #5, 25/12/2026).
   Orden de trabajo más simple: cuatro estados (Ingresado, En reparación, Listo para entregar, Terminado), pantalla por bloques y observaciones del certificado
   tomadas de «Trabajo realizado». Sin migración nueva. **Pruebas: 731 aprobadas y 2 omitidas** (733; 25/12/2026, sin Tailscale).

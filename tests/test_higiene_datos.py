@@ -248,18 +248,34 @@ def test_las_reglas_detectan_datos_con_forma_real():
     assert not _ANTIGUA.search("sha256") and _NUMERO_LARGO.search('id_reloj="48153"')
 
 
-def test_lista_local_de_datos_reales_no_aparece():
-    ruta = os.environ.get("SERMAR_HIGIENE_LISTA")
-    if not ruta:
-        pytest.skip("Sin SERMAR_HIGIENE_LISTA: no se contrasta contra una lista local de datos reales")
-    lista = Path(ruta).expanduser().resolve()
+def revisar_lista(ruta: Path) -> list[str]:
+    """Renglones publicables donde aparece algún valor de esa lista (que tiene que estar fuera del repositorio)."""
+    lista = ruta.expanduser().resolve()
     assert RAIZ not in lista.parents, "La lista de datos reales debe estar FUERA del repositorio"
     valores = [linea.split("#", 1)[0] for linea in lista.read_text(encoding="utf-8").splitlines()]
     assert any(len(_normalizar(v)) >= 4 for v in valores), "La lista local está vacía"
     problemas = []
     for p in _textos_publicables() + [x for x in _publicables() if x.suffix.lower() in WORD]:
-        problemas += valores_conocidos(valores, _lineas(p), str(p.relative_to(RAIZ)))
-    assert not problemas, "Aparecen datos de la lista local: " + "; ".join(problemas)
+        problemas += valores_conocidos(valores, _lineas(p), p.relative_to(RAIZ).as_posix())
+    return problemas
+
+
+def test_lista_local_de_datos_reales_no_aparece(tmp_path):
+    """La revisión completa, siempre, con listas inventadas; y además con la lista real si está configurada."""
+    lista = tmp_path / "lista.txt"
+    lista.write_text("# comentario: Comodoro Rivadavia\nTitular Inexistente Qwxzk\n", encoding="utf-8")
+    assert revisar_lista(lista) == []
+    lista.write_text("COMODORO  rivadavia   # está en la documentación\n", encoding="utf-8")
+    hallados = revisar_lista(lista)
+    assert any(h.startswith("CLAUDE.md:") for h in hallados) and not any("omodoro" in h for h in hallados)
+    lista.write_text("# solo comentarios\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="vacía"):
+        revisar_lista(lista)
+    with pytest.raises(AssertionError, match="FUERA"):
+        revisar_lista(RAIZ / "lista.txt")
+    if real := os.environ.get("SERMAR_HIGIENE_LISTA"):
+        problemas = revisar_lista(Path(real))
+        assert not problemas, "Aparecen datos de la lista local: " + "; ".join(problemas)
 
 
 def cuit_y_telefonos(rutas: list[Path], raiz: Path) -> list[str]:

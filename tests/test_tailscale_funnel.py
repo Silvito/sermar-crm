@@ -245,13 +245,44 @@ def test_programa_firmado_por_otro_se_rechaza(monkeypatch):
     assert problemas and "Python Software Foundation" in problemas[0]
 
 
+def _en_ubicacion_confiable(monkeypatch, ruta: Path) -> Path:
+    monkeypatch.setattr(tailscale, "ubicaciones_confiables", lambda: [ruta])
+    monkeypatch.setattr(tailscale, "_CACHE_FIRMAS", {})
+    return ruta
+
+
 @solo_windows
-def test_programa_oficial_instalado_se_acepta():
-    """Solo LEE la firma digital del archivo (Windows); no ejecuta Tailscale."""
-    candidatos = [p for p in tailscale.ubicaciones_confiables() if p.is_file()]
-    if not candidatos:
-        pytest.skip("Tailscale no está instalado en esta PC")
-    assert tailscale.verificar_programa(candidatos[0]) == []
+def test_programa_oficial_se_acepta(monkeypatch, tmp_path):
+    """Con la respuesta de Windows simulada para la firma oficial. Si Tailscale está instalado en la PC, se comprueba
+    además el archivo real: solo se LEE su firma, no se ejecuta."""
+    for real in [p for p in tailscale.ubicaciones_confiables() if p.is_file()]:
+        assert tailscale.verificar_programa(real) == []
+    exe = _en_ubicacion_confiable(monkeypatch, tmp_path / "tailscale.exe")
+    exe.write_bytes(b"MZ")
+
+    def windows_dice(estado, sujeto):
+        salida = json.dumps({"estado": estado, "sujeto": sujeto}).encode()
+        monkeypatch.setattr(tailscale, "_CACHE_FIRMAS", {})
+        monkeypatch.setattr(tailscale.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, salida, b""))
+        return tailscale.verificar_programa(exe)
+
+    oficial = "CN=Tailscale Inc., O=Tailscale Inc., L=Toronto, S=Ontario, C=CA"
+    assert windows_dice("Valid", oficial) == []
+    assert windows_dice("Valid", 'CN=x, O="Tailscale Inc.", C=CA') == []
+    assert "no es válida" in windows_dice("HashMismatch", oficial)[0]                    # el nombre solo no alcanza
+    assert "firmado por" in windows_dice("Valid", "CN=Tailscale Inc., O=Otra Empresa, C=CA")[0]
+    assert windows_dice("Valid", None)
+
+
+@solo_windows
+def test_programa_alterado_se_rechaza(monkeypatch, tmp_path):
+    """Un programa firmado al que le cambiaron el contenido: la firma la revisa Windows de verdad."""
+    exe = _en_ubicacion_confiable(monkeypatch, tmp_path / "tailscale.exe")
+    contenido = bytearray(Path(getattr(sys, "_base_executable", sys.executable)).read_bytes())
+    contenido[len(contenido) // 2] ^= 0xFF
+    exe.write_bytes(contenido)
+    problemas = tailscale.verificar_programa(exe)
+    assert problemas and "no es válida" in problemas[0], problemas
 
 
 def test_2_tailscale_ausente(monkeypatch, tmp_path):
