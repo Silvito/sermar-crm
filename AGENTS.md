@@ -9,8 +9,10 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 
 ## Estado actual (actualizado el 25/12/2026)
 
-- **Última versión:** `0.10.0`, en la rama `cobranzas-detalle` (sale de `main`, `73d92d7`; comprobar si ya se integró con `git log main`).
-  Cobranzas muestra el trabajo y los días de deuda. Sin migración nueva. **Pruebas: 742 aprobadas y ninguna omitida** (25/12/2026).
+- **Última versión:** `0.11.0`, en la rama `cobranzas-detalle` (sale de `main`, `73d92d7`; comprobar si ya se integró con `git log main`).
+  Logo de SERMAR y colores de la marca en pantallas, hojas imprimibles, presupuestos y certificado PDF (originales en `logo\`, versiones usadas en
+  `app/static/img/`). Rojo = marca y seleccionado; gris oscuro = botones; el borde rojo en un botón significa borrar o anular. No agregar botones rojos comunes.
+  Incluye la `0.10.0`: Cobranzas muestra el trabajo y los días de deuda. Sin migración nueva. **Pruebas: 751 aprobadas y ninguna omitida** (25/12/2026).
   Las dos que se omitían (lista local de datos reales y Tailscale oficial) ahora corren siempre; si están la lista o Tailscale, los comprueban además.
 - **Versión en `main`:** `0.9.0` (PR #5, 25/12/2026).
   Orden de trabajo más simple: cuatro estados (Ingresado, En reparación, Listo para entregar, Terminado), pantalla por bloques y observaciones del certificado
@@ -101,8 +103,8 @@ Son **dos procesos independientes**:
   (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta llevarla a la notebook
   (`docs/actualizar_notebook.md`).
 - **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
-- **Orden más simple (`0.9.0`): COMPLETADA**, auditada, probada por el usuario e integrada en `main`. **Cobranzas con detalle (`0.10.0`):
-  IMPLEMENTADA** en su rama; falta que el usuario la pruebe. Son parte de las 9 propuestas del 25/12/2026 (informe, §7.2); las demás esperan su decisión.
+- **Orden más simple (`0.9.0`): COMPLETADA**, auditada, probada por el usuario e integrada en `main`. **Cobranzas con detalle (`0.10.0`) y
+  logo y colores (`0.11.0`): IMPLEMENTADAS** en la rama `cobranzas-detalle`; falta que el usuario pruebe la `0.11.0`. Son parte de las 9 propuestas del 25/12/2026 (informe, §7.2); las demás esperan su decisión.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.
 

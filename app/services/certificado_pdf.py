@@ -2,7 +2,8 @@
 
 Generador propio y mínimo (sin dependencias externas): usa las fuentes estándar del PDF (Helvetica) con
 codificación WinAnsi (cp1252), que cubre todo el español: tildes, ñ, ü, ¿, ¡, «º», «ª», «°», comillas tipográficas,
-guiones largos, «€». El contenido se escribe sin comprimir: el PDF es chico (≈ 4 KB).
+guiones largos, «€». El contenido se escribe sin comprimir;
+con el logo (un JPEG incrustado tal cual) el PDF pesa unos 100 KB.
 
 No valida ni rechaza nada (0.8.0): siempre sale un PDF.
   - Un dato vacío se imprime como «—»; un dato del taller que falta, en blanco.
@@ -28,10 +29,13 @@ digital, en cambio, los exige todos (`datos_taller`). Los mensajes de error nomb
 from __future__ import annotations
 
 import json
+import struct
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 
-from app.core.config import get_rutas
+from app.core.config import BASE_DIR, get_rutas
 from app.core.errores import ErrorValidacion
 
 # ---- Textos fijos del modelo acordado (no inventar ni modificar) ----
@@ -117,6 +121,11 @@ def faltantes_taller() -> list[str]:
     taller = _taller_disponible()
     return [descripcion for clave, descripcion in CAMPOS_TALLER.items() if not getattr(taller, clave)]
 
+
+LOGO = BASE_DIR / "app" / "static" / "img" / "logo-completo.jpg"
+NOMBRE_EN_LOGO = "SERMAR"          # si el taller se llama así, el logo ya lo dice y no se repite
+ALTO_LOGO = 88.0
+ALTO_LOGO_CHICO = 50.0             # con observaciones muy largas: deja a los datos el mismo lugar que sin logo
 
 ANCHO, ALTO = 595.28, 841.89      # A4 en puntos
 MARGEN = 56.0
@@ -237,6 +246,25 @@ def _ajustar(texto: str, tam: float, ancho_max: float, negrita: bool = False, mi
     return texto, tam
 
 
+@lru_cache(maxsize=4)
+def _leer_logo(archivo: Path) -> tuple[bytes, int, int] | None:
+    """(JPEG, ancho, alto) o None si falta o no es un JPEG a color: el certificado sale igual, con el nombre escrito."""
+    try:
+        datos = archivo.read_bytes()
+        if datos[:2] != b"\xff\xd8":
+            return None
+        i = 2
+        while datos[i] == 0xFF:
+            marca, largo = datos[i + 1], struct.unpack(">H", datos[i + 2:i + 4])[0]
+            if marca in (0xC0, 0xC2):                                  # encabezado con las medidas
+                alto, ancho, canales = struct.unpack(">HHB", datos[i + 5:i + 10])
+                return (datos, ancho, alto) if canales == 3 and ancho and alto else None
+            i += 2 + largo
+    except (OSError, IndexError, struct.error):
+        pass
+    return None
+
+
 class _Lienzo:
     def __init__(self) -> None:
         self.ops: list[bytes] = []
@@ -256,21 +284,29 @@ class _Lienzo:
         guion = b"[3 3] 0 d " if punteado else b"[] 0 d "
         self.ops.append(guion + b"%.2f w %.2f %.2f %.2f %.2f re S [] 0 d" % (grosor, x, y, w, h))
 
+    def logo(self, x: float, y: float, w: float, h: float) -> None:
+        self.ops.append(b"q %.2f 0 0 %.2f %.2f %.2f cm /Logo Do Q" % (w, h, x, y))
+
     def gris(self, nivel: float) -> None:
         self.ops.append(b"%.2f g" % nivel)
 
 
-def _armar_pdf(contenido: bytes, titulo: str) -> bytes:
+def _armar_pdf(contenido: bytes, titulo: str, logo: tuple[bytes, int, int] | None = None) -> bytes:
+    recurso_logo = b" /XObject << /Logo 8 0 R >>" if logo else b""
     objetos = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> "
-        b"/Contents 6 0 R >>" % (ANCHO, ALTO),
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>%s >> "
+        b"/Contents 6 0 R >>" % (ANCHO, ALTO, recurso_logo),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
         b"<< /Length %d >>\nstream\n" % len(contenido) + contenido + b"\nendstream",
         b"<< /Title (" + _cp1252(titulo) + b") /Producer (SERMAR) >>",
     ]
+    if logo:
+        jpeg, ancho, alto = logo
+        objetos.append(b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 "
+                       b"/Filter /DCTDecode /Length %d >>\nstream\n" % (ancho, alto, len(jpeg)) + jpeg + b"\nendstream")
     salida = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     posiciones = []
     for n, obj in enumerate(objetos, 1):
@@ -280,14 +316,23 @@ def _armar_pdf(contenido: bytes, titulo: str) -> bytes:
     salida += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objetos) + 1)
     for pos in posiciones:
         salida += b"%010d 00000 n \n" % pos
-    salida += (b"trailer\n<< /Size %d /Root 1 0 R /Info %d 0 R >>\nstartxref\n%d\n%%%%EOF\n"
-               % (len(objetos) + 1, len(objetos), inicio_xref))
+    salida += (b"trailer\n<< /Size %d /Root 1 0 R /Info 7 0 R >>\nstartxref\n%d\n%%%%EOF\n"
+               % (len(objetos) + 1, inicio_xref))
     return bytes(salida)
 
 
 def generar(datos: dict) -> bytes:
     """datos: numero, fecha (texto), vehiculo_marca, dominio, reloj_numero, reloj_marca, titular, licencia, precinto,
     observaciones. Nada es obligatorio: los vacíos se imprimen como raya para completarlos a mano si hiciera falta."""
+    logo = _leer_logo(LOGO)
+    contenido, tam_obs, cortado = _componer(datos, logo, ALTO_LOGO)
+    if logo and (cortado or tam_obs < 9):                    # antes de cortar o achicar mucho el texto, se achica el logo
+        contenido, _, _ = _componer(datos, logo, ALTO_LOGO_CHICO)
+    return _armar_pdf(contenido, f"CERTIFICADO {datos.get('numero', '')}", logo)
+
+
+def _componer(datos: dict, logo: tuple[bytes, int, int] | None, alto_logo: float) -> tuple[bytes, float, bool]:
+    """-> (contenido de la página, tamaño de letra de las observaciones, si hubo que cortarlas)."""
     taller = _taller_disponible()
 
     def v(clave: str) -> str:
@@ -296,9 +341,21 @@ def generar(datos: dict) -> bytes:
 
     c = _Lienzo()
     izq, der = MARGEN, ANCHO - MARGEN
-    y = ALTO - 70
-    c.centrado(y, taller.nombre.upper(), 30, True)
-    y -= 20
+    if logo:
+        con_nombre = taller.nombre.upper() not in ("", NOMBRE_EN_LOGO)
+        if con_nombre and alto_logo == ALTO_LOGO_CHICO:
+            alto_logo -= 16
+        ancho_logo = alto_logo * logo[1] / logo[2]
+        y = ALTO - 24 - alto_logo
+        c.logo((ANCHO - ancho_logo) / 2, y, ancho_logo, alto_logo)
+        if con_nombre:
+            y -= 16
+            c.centrado(y, taller.nombre.upper(), 15, True)
+        y -= 16
+    else:
+        y = ALTO - 70
+        c.centrado(y, taller.nombre.upper(), 30, True)
+        y -= 20
     c.centrado(y, taller.subtitulo.upper(), 12, True)
     y -= 14
     c.linea(izq + 120, y, der - 120, y, 1.2)
@@ -363,8 +420,10 @@ def generar(datos: dict) -> bytes:
         lineas_obs = partir_lineas(texto_obs, tam_obs, der - izq - 14)
         alto_obs = 22 + interlineado * max(2, len(lineas_obs))
         if alto_obs <= alto_max:
+            cortado = False
             break
     else:
+        cortado = True
         lineas_obs = _cortar(lineas_obs, int((alto_max - 22) // interlineado), tam_obs, der - izq - 14)
         alto_obs = 22 + interlineado * len(lineas_obs)
     y -= alto_obs + 10
@@ -396,4 +455,4 @@ def generar(datos: dict) -> bytes:
     y -= 13
     c.centrado(y, LEYENDA_SELLO, 9, True)
 
-    return _armar_pdf(b"\n".join(c.ops), numero)
+    return b"\n".join(c.ops), tam_obs, cortado

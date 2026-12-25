@@ -15,6 +15,14 @@
 | 11 | Backup local + externo configurable | `app/services/backup.py` |
 | 12 | Excel: original intacto, copia de trabajo | Etapa 3 |
 
+## Logo y colores (25/12/2026, versión 0.11.0)
+| Tema | Decisión | Estado |
+|---|---|---|
+| Dónde va el logo | Pantallas, certificado PDF, hojas imprimibles y presupuestos | **Usuario** |
+| Cuál | El de color (logo 1): tiene más resolución y da la paleta. El negro (logo 2) queda guardado sin usar | Agente (el usuario dejó elegir) |
+| Colores | Rojo, gris y dorado del logo. Botones en gris oscuro: el rojo en un botón queda para borrar o anular | Agente |
+| Certificado | El logo reemplaza al nombre escrito si el taller se llama «SERMAR»; con otro nombre salen los dos. Con observaciones largas el logo se achica; si falta la imagen, sale el nombre como antes. Los textos fijos no cambian | Agente |
+
 ## Cobranzas con más detalle (25/12/2026, versión 0.10.0)
 | Tema | Decisión | Estado |
 |---|---|---|

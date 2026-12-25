@@ -3,7 +3,7 @@
 {% block cuerpo %}
 <div class="hoja">
   <p class="no-imprimir"><button type="button" class="boton" data-imprimir>Imprimir</button> <a class="boton sec" href="/ordenes/{{ o.id }}">Volver</a></p>
-  <div class="cabecera"><div><h1>{{ APP_NOMBRE }}</h1><div>Taller de taxímetros y electricidad automotriz · Comodoro Rivadavia</div></div>
+  <div class="cabecera"><div><img class="logo-hoja" src="/static/img/logo-completo.jpg" alt="{{ APP_NOMBRE }}" width="862" height="611"><div>Taller de taxímetros y electricidad automotriz</div></div>
     <div style="text-align:right"><strong>Orden de trabajo {{ o.numero }}</strong><div>Ingreso: {{ o.fecha_ingreso|fecha }}</div><div>{{ o.tipo_legible }}</div></div></div>
   <p><strong>Cliente:</strong> {{ o.entidad.nombre_completo }}{% if o.entidad.telefono %} · Tel. {{ o.entidad.telefono }}{% endif %}</p>
   <p>{% if o.licencia %}<strong>Licencia:</strong> {{ o.licencia.numero }} · {% endif %}{% if o.vehiculo %}<strong>Vehículo:</strong> {{ o.vehiculo.patente or '' }} {{ o.vehiculo.marca or '' }} · {% endif %}{% if o.equipo %}<strong>Taxímetro (ID_RELOJ):</strong> {{ o.equipo.id_reloj }} {{ o.equipo.marca or '' }}{% endif %}{% if precinto %} · <strong>Precinto:</strong> {{ precinto.numero }}{% endif %}</p>
