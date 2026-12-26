@@ -248,10 +248,10 @@ def _ajustar(texto: str, tam: float, ancho_max: float, negrita: bool = False, mi
 
 @lru_cache(maxsize=4)
 def _leer_logo(archivo: Path) -> tuple[bytes, int, int] | None:
-    """(JPEG, ancho, alto) o None si falta o no es un JPEG a color: el certificado sale igual, con el nombre escrito."""
+    """(JPEG, ancho, alto) o None si falta, está cortado o no es un JPEG a color: el certificado sale igual, con el nombre escrito."""
     try:
         datos = archivo.read_bytes()
-        if datos[:2] != b"\xff\xd8":
+        if datos[:2] != b"\xff\xd8" or datos[-2:] != b"\xff\xd9":      # comienzo y final de un JPEG entero
             return None
         i = 2
         while datos[i] == 0xFF:
@@ -326,7 +326,7 @@ def generar(datos: dict) -> bytes:
     observaciones. Nada es obligatorio: los vacíos se imprimen como raya para completarlos a mano si hiciera falta."""
     logo = _leer_logo(LOGO)
     contenido, tam_obs, cortado = _componer(datos, logo, ALTO_LOGO)
-    if logo and (cortado or tam_obs < 9):                    # antes de cortar o achicar mucho el texto, se achica el logo
+    if logo and (cortado or tam_obs < TAMANIOS_OBSERVACIONES[0]):        # antes que el texto, se achica el logo
         contenido, _, _ = _componer(datos, logo, ALTO_LOGO_CHICO)
     return _armar_pdf(contenido, f"CERTIFICADO {datos.get('numero', '')}", logo)
 

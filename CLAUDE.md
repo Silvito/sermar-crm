@@ -12,7 +12,7 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 - **Última versión:** `0.11.0`, en la rama `cobranzas-detalle` (sale de `main`, `73d92d7`; comprobar si ya se integró con `git log main`).
   Logo de SERMAR y colores de la marca en pantallas, hojas imprimibles, presupuestos y certificado PDF (originales en `logo\`, versiones usadas en
   `app/static/img/`). Rojo = marca y seleccionado; gris oscuro = botones; el borde rojo en un botón significa borrar o anular. No agregar botones rojos comunes.
-  Incluye la `0.10.0`: Cobranzas muestra el trabajo y los días de deuda. Sin migración nueva. **Pruebas: 751 aprobadas y ninguna omitida** (25/12/2026).
+  Incluye la `0.10.0`: Cobranzas muestra el trabajo y los días de deuda. Sin migración nueva. **Pruebas: 762 aprobadas y ninguna omitida** (25/12/2026).
   Las dos que se omitían (lista local de datos reales y Tailscale oficial) ahora corren siempre; si están la lista o Tailscale, los comprueban además.
 - **Versión en `main`:** `0.9.0` (PR #5, 25/12/2026).
   Orden de trabajo más simple: cuatro estados (Ingresado, En reparación, Listo para entregar, Terminado), pantalla por bloques y observaciones del certificado
@@ -169,7 +169,7 @@ stop_recepcion.bat                                      :: pide el cierre de la 
 
 ## Lo que las pruebas NO cubren
 
-JavaScript/HTMX en navegador (salvo las confirmaciones y el aviso de cambios sin guardar, que `tests/test_js_navegador.py` prueba en Edge), apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
+JavaScript/HTMX en navegador (salvo las confirmaciones, el aviso de cambios sin guardar y el ancho de Cobranzas, que `tests/test_js_navegador.py` prueba en Edge), apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
 instalación de la notebook del taller (el actualizador se prueba sobre una simulada), **Tailscale real** (las pruebas usan un Tailscale simulado), el QR impreso
 escaneado desde un celular con datos móviles y el reinicio de Windows con la recepción abierta. **Eso hay que verificarlo
 a mano** (informe §3.8).

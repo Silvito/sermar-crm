@@ -3,8 +3,10 @@ import re
 import zlib
 
 import pytest
+from fastapi.testclient import TestClient
 
-from app.core.config import APP_VERSION, BASE_DIR
+from app.core.config import APP_VERSION, BASE_DIR, cargar_settings, guardar_settings
+from app.main import crear_app_publica
 from app.services import certificado_pdf as cp, entidades, ordenes, presupuestos
 from tests.conftest import hacer_login
 from tests.test_certificado_orden import paginas_validas, textos
@@ -34,6 +36,36 @@ def test_logo_en_pantallas_y_hojas(client, admin, db):
         assert logos(client.get(url).text) == ["/static/img/logo-completo.jpg"], url
 
 
+def test_logo_en_el_formulario_del_qr_el_cartel_y_la_pestania(client, admin):
+    with TestClient(crear_app_publica()) as publica:
+        html = publica.get("/recepcion").text
+        assert logos(html) == ["/static/img/logo.png"] and publica.get("/static/img/logo.png").status_code == 200
+    assert '<link rel="icon" type="image/png" href="/static/img/icono.png">' in html
+    guardar_settings({**cargar_settings(), "recepcion_hostname": "sermar-prueba.tailzz0000.ts.net"})
+    hacer_login(client)
+    html = client.get("/recepciones/cartel").text
+    assert "/static/img/logo-completo.jpg" in logos(html) and 'rel="icon"' in html
+
+
+def test_los_botones_que_borran_se_distinguen(client, admin, db):
+    c = entidades.crear(db, {"nombre": "Prueba", "apellido": "Ficticia"})
+    o = ordenes.crear(db, {"entidad_id": c.id, "tipo": "reparacion"}, admin)
+    p = presupuestos.crear(db, {"entidad_id": c.id}, admin)
+    renglon = {"tipo": "mano_obra", "descripcion": "Prueba", "precio": "10"}
+    ordenes.agregar_item(db, o, renglon, admin)
+    presupuestos.agregar_item(db, p, renglon, admin)
+    db.commit()
+    hacer_login(client)
+    orden, presupuesto = client.get(f"/ordenes/{o.id}").text, client.get(f"/presupuestos/{p.id}").text
+    for html, textos_boton in ((orden, ("Quitar", "Cancelar orden", "Eliminar orden")),
+                               (presupuesto, ("Quitar", "Eliminar presupuesto"))):
+        for texto in textos_boton:
+            assert re.search(rf'class="boton peligro[^"]*"[^>]*>{texto}<', html), texto
+    assert re.search(r"\.boton\.peligro\{[^}]*border-color:var\(--error\)", CSS)
+    pasos = re.search(r'<div class="pasos".*?</div>', orden, re.S)[0]          # solo el estado actual va relleno
+    assert pasos.count('class="actual"') == 1 and set(re.findall(r'<button class="([^"]+)"', pasos)) == {"boton sec"}
+
+
 def _logo_del_pdf(pdf: bytes) -> float | None:
     """Alto con el que se imprime el logo (None si no está)."""
     m = re.search(rb"q [\d.]+ 0 0 ([\d.]+) [\d.]+ [\d.]+ cm /Logo Do Q", pdf)
@@ -50,16 +82,27 @@ def test_certificado_lleva_el_logo_entero(sistema):
     assert all(pdf[int(p):].startswith(b"%d 0 obj" % n) for n, p in enumerate(posiciones, 1))
 
 
-def test_con_observaciones_largas_se_achica_el_logo_y_no_el_lugar(sistema, monkeypatch):
-    largo = {**DATOS, "observaciones": " ".join(f"palabra{n}" for n in range(190))}
-    con_logo = cp.generar(largo)
-    assert _logo_del_pdf(con_logo) < cp.ALTO_LOGO
+@pytest.mark.parametrize("palabras", [5, 25, 36, 60, 190, 900])
+def test_las_observaciones_salen_igual_que_sin_logo(sistema, monkeypatch, palabras):
+    """Mismo texto y mismo tamaño de letra: si hace falta lugar, lo que se achica es el logo."""
+    datos = {**DATOS, "observaciones": " ".join(f"palabra{n}" for n in range(palabras))}
+    con_logo = cp.generar(datos)
     monkeypatch.setattr(cp, "LOGO", IMG / "no-existe.jpg")
-    obs = lambda pdf: [t for t in textos(pdf) if t.startswith("PALABRA")]      # noqa: E731
-    assert obs(con_logo) == obs(cp.generar(largo))                             # mismo texto que sin logo
+    obs = lambda pdf: re.findall(rb"/F1 ([\d.]+) Tf [\d.]+ [\d.]+ Td \((PALABRA.*?)\) Tj", pdf)      # noqa: E731
+    assert obs(con_logo) and obs(con_logo) == obs(cp.generar(datos))
+    if palabras == 5:                                                          # lo habitual: logo grande
+        assert _logo_del_pdf(con_logo) == cp.ALTO_LOGO
 
 
-@pytest.mark.parametrize("contenido", [None, b"", b"no es una imagen", b"\xff\xd8\xff", b"\x89PNG" + zlib.compress(b"x")])
+JPEG = (IMG / "logo-completo.jpg").read_bytes()
+_SOF = JPEG.index(b"\xff\xc0") if b"\xff\xc0" in JPEG else JPEG.index(b"\xff\xc2")
+CORTADO, EN_CERO = JPEG[:len(JPEG) * 2 // 5], JPEG[:2000] + bytes(len(JPEG) - 2000)
+EN_GRISES = JPEG[:_SOF + 9] + b"\x01" + JPEG[_SOF + 10:]                      # el encabezado dice un solo canal
+
+
+@pytest.mark.parametrize("contenido", [None, b"", b"no es una imagen", b"\xff\xd8\xff", b"\x89PNG" + zlib.compress(b"x"),
+                                       CORTADO, EN_CERO, EN_GRISES],
+                         ids=["falta", "vacia", "texto", "minima", "png", "cortada", "en_cero", "en_grises"])
 def test_sin_logo_el_certificado_sale_con_el_nombre(sistema, tmp_path, monkeypatch, contenido):
     archivo = tmp_path / "logo.jpg"
     if contenido is not None:
@@ -67,6 +110,7 @@ def test_sin_logo_el_certificado_sale_con_el_nombre(sistema, tmp_path, monkeypat
     monkeypatch.setattr(cp, "LOGO", archivo)
     pdf = cp.generar(DATOS)
     assert paginas_validas(pdf) and _logo_del_pdf(pdf) is None and b"/XObject" not in pdf
+    assert textos(pdf)[0] == cp._taller_disponible().nombre.upper()
 
 
 def _luminancia(color: str) -> float:

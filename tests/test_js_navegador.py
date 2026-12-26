@@ -12,6 +12,9 @@ from pathlib import Path
 import pytest
 
 from app.main import CSP
+from app.services import pagos
+from tests.conftest import hacer_login
+from tests.test_cobranzas import crear
 
 JS = Path(__file__).resolve().parents[1] / "app/static/js/app.js"
 EDGE = next((p for v in ("ProgramFiles(x86)", "ProgramFiles")
@@ -58,10 +61,8 @@ var p = document.createElement("pre"); p.id = "RES"; p.textContent = JSON.string
 """
 
 
-def test_confirmaciones_y_cambios_sin_guardar(tmp_path):
-    paginas = {"/": ("text/html", PAGINA.encode()), "/app.js": ("text/javascript", JS.read_bytes()),
-               "/prueba.js": ("text/javascript", PRUEBA.encode())}
-
+def abrir(paginas: dict, carpeta: Path, *opciones) -> dict:
+    """Abre «/» en Edge y devuelve lo que la página dejó (JSON) en el elemento RES."""
     class Servidor(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
             tipo, cuerpo = paginas.get(self.path, ("text/plain", b""))
@@ -79,14 +80,21 @@ def test_confirmaciones_y_cambios_sin_guardar(tmp_path):
         try:
             salida = subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", "--no-first-run",
                                      "--inprivate",          # sin iniciar sesión con la cuenta de Windows
-                                     f"--user-data-dir={tmp_path / 'edge'}", "--dump-dom",
+                                     f"--user-data-dir={carpeta}", "--dump-dom", *opciones,
                                      f"http://127.0.0.1:{srv.server_port}/"], capture_output=True, timeout=120)
         finally:
             srv.shutdown()
     html = salida.stdout.decode("utf-8", "replace")
     res = re.search(r'<pre id="RES">(.*?)</pre>', html, re.S)
     assert res, html[-500:] + salida.stderr.decode("utf-8", "replace")[-500:]
-    r = json.loads(unescape(res[1]))
+    return json.loads(unescape(res[1]))
+
+
+def test_confirmaciones_y_cambios_sin_guardar(tmp_path):
+    paginas = {"/": ("text/html", PAGINA.encode()), "/app.js": ("text/javascript", JS.read_bytes()),
+               "/prueba.js": ("text/javascript", PRUEBA.encode())}
+
+    r = abrir(paginas, tmp_path / "edge")
     assert r["simple"] == r["enlace"] == r["guardar_con_cambios"] == [None, True]       # sin motivo no pregunta
     assert r["formulario_no"] == ["¿Pregunta del formulario?", False]
     assert r["formulario_si"] == ["¿Pregunta del formulario?", True]
@@ -96,3 +104,24 @@ def test_confirmaciones_y_cambios_sin_guardar(tmp_path):
         assert "no guardó" in r[clave][0] and "se pierden" in r[clave][0] and r[clave][1] is sigue, clave
     assert "¿Pregunta del botón?" in r["boton_con_cambios"][0]                          # las dos cosas en un solo aviso
     assert "no van a aparecer ahí" in r["nueva_con_cambios"][0] and r["nueva_con_cambios"][1] is False
+
+
+MEDIR = """
+var c = document.querySelector(".tabla-caja"), p = document.createElement("pre");
+p.id = "RES"; p.textContent = JSON.stringify({ventana: innerWidth, tabla: c.scrollWidth, lugar: c.clientWidth,
+  estilos: getComputedStyle(document.querySelector("td.corrido")).whiteSpace});
+document.body.appendChild(p);
+"""
+
+
+def test_cobranzas_entra_completa_en_una_pantalla_angosta(client, admin, db, tmp_path):
+    for nombre, hace in (("Maximiliano", 64), ("Ana", None)):
+        o = crear(db, admin, nombre, precio="1.250.000", hace=hace, trabajo="Se cambió la fuente de alimentación " * 4)
+        pagos.registrar(db, orden_id=o.id, monto="1.000.000", forma_pago="efectivo", actor=admin)
+    db.commit()
+    hacer_login(client)
+    html = client.get("/cobranzas").text.replace("</body>", '<script src="/medir.js"></script></body>')
+    css = re.search(r'href="(/static/css/app\.css[^"]*)"', html)[1]
+    r = abrir({"/": ("text/html", html.encode()), css: ("text/css", client.get(css).content),
+               "/medir.js": ("text/javascript", MEDIR.encode())}, tmp_path / "edge", "--window-size=1024,700")
+    assert r["estilos"] == "nowrap" and r["ventana"] <= 1024 and r["tabla"] <= r["lugar"], r
