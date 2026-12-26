@@ -3,14 +3,14 @@
 {% block cuerpo %}
 <main class="centro">
   <form method="post" action="/login" class="tarjeta login">
-    <h1>{{ APP_NOMBRE }}</h1>
+    <h1><img src="/static/img/logo.png" alt="{{ APP_NOMBRE }}" width="480" height="266"></h1>
     <p class="sub">{{ APP_SUBTITULO }}</p>
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
     <input type="hidden" name="next" value="{{ next }}">
     <label>Usuario <input name="username" autocomplete="username" autofocus required></label>
     <label>Contraseña <input type="password" name="password" autocomplete="current-password" required></label>
-    <button type="submit">Ingresar</button>
+    <button type="submit" class="boton">Ingresar</button>
   </form>
 </main>
 {% endblock %}

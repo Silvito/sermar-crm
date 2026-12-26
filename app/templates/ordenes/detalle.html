@@ -5,7 +5,7 @@
 {% set sin_datos = not o.licencia_id or (not o.equipo_id and not o.vehiculo_id) %}
 {% set debe = saldo.saldo if saldo.saldo > 0 and o.estado != 'cancelado' else 0 %}
 <div class="encabezado"><div><h1>{{ o.numero }} {{ m.estado_orden(o) }}</h1>
-  <p class="sub">{{ o.tipo_legible }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · cierre {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}{% if o.estado_viejo %} · figuraba como «{{ o.estado_viejo }}»{% endif %}</p></div>
+  <p class="sub">{{ o.tipo_legible }} · ingreso {{ o.fecha_ingreso|fecha }}{% if o.fecha_fin %} · {{ 'cierre' if o.cerrada else 'reabierta; se había terminado el' }} {{ o.fecha_fin|fecha }}{% endif %} · técnico {{ o.tecnico.nombre_completo if o.tecnico else '—' }}{% if o.estado_viejo %} · figuraba como «{{ o.estado_viejo }}»{% endif %}</p></div>
   <div class="acciones"><a class="boton sec" href="/ordenes/{{ o.id }}/certificado">Certificado</a>
     <a class="boton sec" href="/ordenes/{{ o.id }}/imprimir" target="_blank">Vista imprimible</a></div></div>
 <section class="tarjeta"><dl class="ficha">
@@ -20,7 +20,7 @@
 
 <div class="pasos" role="group" aria-label="Estado de la orden">
 {% for e, nombre in estados.items() %}{% if e == o.estado_grupo %}<span class="actual" aria-current="step">{{ nombre }}</span>
-{% elif not o.cerrada or usuario.es_admin %}<form method="post" action="/ordenes/{{ o.id }}/estado" {% if o.cerrada %}data-confirmar="La orden está cerrada. ¿Volver a abrirla como «{{ nombre }}»?"{% elif e == 'entregado' %}data-confirmar="¿Marcar como terminado? La orden se cierra y después solo un administrador puede modificarla. Los pagos se pueden seguir cargando."{% endif %}>{{ m.csrf(request) }}<button class="boton {{ 'sec' if e != 'entregado' or o.cerrada }}" type="submit" name="estado" value="{{ e }}">{{ nombre }}</button></form>
+{% elif not o.cerrada or usuario.es_admin %}<form method="post" action="/ordenes/{{ o.id }}/estado" {% if o.cerrada %}data-confirmar="La orden está cerrada. ¿Volver a abrirla como «{{ nombre }}»?"{% elif e == 'entregado' %}data-confirmar="¿Marcar como terminado? La orden se cierra y después solo un administrador puede modificarla. Los pagos se pueden seguir cargando."{% endif %}>{{ m.csrf(request) }}<button class="boton sec" type="submit" name="estado" value="{{ e }}">{{ nombre }}</button></form>
 {% endif %}{% endfor %}
 {% if o.cerrada %}<span class="sub">Orden cerrada: solo un administrador puede volver a abrirla.</span>{% endif %}</div>
 {% if avisos %}<div class="mensaje aviso"><strong>Antes de terminar, revise:</strong>{% for f in avisos %}<div>{{ f }}</div>{% endfor %}</div>{% endif %}
@@ -66,7 +66,7 @@
   {% if presupuestos_aprobados %}Use <strong>«Cargar un presupuesto aprobado»</strong> acá abajo para traer sus renglones.{% else %}Apruébelo desde el presupuesto y después cárguelo acá.{% endif %}</div>{% endif %}
 <div class="tabla-caja">{% if o.items %}<table><thead><tr><th>Descripción</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>
 {% for i in o.items %}<tr><td>{{ i.descripcion }} <span class="etiqueta">{{ i.tipo|replace('_', ' ') }}</span></td><td class="num">{{ i.cantidad }}</td><td class="num">{{ pesos(i.precio_unitario_centavos) }}</td><td class="num">{{ pesos(i.subtotal_centavos) }}</td>
-<td>{% if not o.cerrada %}<form method="post" action="/ordenes/{{ o.id }}/items/{{ i.id }}/quitar" data-confirmar="¿Quitar este renglón?{{ ' El repuesto vuelve al stock.' if i.tipo == 'producto' }}">{{ m.csrf(request) }}<button class="boton sec chico" type="submit">Quitar</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+<td>{% if not o.cerrada %}<form method="post" action="/ordenes/{{ o.id }}/items/{{ i.id }}/quitar" data-confirmar="¿Quitar este renglón?{{ ' El repuesto vuelve al stock.' if i.tipo == 'producto' }}">{{ m.csrf(request) }}<button class="boton peligro chico" type="submit">Quitar</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
 {% else %}<p class="vacia">La orden todavía no tiene renglones.</p>{% endif %}</div>
 <div class="totales" style="margin-bottom:.75rem"><div class="total"><span>Total</span><span>{{ pesos(o.total_centavos) }}</span></div></div>
 {% if presupuestos_vinculados %}<p class="sub" style="margin-bottom:.75rem">Presupuestado: {% for p in presupuestos_vinculados %}<a href="/presupuestos/{{ p.id }}">{{ p.numero }}</a> {{ pesos(p.total_centavos) }} ({{ p.estado }}){{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}

@@ -15,6 +15,22 @@
 | 11 | Backup local + externo configurable | `app/services/backup.py` |
 | 12 | Excel: original intacto, copia de trabajo | Etapa 3 |
 
+## Logo y colores (25/12/2026, versión 0.11.0)
+| Tema | Decisión | Estado |
+|---|---|---|
+| Dónde va el logo | Pantallas, certificado PDF, hojas imprimibles y presupuestos | **Usuario** |
+| Cuál | El de color (logo 1): tiene más resolución y da la paleta. El negro (logo 2) queda guardado sin usar | Agente (el usuario dejó elegir) |
+| Colores | Rojo, gris y dorado del logo. Botones en gris oscuro: el rojo en un botón queda para borrar, quitar o anular. En la orden solo va relleno el estado actual, con «✓» | Agente |
+| Certificado | El logo reemplaza al nombre escrito si el taller se llama «SERMAR»; con otro nombre salen los dos. Si las observaciones necesitan lugar, se achica el logo y no la letra; si la imagen falta o está dañada, sale el nombre como antes. Los textos fijos no cambian | Agente |
+
+## Cobranzas con más detalle (25/12/2026, versión 0.10.0)
+| Tema | Decisión | Estado |
+|---|---|---|
+| Qué se agrega | El trabajo y los días de deuda, para no tener que abrir la orden | **Usuario** |
+| Desde cuándo se cuenta | Desde que se terminó el trabajo, no desde que ingresó | Agente |
+| Reabrir y volver a terminar | Vale la primera fecha de terminado, aunque se reabra por otra falla: no perder de vista una deuda vieja | **Usuario** |
+| Aviso por WhatsApp | No se hace por ahora | **Usuario** |
+
 ## Orden de trabajo más simple (25/12/2026, versión 0.9.0)
 | Tema | Decisión | Estado |
 |---|---|---|

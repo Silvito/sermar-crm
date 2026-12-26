@@ -292,10 +292,13 @@ def cambiar_estado(db: Session, orden: OrdenTrabajo, nuevo: str, actor: Usuario)
     if orden.cerrada:
         if nuevo in EstadoOrden.CERRADOS or not actor.es_admin:
             raise ErrorValidacion("Una orden cerrada solo puede reabrirla un administrador")
-        orden.cerrada_en, orden.fecha_fin = None, None
+        orden.cerrada_en = None
+        if anterior == EstadoOrden.CANCELADO:
+            orden.fecha_fin = None                        # era la fecha de cancelación, no la de un trabajo terminado
     elif nuevo == EstadoOrden.ENTREGADO:
         recalcular_total(db, orden)                       # importes definitivos
-        orden.fecha_fin, orden.cerrada_en = date.today(), datetime.now()
+        # si se había terminado y se reabrió, vale la primera fecha: la deuda no «rejuvenece» en Cobranzas
+        orden.fecha_fin, orden.cerrada_en = orden.fecha_fin or date.today(), datetime.now()
     elif nuevo == EstadoOrden.CANCELADO:
         if db.scalar(select(Pago.id).where(Pago.orden_id == orden.id, Pago.anulado.is_(False)).limit(1)):
             raise ErrorValidacion("La orden tiene pagos registrados: un administrador debe anularlos (devolución) antes de cancelar.")

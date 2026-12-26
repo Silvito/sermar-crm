@@ -9,10 +9,15 @@ tiene además una **recepción digital por QR**: un formulario público para cel
 
 ## Estado actual (actualizado el 25/12/2026)
 
-- **Última versión:** `0.9.0`, en la rama `orden-mas-simple` (sale de `main`, `673b9db`; comprobar si ya se integró con `git log main`).
+- **Última versión:** `0.11.0`, en la rama `cobranzas-detalle` (sale de `main`, `73d92d7`; comprobar si ya se integró con `git log main`).
+  Logo de SERMAR y colores de la marca en pantallas, hojas imprimibles, presupuestos y certificado PDF (originales en `logo\`, versiones usadas en
+  `app/static/img/`). Rojo = marca y seleccionado; gris oscuro = botones; el borde rojo en un botón significa borrar o anular. No agregar botones rojos comunes.
+  Incluye la `0.10.0`: Cobranzas muestra el trabajo y los días de deuda. Sin migración nueva. **Pruebas: 762 aprobadas y ninguna omitida** (25/12/2026).
+  Las dos que se omitían (lista local de datos reales y Tailscale oficial) ahora corren siempre; si están la lista o Tailscale, los comprueban además.
+- **Versión en `main`:** `0.9.0` (PR #5, 25/12/2026).
   Orden de trabajo más simple: cuatro estados (Ingresado, En reparación, Listo para entregar, Terminado), pantalla por bloques y observaciones del certificado
   tomadas de «Trabajo realizado». Sin migración nueva. **Pruebas: 731 aprobadas y 2 omitidas** (733; 25/12/2026, sin Tailscale).
-- **Versión en `main`:** `0.8.0`, con el actualizador (PR #4, 24/12/2026). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
+- **Antes:** `0.8.0`, con el actualizador (PR #4, 24/12/2026). Simplifica precintos (solo el último, se pueden repetir), órdenes (Reparación,
   Diagnóstico y Nueva instalación; entrega sin exigencias) y certificados (formulario rápido desde la orden). **Retira**
   Tarifadas y Certificados de precintado, conservando sus tablas y filas.
 - **Versión anterior:** `0.7.0`, integrada en `main` y publicada en `origin/main`.
@@ -98,8 +103,8 @@ Son **dos procesos independientes**:
   (24/12/2026: «funciona todo», sin detalle punto por punto). Auditada el mismo día y corregida. Falta llevarla a la notebook
   (`docs/actualizar_notebook.md`).
 - **Integración con hardware de taxímetros:** no existe (ni código ni historial). No encararla sin pedido del usuario.
-- **Orden más simple (`0.9.0`): IMPLEMENTADA** en su rama, con pruebas. Falta que el usuario la pruebe y autorice subirla. Es parte de
-  las 9 propuestas del 25/12/2026 (informe, §7.2); las demás esperan su decisión.
+- **Orden más simple (`0.9.0`): COMPLETADA**, auditada, probada por el usuario e integrada en `main`. **Cobranzas con detalle (`0.10.0`) y
+  logo y colores (`0.11.0`): IMPLEMENTADAS** en la rama `cobranzas-detalle`; falta que el usuario pruebe la `0.11.0`. Son parte de las 9 propuestas del 25/12/2026 (informe, §7.2); las demás esperan su decisión.
 - **Próxima prioridad: pendiente de definir con el usuario.** No empezar ninguna tarea nueva (tampoco el Bloque 2) hasta
   que el usuario la defina. Detalle en el informe, §5 y §7.
 
@@ -164,7 +169,7 @@ stop_recepcion.bat                                      :: pide el cierre de la 
 
 ## Lo que las pruebas NO cubren
 
-JavaScript/HTMX en navegador (salvo las confirmaciones y el aviso de cambios sin guardar, que `tests/test_js_navegador.py` prueba en Edge), apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
+JavaScript/HTMX en navegador (salvo las confirmaciones, el aviso de cambios sin guardar y el ancho de Cobranzas, que `tests/test_js_navegador.py` prueba en Edge), apariencia, impresión, fotos desde celular, restauración con el servidor corriendo, la
 instalación de la notebook del taller (el actualizador se prueba sobre una simulada), **Tailscale real** (las pruebas usan un Tailscale simulado), el QR impreso
 escaneado desde un celular con datos móviles y el reinicio de Windows con la recepción abierta. **Eso hay que verificarlo
 a mano** (informe §3.8).

@@ -3,7 +3,7 @@
 {% block cuerpo %}
 <div class="hoja">
   <p class="no-imprimir"><button type="button" class="boton" data-imprimir>Imprimir</button> <a class="boton sec" href="/presupuestos/{{ p.id }}">Volver</a></p>
-  <div class="cabecera"><div><h1>{{ APP_NOMBRE }}</h1><div>Taller de taxímetros y electricidad automotriz · Comodoro Rivadavia</div></div>
+  <div class="cabecera"><div><img class="logo-hoja" src="/static/img/logo-completo.jpg" alt="{{ APP_NOMBRE }}" width="862" height="611"><div>Taller de taxímetros y electricidad automotriz</div></div>
     <div style="text-align:right"><strong>Presupuesto {{ p.numero }}</strong><div>Fecha: {{ p.fecha|fecha }}</div><div>Válido hasta: {{ p.validez_hasta|fecha('—') }}</div></div></div>
   <p><strong>Cliente:</strong> {{ p.entidad.nombre_completo }}{% if p.entidad.telefono %} · Tel. {{ p.entidad.telefono }}{% endif %}</p>
   <table><thead><tr><th>Descripción</th><th class="num">Cant.</th><th class="num">Precio{{ ' (neto)' if p.modo_precio == 'neto_mas_iva' }}</th><th class="num">Subtotal</th></tr></thead><tbody>
